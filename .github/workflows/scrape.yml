@@ -1,9 +1,6 @@
 name: Scrape listings
 
 on:
-  schedule:
-    # 01:23 UTC = 09:23 MYT daily
-    - cron: "23 1 * * *"
   workflow_dispatch:
     inputs:
       max_pages:
