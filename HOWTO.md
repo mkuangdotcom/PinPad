@@ -1,7 +1,7 @@
 # How to use Stay
 
-Stay is your private map of KL room & unit rentals, ranked by real door-to-door
-commute time. It refreshes itself every morning — you just browse.
+Stay is your private map of KL room and unit rentals, ranked by estimated
+door-to-door commute time.
 
 **The site:** https://stay-eight-kappa.vercel.app
 
@@ -27,10 +27,14 @@ of the sidebar signs you out.
   the commute math), and **Heatmap** shades the whole map by door-to-door minutes
   to your destination — green (fast) through amber to red (slow). A slider appears
   under the chips: drag it to hide everything beyond, say, 30 minutes.
-- The **yellow pulsing pin** is your destination (default: First Avenue,
-  Bandar Utama). **Drag it** anywhere, or type an address in the sidebar's
-  *"Search address or place…"* box — every commute recalculates instantly.
-  *Reset to First Avenue* brings it back.
+- The **yellow pin** is your destination. Drag it, choose **Pick on map** and tap
+  a spot, or use the sidebar field to search an address or paste a Google Maps
+  link to a pin. **Reset to First Avenue** restores the default.
+- **Covered walks** highlights mapped roofed paths and tunnels near KLCC. Turn
+  it on to see the pilot area. Unmarked areas have unknown coverage. For access
+  and opening hours, see the [Convention Centre walking directions](https://www.klccconventioncentre.com/visitors/getting-to-the-centre-and-car-parking).
+- On a phone, the map opens first. Use **☰** to open listings, filters and the
+  destination field.
 
 ## The sidebar
 
@@ -118,8 +122,9 @@ listing's detail card too).
 - **Sources**: iBilik (exact pins), mudah.my rooms + apartments (area-level
   pins), SpeedHome (exact pins, structured min-stay/gender), plus whatever you
   add manually.
-- **Refresh**: a GitHub Action scrapes daily at **9:23 AM MYT** and marks
-  listings gone after 3 days missing. No action needed from you.
+- **Refresh**: run the scraper locally or from the manual GitHub workflow.
+  The optional Mac job runs daily at **9:23 AM MYT**. See the
+  [setup instructions](README.md#run-the-scraper-in-your-copy).
 - **Commutes** use the official Prasarana GTFS schedules: scheduled ride times,
   half-headway waiting at boarding and transfers, feeder buses, and walking at
   4.6 km/h with a 1.35× street-detour factor. Listings near stations get real

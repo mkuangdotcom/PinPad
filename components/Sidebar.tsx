@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Listing, Outreach, OutreachStatus, RoomType, Source } from "@/lib/types";
 import { OUTREACH_STATUS_LABELS, ROOM_TYPE_LABELS, SOURCE_LABELS } from "@/lib/types";
 import type { FilterState } from "@/lib/filters";
 import { fillTemplate, getTemplate, waLink } from "@/lib/contact";
+import { googleMapsCoordinates, parseGoogleMapsLink } from "@/lib/googleMaps";
 import type { Commute } from "@/lib/railGraph";
 import { StatsPanel } from "./StatsPanel";
 import { RouteStrip } from "./RouteStrip";
@@ -32,7 +33,9 @@ interface Props {
   onColorMode: (m: ColorMode) => void;
   officeIsDefault: boolean;
   officeLabel: string | null;
+  destinationKey: string;
   onMoveOffice: (pos: { lat: number; lng: number }, label?: string) => void;
+  onPickOnMap: () => void;
   onToggleFav: (id: string) => void;
   onOutreach: (id: string, patch: Partial<Outreach>) => void;
   onUntrack: (id: string) => void;
@@ -96,14 +99,20 @@ export function Sidebar(p: Props) {
           )}
         </div>
         <div className="mt-1 flex items-center gap-2 text-[12.5px]">
-          <span className="inline-block h-[10px] w-[10px] rounded-full bg-accent ring-2 ring-accent/30" />
+          <span className="inline-block h-[10px] w-[10px] shrink-0 rounded-full bg-accent ring-2 ring-accent/30" />
           {p.officeIsDefault ? (
-            <span>First Avenue, Bandar Utama</span>
+            <span className="truncate">First Avenue, Bandar Utama</span>
           ) : (
             <span className="truncate">{p.officeLabel ?? "Custom pin"}</span>
           )}
+          <button
+            className="ml-auto shrink-0 text-[11px] text-muted hover:text-text hover:underline"
+            onClick={p.onPickOnMap}
+          >
+            Pick on map
+          </button>
         </div>
-        <DestinationSearch onPick={p.onMoveOffice} />
+        <DestinationSearch key={p.destinationKey} onPick={p.onMoveOffice} />
       </div>
 
       {/* filters */}
@@ -517,54 +526,123 @@ function ListingRow({
   );
 }
 
-/* Address search that moves the commute destination (Nominatim via /api/geocode). */
+type DestinationResult = { name: string; lat: number; lng: number };
+
 function DestinationSearch({
   onPick,
 }: {
   onPick: (pos: { lat: number; lng: number }, label?: string) => void;
 }) {
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<{ name: string; lat: number; lng: number }[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [lookup, setLookup] = useState<{ query: string; results: DestinationResult[] } | null>(null);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const linkRequest = useRef<AbortController | null>(null);
+  const isLink = /^https?:\/\//i.test(q.trim());
+  const query = isLink ? "" : q.trim();
+  const results = lookup?.query === query ? lookup.results : [];
+  const searchBusy = query.length >= 3 && lookup?.query !== query;
 
+  useEffect(() => () => linkRequest.current?.abort(), []);
   useEffect(() => {
-    const query = q.trim();
-    if (query.length < 3) {
-      setResults([]);
-      setBusy(false);
-      return;
-    }
-    setBusy(true);
-    let stale = false;
+    if (query.length < 3) return;
+    const request = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/geocode?q=${encodeURIComponent(query)}`)
+      fetch(`/api/geocode?q=${encodeURIComponent(query)}`, { signal: request.signal })
         .then((r) => r.json())
         .then((d) => {
-          if (!stale) setResults(d.results ?? []);
+          if (!request.signal.aborted) setLookup({ query, results: d.results ?? [] });
         })
         .catch(() => {
-          if (!stale) setResults([]);
-        })
-        .finally(() => {
-          if (!stale) setBusy(false);
+          if (!request.signal.aborted) setLookup({ query, results: [] });
         });
     }, 400);
     return () => {
-      stale = true;
+      request.abort();
       clearTimeout(t);
     };
-  }, [q]);
+  }, [query]);
+
+  const pickResult = (result: DestinationResult) => {
+    onPick({ lat: result.lat, lng: result.lng }, result.name.split(",").slice(0, 2).join(","));
+    setQ("");
+    setLookup(null);
+  };
+
+  const submitMapsLink = async () => {
+    const link = parseGoogleMapsLink(q.trim());
+    if (!link) {
+      setLinkError("Paste a Google Maps link to a pin.");
+      return;
+    }
+    const placePin = (position: { lat: number; lng: number }) => {
+      onPick(position, "Google Maps pin");
+      setQ("");
+      setLinkError(null);
+    };
+    if (!link.short) {
+      const position = googleMapsCoordinates(link.url);
+      if (position) placePin(position);
+      else setLinkError("The link needs a pin. Try sharing a pinned spot or search by address.");
+      return;
+    }
+
+    const request = new AbortController();
+    linkRequest.current?.abort();
+    linkRequest.current = request;
+    setLinkBusy(true);
+    setLinkError(null);
+    try {
+      const response = await fetch("/api/maps-link", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ link: link.url.href }),
+        signal: request.signal,
+      });
+      const data = await response.json();
+      if (request.signal.aborted) return;
+      if (response.ok) placePin({ lat: data.lat, lng: data.lng });
+      else setLinkError(data.error || "Couldn’t open that share link. Try pasting the full link.");
+    } catch {
+      if (!request.signal.aborted) setLinkError("Couldn’t open that share link. Try pasting the full link.");
+    } finally {
+      if (linkRequest.current === request) {
+        linkRequest.current = null;
+        setLinkBusy(false);
+      }
+    }
+  };
 
   return (
-    <div className="relative mt-1.5">
-      <input
-        className="field w-full"
-        placeholder="Search address or place…"
-        aria-label="Search a destination address"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      {busy && <span className="absolute right-2.5 top-1.5 text-[11px] text-faint">…</span>}
+    <form
+      className="relative mt-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isLink && !linkBusy) void submitMapsLink();
+        else if (results.length === 1) pickResult(results[0]);
+      }}
+    >
+      <div className="flex items-center gap-1.5">
+        <input
+          className="field min-w-0 flex-1"
+          placeholder="Search or paste a Google Maps link"
+          aria-label="Search an address or paste a Google Maps link"
+          value={q}
+          onChange={(e) => {
+            linkRequest.current?.abort();
+            setLinkBusy(false);
+            setLinkError(null);
+            setQ(e.target.value);
+          }}
+        />
+        {isLink && (
+          <button type="submit" className="btn shrink-0" disabled={linkBusy}>
+            {linkBusy ? "Opening…" : "Use link"}
+          </button>
+        )}
+      </div>
+      {searchBusy && <span className="absolute right-2.5 top-1.5 text-[11px] text-faint">…</span>}
+      {linkError && <p role="alert" className="mt-1.5 text-[11px] text-muted">{linkError}</p>}
       {results.length > 0 && (
         <ul className="absolute left-0 right-0 top-full z-40 mt-1 max-h-52 overflow-auto rounded-lg border border-edge bg-ink shadow-lg">
           {results.map((r, i) => (
@@ -572,11 +650,7 @@ function DestinationSearch({
               <button
                 type="button"
                 className="block w-full px-2.5 py-1.5 text-left text-[12px] hover:bg-white/5"
-                onClick={() => {
-                  onPick({ lat: r.lat, lng: r.lng }, r.name.split(",").slice(0, 2).join(","));
-                  setQ("");
-                  setResults([]);
-                }}
+                onClick={() => pickResult(r)}
               >
                 {r.name}
               </button>
@@ -584,6 +658,6 @@ function DestinationSearch({
           ))}
         </ul>
       )}
-    </div>
+    </form>
   );
 }

@@ -38,7 +38,9 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [office, setOffice] = useState(DEFAULT_OFFICE);
   const [officeLabel, setOfficeLabel] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean | null>(null);
+  const [pickingDestination, setPickingDestination] = useState(false);
+  const [coveredWalksVisible, setCoveredWalksVisible] = useState(false);
   const [busEnabled, setBusEnabled] = useState(true);
   const [heatEnabled, setHeatEnabled] = useState(false);
   const [heatMax, setHeatMax] = useState(60);
@@ -131,8 +133,24 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
   const moveOffice = (pos: { lat: number; lng: number }, label?: string) => {
     setOffice(pos);
     setOfficeLabel(label ?? null);
+    setPickingDestination(false);
     localStorage.setItem(OFFICE_KEY, JSON.stringify({ ...pos, label }));
   };
+
+  const pickOnMap = () => {
+    setSelectedId(null);
+    setPickingDestination(true);
+    if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false);
+  };
+
+  useEffect(() => {
+    if (!pickingDestination) return;
+    const cancelOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPickingDestination(false);
+    };
+    window.addEventListener("keydown", cancelOnEscape);
+    return () => window.removeEventListener("keydown", cancelOnEscape);
+  }, [pickingDestination]);
 
   /* data */
   useEffect(() => {
@@ -234,12 +252,14 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
     <div className="flex h-dvh w-full overflow-hidden">
       <div
         className={`relative h-full transition-transform max-md:absolute max-md:z-30 ${
-          sidebarOpen ? "" : "max-md:-translate-x-full md:hidden"
+          sidebarOpen === true ? "" : "max-md:invisible max-md:-translate-x-full"
+        } ${
+          sidebarOpen === false ? "md:hidden" : ""
         }`}
         style={{ width: `min(${sidebarWidth}px, 92vw)` }}
       >
         {/* collapse — floats just outside the sidebar edge, above everything */}
-        {sidebarOpen && (
+        {sidebarOpen !== false && (
           <button
             className="btn absolute -right-9 top-3 z-20 px-2"
             onClick={() => setSidebarOpen(false)}
@@ -274,7 +294,12 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
           onColorMode={setColorMode}
           officeIsDefault={officeIsDefault}
           officeLabel={officeLabel}
-          onMoveOffice={moveOffice}
+          destinationKey={pickingDestination ? "pick-on-map" : `${office.lat},${office.lng}`}
+          onMoveOffice={(pos, label) => {
+            moveOffice(pos, label);
+            if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false);
+          }}
+          onPickOnMap={pickOnMap}
           onToggleFav={toggleFav}
           onOutreach={saveOutreach}
           onUntrack={untrack}
@@ -295,7 +320,9 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
           priceStops={priceStops}
           selected={selected ? { id: selected.id, lat: selected.lat, lng: selected.lng } : null}
           office={office}
+          pickingDestination={pickingDestination}
           busVisible={busEnabled}
+          coveredWalksVisible={coveredWalksVisible}
           heatmap={heatData}
           heatmapMax={heatMax}
           onSelect={setSelectedId}
@@ -305,15 +332,20 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
         {/* overlays */}
         <div className="pointer-events-none absolute left-3 right-3 top-3 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
-            {!sidebarOpen && (
-              <button
-                className="btn pointer-events-auto"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Show sidebar"
-                title="Show sidebar"
-              >
-                ☰
-              </button>
+            {sidebarOpen !== true && (
+              <div className={sidebarOpen === null ? "md:hidden" : undefined}>
+                <button
+                  className="btn pointer-events-auto"
+                  onClick={() => {
+                    setPickingDestination(false);
+                    setSidebarOpen(true);
+                  }}
+                  aria-label="Show sidebar"
+                  title="Show sidebar"
+                >
+                  ☰
+                </button>
+              </div>
             )}
             <div className="flex flex-col items-start gap-2">
               <LineChips
@@ -325,7 +357,23 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
                 onToggleBus={toggleBus}
                 heatEnabled={heatEnabled}
                 onToggleHeat={toggleHeat}
+                coveredWalksVisible={coveredWalksVisible}
+                onToggleCoveredWalks={() => setCoveredWalksVisible((visible) => !visible)}
               />
+              {coveredWalksVisible && (
+                <div className="rounded-md bg-ink/90 px-2 py-1 text-[11px] text-muted">
+                  <span aria-hidden className="mr-1.5 inline-block h-1 w-3 rounded bg-cyan-500 align-middle" />
+                  Mapped shelter · KLCC pilot
+                </div>
+              )}
+              {pickingDestination && (
+                <div className="pointer-events-auto flex items-center gap-2 rounded-lg bg-ink/90 px-2.5 py-1.5 text-xs">
+                  <span role="status">Tap or click the map to set the destination</span>
+                  <button className="btn px-2 py-1" onClick={() => setPickingDestination(false)}>
+                    Cancel
+                  </button>
+                </div>
+              )}
               {heatEnabled && (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-edge bg-ink/90 px-2.5 py-2 shadow-lg backdrop-blur">
                   <span className="whitespace-nowrap font-mono text-[10.5px] text-muted">

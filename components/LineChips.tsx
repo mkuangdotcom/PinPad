@@ -12,6 +12,8 @@ export function LineChips({
   onToggleBus,
   heatEnabled = false,
   onToggleHeat,
+  coveredWalksVisible,
+  onToggleCoveredWalks,
 }: {
   lines: RailLine[];
   visible: string[];
@@ -21,6 +23,8 @@ export function LineChips({
   onToggleBus?: () => void;
   heatEnabled?: boolean;
   onToggleHeat?: () => void;
+  coveredWalksVisible: boolean;
+  onToggleCoveredWalks: () => void;
 }) {
   const allOn = visible.length === lines.length;
   return (
@@ -84,6 +88,15 @@ export function LineChips({
           Heatmap
         </button>
       )}
+      <button
+        className="chip font-mono text-[10.5px]"
+        data-on={coveredWalksVisible}
+        aria-pressed={coveredWalksVisible}
+        onClick={onToggleCoveredWalks}
+        title="Show mapped covered walks around KLCC"
+      >
+        Covered walks
+      </button>
     </div>
   );
 }

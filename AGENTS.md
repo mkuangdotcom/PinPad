@@ -8,6 +8,31 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Personal KL rental-finder map. See README.md for architecture and commands.
 
+## Start here
+
+- Read [DECISIONS.md](docs/DECISIONS.md) for product decisions and open proposals.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, review and verification.
+- Work in small slices. Start with a user-facing outcome and one way to check it.
+  Keep durable decisions in the decision log and task status in the issue or PR.
+- Use a feature branch and open a PR for contributions. Merge into `main` only
+  when the maintainer explicitly asks.
+
+## Boundaries
+
+- Treat the existing deployment as a private workspace. Use fictional listings
+  and public landmarks in tests, screenshots, preview builds and public logs.
+  See [decision 006](docs/DECISIONS.md#006-ship-a-dated-listing-snapshot) for the
+  reviewed public release data.
+- Keep keys, contact details, raw listing exports and local state out of Git.
+  The browser must only receive credentials intended for public clients.
+- Changes to routing should state which walk model, schedule, waiting and
+  transfer assumptions they affect. Keep approximate locations and fallback
+  walk estimates visible in the UI.
+- Run the smallest relevant check first. For map interactions, also verify a
+  narrow mobile viewport. Report failures and checks you could not run.
+
+## Implementation notes
+
 - **Next 16 quirks already handled here**: `proxy.ts` replaces `middleware.ts`
   (deprecated); fonts are self-hosted in `app/fonts/` via `next/font/local`
   (build-time Google Fonts fetches fail in sandboxed environments).

@@ -3,9 +3,14 @@
 import { useEffect, useRef } from "react";
 import maplibregl, { Map as MLMap, Marker, MapMouseEvent } from "maplibre-gl";
 import type { RailData } from "@/lib/railGraph";
+import coveredWalks from "@/data/covered-walks-klcc.json";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const KL_CENTER: [number, number] = [101.663, 3.128];
+const COVERED_WALK_BOUNDS: [[number, number], [number, number]] = [
+  [101.7115, 3.1485],
+  [101.7168, 3.1593],
+];
 
 export type ColorMode = "price" | "commute";
 
@@ -29,7 +34,9 @@ interface Props {
   priceStops: [number, number, number];
   selected: { id: string; lat: number; lng: number } | null;
   office: { lat: number; lng: number };
+  pickingDestination: boolean;
   busVisible: boolean;
+  coveredWalksVisible: boolean;
   /** travel-time surface cells (null = layer off) */
   heatmap: GeoJSON.FeatureCollection | null;
   /** hide heatmap cells beyond this many minutes (slider) */
@@ -91,7 +98,9 @@ export function MapView({
   priceStops,
   selected,
   office,
+  pickingDestination,
   busVisible,
+  coveredWalksVisible,
   heatmap,
   heatmapMax,
   onSelect,
@@ -102,8 +111,10 @@ export function MapView({
   const officeMarkerRef = useRef<Marker | null>(null);
   const loadedRef = useRef(false);
   // keep latest props readable from stable event handlers and the async load callback
-  const propsRef = useRef({ onSelect, onOfficeMove, listings, colorMode, priceStops, visibleLines, busVisible, heatmap, heatmapMax });
-  propsRef.current = { onSelect, onOfficeMove, listings, colorMode, priceStops, visibleLines, busVisible, heatmap, heatmapMax };
+  const propsRef = useRef({ onSelect, onOfficeMove, pickingDestination, listings, colorMode, priceStops, visibleLines, busVisible, coveredWalksVisible, heatmap, heatmapMax });
+  useEffect(() => {
+    propsRef.current = { onSelect, onOfficeMove, pickingDestination, listings, colorMode, priceStops, visibleLines, busVisible, coveredWalksVisible, heatmap, heatmapMax };
+  }, [onSelect, onOfficeMove, pickingDestination, listings, colorMode, priceStops, visibleLines, busVisible, coveredWalksVisible, heatmap, heatmapMax]);
 
   /* ------------------------- init (once) ------------------------- */
   useEffect(() => {
@@ -117,6 +128,11 @@ export function MapView({
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    map.on("click", (event) => {
+      if (!propsRef.current.pickingDestination) return;
+      event.preventDefault();
+      propsRef.current.onOfficeMove({ lat: event.lngLat.lat, lng: event.lngLat.wrap().lng });
+    });
 
     map.on("load", () => {
       loadedRef.current = true;
@@ -296,6 +312,27 @@ export function MapView({
         },
       });
 
+      map.addSource("covered-walks", {
+        type: "geojson",
+        data: coveredWalks as GeoJSON.FeatureCollection,
+        attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+      });
+      map.addLayer({
+        id: "covered-walks-casing",
+        type: "line",
+        source: "covered-walks",
+        layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+        paint: { "line-color": "#fff", "line-width": 7 },
+      });
+      map.addLayer({
+        id: "covered-walks-line",
+        type: "line",
+        source: "covered-walks",
+        layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+        paint: { "line-color": "#0891b2", "line-width": 4 },
+      });
+      setCoveredWalkVisibility(map, propsRef.current.coveredWalksVisible);
+
       /* listings */
       map.addSource("listings", {
         type: "geojson",
@@ -360,6 +397,7 @@ export function MapView({
 
       /* interactions */
       map.on("click", "listings-dot", (e: MapMouseEvent) => {
+        if (propsRef.current.pickingDestination) return;
         const feat = map.queryRenderedFeatures(e.point, { layers: ["listings-dot"] })[0];
         if (feat) {
           propsRef.current.onSelect(feat.properties.id as string);
@@ -367,6 +405,7 @@ export function MapView({
         }
       });
       map.on("click", "clusters", async (e: MapMouseEvent) => {
+        if (propsRef.current.pickingDestination) return;
         const feat = map.queryRenderedFeatures(e.point, { layers: ["clusters"] })[0];
         if (!feat) return;
         e.preventDefault();
@@ -378,6 +417,7 @@ export function MapView({
         });
       });
       map.on("click", "stations-dot", (e: MapMouseEvent) => {
+        if (propsRef.current.pickingDestination) return;
         const feat = map.queryRenderedFeatures(e.point, { layers: ["stations-dot"] })[0];
         if (!feat) return;
         e.preventDefault();
@@ -397,8 +437,12 @@ export function MapView({
         if (!e.defaultPrevented) propsRef.current.onSelect(null);
       });
       for (const layer of ["listings-dot", "clusters", "stations-dot"]) {
-        map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
-        map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
+        map.on("mouseenter", layer, () => {
+          map.getCanvas().style.cursor = propsRef.current.pickingDestination ? "crosshair" : "pointer";
+        });
+        map.on("mouseleave", layer, () => {
+          map.getCanvas().style.cursor = propsRef.current.pickingDestination ? "crosshair" : "";
+        });
       }
     });
 
@@ -424,6 +468,16 @@ export function MapView({
   }, []);
 
   /* ---------------------- prop-driven updates ---------------------- */
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map) map.getCanvas().style.cursor = pickingDestination ? "crosshair" : "";
+  }, [pickingDestination]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && loadedRef.current) setCoveredWalkVisibility(map, coveredWalksVisible);
+  }, [coveredWalksVisible]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -490,6 +544,15 @@ export function MapView({
   }, [office]);
 
   return <div ref={containerRef} className="h-full w-full" />;
+}
+
+function setCoveredWalkVisibility(map: MLMap, visible: boolean) {
+  for (const id of ["covered-walks-casing", "covered-walks-line"]) {
+    map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+  }
+  if (visible && (map.getZoom() < 14 || !COVERED_WALK_BOUNDS.every((point) => map.getBounds().contains(point)))) {
+    map.fitBounds(COVERED_WALK_BOUNDS, { padding: 85, maxZoom: 16, duration: 500 });
+  }
 }
 
 function applyLineVisibility(map: MLMap, visible: string[]) {
