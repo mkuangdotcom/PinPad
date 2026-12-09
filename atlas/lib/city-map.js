@@ -1,3 +1,4 @@
+import { rideShape } from "./ride-shape";
 import maplibregl from "maplibre-gl";
 import { districtLabels, landmarks, shelter } from "./places.js";
 import {
@@ -19,18 +20,6 @@ const font = ["Noto Sans Regular"];
 
 const boundsOf = (coords) =>
   coords.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds());
-const nearestIndex = (points, p) => {
-  let best = 0,
-    distance = Infinity;
-  for (let i = 0; i < points.length; i++) {
-    const d = (points[i][0] - p[0]) ** 2 + (points[i][1] - p[1]) ** 2;
-    if (d < distance) {
-      distance = d;
-      best = i;
-    }
-  }
-  return best;
-};
 export class CityMap {
   constructor(container, coverage, network) {
     this.el = container;
@@ -146,6 +135,12 @@ export class CityMap {
     });
     m.addSource("journey", { type: "geojson", data: empty() });
     for (const [id, kind, width, paint] of [
+      [
+        "estimated-ride",
+        "estimated-ride",
+        4,
+        { "line-color": ["get", "color"], "line-dasharray": [1.2, 1.4] },
+      ],
       ["trip-rim", "ride", 8, { "line-color": "#fffdf6" }],
       ["trip-ride", "ride", 5, { "line-color": ["get", "color"] }],
       ["walk-rim", "walk", 5.5, { "line-color": "#fffdf5" }],
@@ -356,14 +351,12 @@ export class CityMap {
             l = this.lines.get(a.route);
           if (step.type === "ride") {
             const shape = a.shape ? this.rail.shapes[a.shape] : l?.shape;
-            let pts = [];
-            if (shape) {
-              let i = a.shapeIndex ?? nearestIndex(shape, start),
-                j = b.shapeIndex ?? nearestIndex(shape, end);
-              pts = shape.slice(Math.min(i, j), Math.max(i, j) + 1);
-              if (i > j) pts.reverse();
-            }
-            add("ride", [start, ...pts, end], l ? lineColor(l) : "#287268");
+            const segment = rideShape(shape, start, end);
+            add(
+              segment.approximate ? "estimated-ride" : "ride",
+              segment.points,
+              l ? lineColor(l) : "#287268",
+            );
             stops.push(
               point(start, { color: l ? lineColor(l) : "#287268" }),
               point(end, { color: l ? lineColor(l) : "#287268" }),

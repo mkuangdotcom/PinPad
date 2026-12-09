@@ -86,6 +86,17 @@ try {
     await input.press("Enter");
     await input.waitFor({ state: "hidden" });
   }
+  const travelLimit = page.getByRole("slider", { name: "Travel time limit" });
+  await travelLimit.focus();
+  await travelLimit.press("Home");
+  for (let i = 0; i < 6; i++) await travelLimit.press("ArrowRight");
+  const pala = page.getByRole("button", { name: /Pala Terrace.*42 min/ });
+  await pala.waitFor();
+  await pala.click();
+  await page.getByRole("button", { name: "View trip" }).click();
+  assert.match(await page.locator(".legs").innerText(), /Ampang Point/i);
+  await page.getByRole("button", { name: "Browse rentals" }).click();
+
   await search("Bukit Bintang");
   assert.match(await page.locator("#destName").innerText(), /Bukit Bintang/i);
   await search(

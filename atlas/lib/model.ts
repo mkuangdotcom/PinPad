@@ -2,6 +2,7 @@ import {
   RailGraph,
   type RailGraphData,
   type Commute,
+  type BoardingOption,
 } from "../../lib/railGraph";
 import type { Home } from "./snapshot";
 import type { WalkEntry } from "../../lib/types";
@@ -81,7 +82,7 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
   const lines = new Map(network.lines.map((line) => [line.id, line]));
   const access = new Map<string, Map<string, Access>>();
   const walks = new Map<string, Walk[]>();
-  const entries = new Map<string, WalkEntry[]>();
+  const boarding = new Map<string, BoardingOption[]>();
   for (const home of homes) {
     const choices = new Map<string, Access>();
     const cache = new Map<string, WalkEntry>();
@@ -110,9 +111,12 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
       }
     access.set(home.id, choices);
     walks.set(home.id, paths);
-    entries.set(home.id, [...cache.values()]);
+    boarding.set(
+      home.id,
+      graph.boardingOptions(home.lat, home.lng, [...cache.values()]),
+    );
   }
-  return { network, coverage, graph, lines, access, walks, entries };
+  return { network, coverage, graph, lines, access, walks, boarding };
 }
 export type AtlasData = Awaited<ReturnType<typeof loadAtlas>>;
 export function routeHomes(
@@ -124,11 +128,11 @@ export function routeHomes(
   const trips = new Map(
     homes.map((home) => [
       home.id,
-      data.graph.commuteFrom(
+      data.graph.commuteWithAccess(
         home.lat,
         home.lng,
         routing,
-        data.entries.get(home.id),
+        data.boarding.get(home.id)!,
         60,
       ),
     ]),
@@ -155,6 +159,7 @@ export function matchingHomes(
       (f.min !== null && home.price < f.min) ||
       (f.max !== null && home.price > f.max) ||
       (f.type && home.type !== f.type) ||
+      (!f.line && f.mode === "mrt" && !access) ||
       (maxWalk !== null && (!access || access.min > maxWalk))
     )
       continue;

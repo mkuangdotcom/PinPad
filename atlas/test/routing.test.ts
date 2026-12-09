@@ -1,3 +1,4 @@
+import { rideShape } from "../lib/ride-shape";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -47,4 +48,59 @@ test("Kapas Suite can walk directly at a 50-minute limit", () => {
     trip.totalMin,
     walkMinutesEstimate(home.lat, home.lng, destination.lat, destination.lng),
   );
+});
+
+test("the 45-minute limit includes a bus stop beyond the nearest pattern nodes", () => {
+  const home = readPublicSnapshot().homes.find((h) => h.id === "pala")!;
+  const graph = new RailGraph(network.graph);
+  const paths: import("../lib/model").Walk[] = [
+    "access",
+    "line-access",
+  ].flatMap(
+    (file) =>
+      JSON.parse(
+        readFileSync(
+          new URL("../public/assets/" + file + ".json", import.meta.url),
+          "utf8",
+        ),
+      )[home.id],
+  );
+  const cache = paths.flatMap((path) =>
+    path.ids.map((stationId: string) => ({
+      stationId,
+      walkMin: path.min,
+      meters: path.metres,
+      routed: path.routed,
+    })),
+  );
+  const destination = { lat: 3.15786, lng: 101.71173 };
+  const trip = graph.commuteWithAccess(
+    home.lat,
+    home.lng,
+    graph.routeToOffice(destination),
+    graph.boardingOptions(home.lat, home.lng, cache),
+    60,
+  )!;
+  assert.equal(trip.boardStationId, "bus-300/0/29");
+  assert.equal(Math.round(trip.totalMin), 42);
+});
+
+test("bus 300 follows the Ampang segment without a detour to Maluri", () => {
+  const shape = network.shapes["bus-300/0"];
+  const nodes = network.graph.nodes;
+  const point = (id: number) => {
+    const n = nodes["bus-300/0/" + id];
+    return [n.lng, n.lat];
+  };
+  for (let i = 26; i < 39; i++) {
+    const start = point(i),
+      end = point(i + 1);
+    const result = rideShape(shape, start, end);
+    assert.equal(result.approximate, false);
+    assert.deepEqual(result.points[0], start);
+    assert.deepEqual(result.points.at(-1), end);
+    for (const p of result.points)
+      assert(walkMinutesEstimate(start[1], start[0], p[1], p[0]) < 22);
+  }
+  assert.equal(rideShape(shape, [101, 3], [101.1, 3]).approximate, true);
 });

@@ -304,7 +304,9 @@ export default function Atlas({ homes, cutoff }) {
                       ? "Up to " +
                         walkLimit(filters) +
                         " min on foot to a stop on this line."
-                      : "Within " + limit + " min of destination."}
+                      : filters.mode === "mrt"
+                        ? "Showing walks to MRT stations."
+                        : "Within " + limit + " min of destination."}
                   </p>
                 </>
               )}
@@ -461,7 +463,8 @@ export default function Atlas({ homes, cutoff }) {
             <strong>Transit estimates.</strong> Prasarana rail and BRT geometry
             dates to July 2026. Bus patterns come from the December 2026 review
             snapshot. Journeys use representative weekday rides and estimated
-            waits.
+            waits. Dashed transit segments connect stops where the route shape
+            is uncertain.
           </p>
           <p>
             <strong>Walking.</strong> Station access uses routed footpaths where

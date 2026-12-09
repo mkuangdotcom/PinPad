@@ -53,6 +53,7 @@ export default function AtlasMap({
       if (!active) return;
       setMap(city);
       city.native.on("click", (e) => clicked(city, e));
+      city.native.on("movestart", () => setStop(null));
       city.native.on("moveend", () =>
         setCentre(city.native.getCenter().toArray()),
       );
@@ -108,6 +109,34 @@ export default function AtlasMap({
       accessOnly ? selected?.access : null,
     );
   }, [map, selected, destination, routing, data, accessOnly]);
+
+  const revealSelection = useEffectEvent((city) => {
+    if (!selected) return;
+    if (accessOnly && selected.access) {
+      city.fit(
+        [
+          project(selected.home),
+          ...selected.access.shape,
+          project(selected.access.station),
+        ],
+        true,
+      );
+      return;
+    }
+    const pixel = city.native.project(project(selected.home));
+    const canvas = city.native.getCanvas();
+    if (
+      pixel.x < 40 ||
+      pixel.y < 40 ||
+      pixel.x > canvas.clientWidth - 40 ||
+      pixel.y > canvas.clientHeight - 45
+    ) {
+      city.fit([project(selected.home), project(destination)]);
+    }
+  });
+  useEffect(() => {
+    if (map && selected?.home.id) revealSelection(map);
+  }, [map, selected?.home.id, accessOnly]);
 
   useEffect(() => {
     if (!map) return;
