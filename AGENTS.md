@@ -8,6 +8,18 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Personal KL rental-finder map. See README.md for architecture and commands.
 
+## Start here
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and review steps.
+- Read [the decision log](docs/DECISIONS.md) and
+  [desktop feature proposals](docs/FEATURES.md) before planning product work.
+- Start implementation after the maintainer agrees on the feature scope. Open
+  a PR from a branch and merge into `main` only when the maintainer asks.
+- Use fictional listings and public landmarks for tests and screenshots. Keep
+  credentials, contact details and raw listing exports out of Git.
+
+## Implementation notes
+
 - **Next 16 quirks already handled here**: `proxy.ts` replaces `middleware.ts`
   (deprecated); fonts are self-hosted in `app/fonts/` via `next/font/local`
   (build-time Google Fonts fetches fail in sandboxed environments).
