@@ -217,6 +217,7 @@ function addTransfers(network: Network, rail: string[], platforms: Map<string, s
       if (metres <= 450) edges.push([from, to, Math.max(120, Math.round(90 + metres / 1.2)), "xfer"]);
     }
   }
+  const byStopName = new Map<string, string[]>();
   for (const keys of platforms.values()) {
     for (const to of rail) {
       const metres = distance(keys[0], to);
@@ -224,9 +225,23 @@ function addTransfers(network: Network, rail: string[], platforms: Map<string, s
       for (const from of keys) edges.push([from, to, Math.round(60 + metres * 1.35 / 1.25), "xfer"]);
     }
     for (const [i, from] of keys.entries()) {
+      // Feeder and city feeds can give one stop slightly different coordinates
+      // and can prefix its name with a stop code. Keep directional suffixes.
+      const name = nodes[from].name.toLowerCase().replace(/^[a-z]+\d+\s+/, "");
+      addToGroup(byStopName, name, from);
       for (let j = i + 1; j < keys.length; j++) {
         const to = keys[j];
         if (nodes[from].route !== nodes[to].route) edges.push([from, to, 60, "xfer"]);
+      }
+    }
+  }
+  for (const keys of byStopName.values()) {
+    for (const [i, from] of keys.entries()) {
+      for (let j = i + 1; j < keys.length; j++) {
+        const to = keys[j];
+        if (nodes[from].route.split("-")[0] === nodes[to].route.split("-")[0]) continue;
+        const metres = distance(from, to);
+        if (metres > 0 && metres <= 15) edges.push([from, to, Math.round(60 + metres * 1.35 / 1.25), "xfer"]);
       }
     }
   }

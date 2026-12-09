@@ -4,7 +4,7 @@ import {
   type Commute,
   type BoardingOption,
 } from "../../lib/railGraph";
-import { haversineMeters } from "../../lib/geo";
+import { DETOUR_FACTOR, haversineMeters, metersToWalkMinutes } from "../../lib/geo";
 import type { Home } from "./snapshot";
 import type { WalkEntry } from "../../lib/types";
 
@@ -36,6 +36,7 @@ export type Network = {
 };
 export type Walk = {
   ids: string[];
+  stop?: [lng: number, lat: number];
   metres: number;
   min: number;
   shape: number[][];
@@ -72,6 +73,82 @@ export type Coverage = { region: number[]; detail: number[][] };
 // A rebuilt trip can reuse a pattern index for a different stop. Allow for
 // the foot router's endpoint snap when matching cached walks to the new graph.
 const MAX_CACHED_WALK_ENDPOINT_METRES = 100;
+const MAX_ESTIMATED_ACCESS_MINUTES = 20;
+
+function stopKey(lng: number, lat: number) {
+  return `${lng.toFixed(6)},${lat.toFixed(6)}`;
+}
+
+function accessKeys(line: Line) {
+  const keys = [line.id];
+  if (!busMode(line.category)) keys.push("rail");
+  if (line.category === "MRT") keys.push("mrt");
+  return keys;
+}
+
+export function indexStops(nodes: RailGraphData["nodes"]) {
+  const locations = new Map<string, string[]>();
+  for (const [id, node] of Object.entries(nodes)) {
+    const key = stopKey(node.lng, node.lat);
+    const ids = locations.get(key) ?? [];
+    ids.push(id);
+    locations.set(key, ids);
+  }
+  return locations;
+}
+
+export function homeAccess(
+  home: Position,
+  paths: Walk[],
+  graph: RailGraph,
+  lines: Map<string, Line>,
+  locations: ReturnType<typeof indexStops>,
+) {
+  const choices = new Map<string, Access>();
+  const walks = new Map<string, Walk>();
+  for (const path of paths) {
+    // A stored stop location can outlive the bus pattern IDs from the old graph.
+    const ids = path.stop ? locations.get(stopKey(...path.stop)) ?? [] : path.ids;
+    const end = path.shape.at(-1);
+    for (const stationId of ids) {
+      const station = graph.nodes[stationId];
+      if (!station || !lines.has(station.route)) continue;
+      if (!path.stop && end && haversineMeters(end[1], end[0], station.lat, station.lng) > MAX_CACHED_WALK_ENDPOINT_METRES) continue;
+      const previous = walks.get(stationId);
+      if (!previous || path.min < previous.min) walks.set(stationId, { ...path, ids: [stationId] });
+    }
+  }
+  for (const [stationId, path] of walks) {
+    const station = graph.nodes[stationId];
+    const line = lines.get(station.route)!;
+    for (const key of accessKeys(line)) {
+      const previous = choices.get(key);
+      if (!previous || path.min < previous.min) choices.set(key, { ...path, stationId, station, line });
+    }
+  }
+
+  const cachedKeys = new Set(choices.keys());
+  for (const [stationId, station] of Object.entries(graph.nodes)) {
+    const line = lines.get(station.route);
+    if (!line) continue;
+    const keys = accessKeys(line).filter((key) => !cachedKeys.has(key));
+    if (!keys.length) continue;
+    const metres = haversineMeters(home.lat, home.lng, station.lat, station.lng) * DETOUR_FACTOR;
+    const min = metersToWalkMinutes(metres);
+    if (min > MAX_ESTIMATED_ACCESS_MINUTES) continue;
+    for (const key of keys) {
+      const previous = choices.get(key);
+      if (!previous || min < previous.min) {
+        choices.set(key, { ids: [stationId], metres: Math.round(metres), min, shape: [],
+          routed: false, stationId, station, line });
+      }
+    }
+  }
+  const cache: WalkEntry[] = [...walks].map(([stationId, path]) => ({
+    stationId, walkMin: path.min, meters: path.metres, routed: path.routed,
+  }));
+  return { choices, paths: [...walks.values()], boarding: graph.boardingOptions(home.lat, home.lng, cache) };
+}
 
 async function asset<T>(file: string, signal: AbortSignal): Promise<T> {
   const response = await fetch("/assets/" + file + ".json", { signal });
@@ -88,44 +165,16 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
   ]);
   const graph = new RailGraph(network.graph);
   const lines = new Map(network.lines.map((line) => [line.id, line]));
+  const locations = indexStops(graph.nodes);
   const access = new Map<string, Map<string, Access>>();
   const walks = new Map<string, Walk[]>();
   const boarding = new Map<string, BoardingOption[]>();
   for (const home of homes) {
-    const choices = new Map<string, Access>();
-    const cache = new Map<string, WalkEntry>();
     const paths = [...(base[home.id] ?? []), ...(extra[home.id] ?? [])];
-    for (const path of paths) {
-      const end = path.shape.at(-1);
-      for (const stationId of path.ids) {
-        const station = graph.nodes[stationId];
-        const line = station && lines.get(station.route);
-        if (!line) continue;
-        if (end && haversineMeters(end[1], end[0], station.lat, station.lng) > MAX_CACHED_WALK_ENDPOINT_METRES) continue;
-        const keys = [line.id];
-        if (!busMode(line.category)) keys.push("rail");
-        if (line.category === "MRT") keys.push("mrt");
-        for (const key of keys) {
-          const previous = choices.get(key);
-          if (!previous || path.min < previous.min)
-            choices.set(key, { ...path, stationId, station, line });
-        }
-        const old = cache.get(stationId);
-        if (!old || old.walkMin > path.min)
-          cache.set(stationId, {
-            stationId,
-            walkMin: path.min,
-            meters: path.metres,
-            routed: path.routed,
-          });
-      }
-    }
-    access.set(home.id, choices);
-    walks.set(home.id, paths);
-    boarding.set(
-      home.id,
-      graph.boardingOptions(home.lat, home.lng, [...cache.values()]),
-    );
+    const result = homeAccess(home, paths, graph, lines, locations);
+    access.set(home.id, result.choices);
+    walks.set(home.id, result.paths);
+    boarding.set(home.id, result.boarding);
   }
   return { network, coverage, graph, lines, access, walks, boarding };
 }

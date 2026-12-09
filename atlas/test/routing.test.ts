@@ -1,4 +1,4 @@
-import { defaults, matchingHomes } from "../lib/model";
+import { defaults, homeAccess, indexStops, matchingHomes, type Line, type Walk } from "../lib/model";
 import { rideShape } from "../lib/ride-shape";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -43,6 +43,14 @@ test("Sunway BRT has one line and no city-bus duplicate", () => {
   const sunway = network.lines.filter((line: { name: string }) => /sunway line/i.test(line.name));
   assert.deepEqual(sunway.map((line: { id: string; category: string }) => [line.id, line.category]), [["BRT", "BRT"]]);
   assert(Object.values(network.graph.nodes).some((node) => (node as { route: string }).route === "BRT"));
+});
+
+test("Taman Suntex connects feeder and city patterns with different feed coordinates", () => {
+  const stops = new Set(["feeder-T413/0/1", "bus-450/1/20"]);
+  const transfer = network.graph.edges.find(([a, b, , kind]: [string, string, number, string]) =>
+    kind === "xfer" && stops.has(a) && stops.has(b));
+  assert(transfer);
+  assert(transfer[2] > 60);
 });
 
 test("GTFS service selection applies weekday, calendar bounds and date exceptions", () => {
@@ -143,4 +151,24 @@ test("MRT-only requires known MRT access even with no maximum walk", () => {
       .length,
     0,
   );
+});
+
+test("refreshed bus patterns reuse walks by stop location and estimate new access", () => {
+  const home = { lat: 3.15, lng: 101.7 };
+  const line: Line = { id: "bus-a", name: "A", shortName: "A", category: "bus", color: "#488ca3" };
+  const movedLine = { ...line, id: "bus-b" };
+  const graph = new RailGraph({ nodes: {
+    oldId: { name: "Moved stop", route: movedLine.id, lat: 3.16, lng: 101.7 },
+    newId: { name: "Same stop", route: line.id, lat: 3.151, lng: 101.7 },
+  }, edges: [], headwayMinByRoute: {} });
+  const cached: Walk = { ids: ["oldId"], stop: [101.7, 3.151], min: 4, metres: 307,
+    shape: [[101.7, 3.15], [101.7, 3.151]], routed: true };
+  const access = homeAccess(home, [cached], graph,
+    new Map([[line.id, line], [movedLine.id, movedLine]]), indexStops(graph.nodes));
+  assert.deepEqual(access.paths.map((path) => path.ids), [["newId"]]);
+  assert.equal(access.choices.get(line.id)?.stationId, "newId");
+  assert.equal(access.choices.get(line.id)?.routed, true);
+  assert.equal(access.choices.get(movedLine.id)?.stationId, "oldId");
+  assert.equal(access.choices.get(movedLine.id)?.routed, false);
+  assert.equal(access.boarding.find((option) => option.id === "oldId")?.routed, false);
 });
