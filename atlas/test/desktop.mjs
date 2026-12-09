@@ -97,6 +97,20 @@ try {
   assert.match(await page.locator(".legs").innerText(), /Ampang Point/i);
   await page.getByRole("button", { name: "Browse rentals" }).click();
 
+  await page.keyboard.press("Control+k");
+  await input.fill("Bukit Bintang");
+  await page.waitForFunction(() => document.querySelectorAll("#destinationResults li").length === 7);
+  await input.press("ArrowUp"); // Wrap to the last option, below the initial scroll area.
+  await page.waitForFunction(() => {
+    const list = document.getElementById("destinationResults");
+    const item = list.querySelector('[aria-selected="true"]');
+    return (
+      item === list.lastElementChild &&
+      item.getBoundingClientRect().bottom <=
+        list.getBoundingClientRect().bottom + 1
+    );
+  });
+  await input.press("Escape");
   await search("Bukit Bintang");
   assert.match(await page.locator("#destName").innerText(), /Bukit Bintang/i);
   await search(

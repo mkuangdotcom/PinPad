@@ -44,6 +44,7 @@ export function SearchDialog({ network, centre, onSelect, onPick, onClose }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef(null);
+  const resultsList = useRef(null);
   const stations = useMemo(() => stationIndex(network), [network]);
   const index = useMemo(() => stations.concat(places), [stations, places]);
   useEffect(() => {
@@ -99,6 +100,9 @@ export function SearchDialog({ network, centre, onSelect, onPick, onClose }) {
     }
   }, [query, index, centre, loadState]);
   const chosen = Math.min(active, result.rows.length - 1);
+  useEffect(() => {
+    resultsList.current?.children[chosen]?.scrollIntoView({ block: "nearest" });
+  }, [chosen, result]);
   function change(text) {
     request.current?.abort();
     request.current = null;
@@ -192,6 +196,7 @@ export function SearchDialog({ network, centre, onSelect, onPick, onClose }) {
         </p>
       )}
       <ul
+        ref={resultsList}
         id="destinationResults"
         role="listbox"
         aria-label="Matching destinations"
