@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "sample": true,
+  "cutoff": "2026-12-09",
+  "homes": [
+    {
+      "id": "cendana",
+      "name": "Cendana Studio",
+      "area": "Dang Wangi",
+      "type": "Studio",
+      "price": 1850,
+      "lng": 101.69948,
+      "lat": 3.15543,
+      "photo": "assets/rooms/cendana.jpg"
+    },
+    {
+      "id": "rimba",
+      "name": "Meranti Loft",
+      "area": "Kampung Baru",
+      "type": "1 bedroom",
+      "price": 2150,
+      "lng": 101.70551,
+      "lat": 3.16478,
+      "photo": "assets/rooms/rimba.jpg"
+    },
+    {
+      "id": "suri",
+      "name": "Suri Corner",
+      "area": "Ampang Park",
+      "type": "Private room",
+      "price": 980,
+      "lng": 101.72095,
+      "lat": 3.16132,
+      "photo": "assets/rooms/suri.jpg"
+    },
+    {
+      "id": "bayu",
+      "name": "Bayu Apartment",
+      "area": "Bukit Bintang",
+      "type": "1 bedroom",
+      "price": 2300,
+      "lng": 101.70895,
+      "lat": 3.14805,
+      "photo": "assets/rooms/bayu.jpg"
+    },
+    {
+      "id": "lada",
+      "name": "Lada House",
+      "area": "Chow Kit",
+      "type": "Private room",
+      "price": 1150,
+      "lng": 101.69851,
+      "lat": 3.16508,
+      "photo": "assets/rooms/lada.jpg"
+    },
+    {
+      "id": "seri",
+      "name": "Seri Mansard",
+      "area": "Conlay",
+      "type": "Studio",
+      "price": 1650,
+      "lng": 101.71572,
+      "lat": 3.15083,
+      "photo": "assets/rooms/seri.jpg"
+    },
+    {
+      "id": "jati",
+      "name": "Jati Courtyard",
+      "area": "Masjid Jamek",
+      "type": "Private room",
+      "price": 1050,
+      "lng": 101.69477,
+      "lat": 3.15059,
+      "photo": "assets/rooms/jati.jpg"
+    },
+    {
+      "id": "sena",
+      "name": "Sena Residence",
+      "area": "Damai",
+      "type": "2 bedrooms",
+      "price": 2650,
+      "lng": 101.72623,
+      "lat": 3.16542,
+      "photo": "assets/rooms/sena.jpg"
+    },
+    {
+      "id": "balau",
+      "name": "Balau Flat",
+      "area": "Raja Chulan",
+      "type": "1 bedroom",
+      "price": 1720,
+      "lng": 101.70653,
+      "lat": 3.15307,
+      "photo": "assets/rooms/suri.jpg"
+    },
+    {
+      "id": "kiara",
+      "name": "Kiara Rooms",
+      "area": "Imbi",
+      "type": "Private room",
+      "price": 900,
+      "lng": 101.70927,
+      "lat": 3.14385,
+      "photo": "assets/rooms/cendana.jpg"
+    },
+    {
+      "id": "melur",
+      "name": "Melur Loft",
+      "area": "Titiwangsa",
+      "type": "Studio",
+      "price": 1500,
+      "lng": 101.69672,
+      "lat": 3.17491,
+      "photo": "assets/rooms/rimba.jpg"
+    },
+    {
+      "id": "ara",
+      "name": "Ara Apartment",
+      "area": "Pasar Seni",
+      "type": "1 bedroom",
+      "price": 1950,
+      "lng": 101.6927,
+      "lat": 3.14134,
+      "photo": "assets/rooms/lada.jpg"
+    },
+    {
+      "id": "nila",
+      "name": "Nila Studio",
+      "area": "Jelatek",
+      "type": "Studio",
+      "price": 1350,
+      "lng": 101.73503,
+      "lat": 3.16884,
+      "photo": "assets/rooms/seri.jpg"
+    },
+    {
+      "id": "pala",
+      "name": "Pala Terrace",
+      "area": "Desa Pandan",
+      "type": "1 bedroom",
+      "price": 1560,
+      "lng": 101.74578,
+      "lat": 3.14508,
+      "photo": "assets/rooms/sena.jpg"
+    },
+    {
+      "id": "getah",
+      "name": "Getah Garden",
+      "area": "Bukit Damansara",
+      "type": "Private room",
+      "price": 1100,
+      "lng": 101.6562,
+      "lat": 3.1584,
+      "photo": "assets/rooms/jati.jpg"
+    },
+    {
+      "id": "kapas",
+      "name": "Kapas Suite",
+      "area": "Brickfields",
+      "type": "2 bedrooms",
+      "price": 2500,
+      "lng": 101.67728,
+      "lat": 3.12972,
+      "photo": "assets/rooms/bayu.jpg"
+    }
+  ]
+}

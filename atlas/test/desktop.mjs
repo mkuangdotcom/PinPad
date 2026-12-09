@@ -1,0 +1,144 @@
+// Run against the built export. The temporary server binds only to loopback.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
+import { chromium } from "playwright";
+
+const server = spawn(process.execPath, ["atlas/preview.mjs"], {
+  env: { ...process.env, STAYKL_ATLAS_PORT: "0" },
+  stdio: ["ignore", "pipe", "inherit"],
+});
+const lines = createInterface({ input: server.stdout });
+let browser;
+try {
+  const url = await Promise.race([
+    once(lines, "line").then(
+      ([line]) => new URL(line.slice(line.indexOf("http://"))).origin,
+    ),
+    once(server, "exit").then(([code]) => {
+      throw Error("Preview exited with code " + code);
+    }),
+  ]);
+  browser = await chromium.launch({
+    args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"],
+  });
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.url().startsWith(url) && r.status() >= 400)
+      errors.push(r.status() + " " + r.url());
+  });
+  await page.goto(url + "/?line=KGL");
+  await page.locator(".destination").waitFor();
+  const cards = page.locator(".rowTitle");
+  assert.deepEqual(await cards.allTextContents(), [
+    "Bayu Apartment",
+    "Jati Courtyard",
+    "Balau Flat",
+    "Kiara Rooms",
+    "Ara Apartment",
+  ]);
+  assert.equal(await page.locator(".pin").count(), 5);
+  await page
+    .getByRole("button", { name: /Bayu Apartment.*Bukit Bintang/ })
+    .click();
+  await page.getByRole("button", { name: "View trip" }).click();
+  await page.getByRole("button", { name: "Show station walk" }).click();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Show full commute" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.getByRole("button", { name: "Browse rentals" }).click();
+
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const form = page.getByRole("dialog", { name: "Rental filters" });
+  await form.getByLabel("Maximum", { exact: true }).fill("2000");
+  await form.getByLabel("Maximum walk").selectOption("10");
+  await form.getByRole("button", { name: /Show .* rentals?/ }).click();
+  assert(!(await cards.allTextContents()).includes("Bayu Apartment"));
+  assert((await cards.count()) > 0);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await form.getByLabel("Minimum", { exact: true }).fill("5000");
+  assert(
+    await form.getByRole("button", { name: /Show .* rentals?/ }).isDisabled(),
+  );
+  await form.getByRole("button", { name: "Reset filters" }).click();
+  await form.getByRole("button", { name: /Show .* rentals?/ }).click();
+
+  const input = page.getByRole("combobox", {
+    name: "Search commute destination",
+  });
+  async function search(text) {
+    await page.keyboard.press("Control+k");
+    await input.fill(text);
+    await page
+      .getByRole("listbox", { name: "Matching destinations" })
+      .getByRole("option")
+      .first()
+      .waitFor();
+    await input.press("Enter");
+    await input.waitFor({ state: "hidden" });
+  }
+  await search("Bukit Bintang");
+  assert.match(await page.locator("#destName").innerText(), /Bukit Bintang/i);
+  await search(
+    "https://www.google.com/maps/place/KLCC/data=!3d3.15786!4d101.71173",
+  );
+  assert.equal(await page.locator("#destName").innerText(), "KLCC");
+  await search("3.11, 101.69");
+  const range = page.getByRole("slider", { name: "Travel time limit" });
+  await range.focus();
+  await range.press("End");
+  await range.press("ArrowLeft");
+  await range.press("ArrowLeft");
+  await page.getByRole("button", { name: /Kapas Suite.*46 min/ }).waitFor();
+  await page.getByRole("switch", { name: "Covered Walks" }).click();
+  assert.equal(
+    await page
+      .getByRole("switch", { name: "Covered Walks" })
+      .getAttribute("aria-checked"),
+    "true",
+  );
+  await page.getByRole("button", { name: "3D buildings" }).click();
+  await page.getByRole("button", { name: "3D buildings" }).click();
+  await page.getByRole("button", { name: "Search or paste" }).click();
+  await input.fill("48.86, 2.35");
+  assert.match(await page.locator("#searchMessage").innerText(), /outside/);
+  await input.press("Escape");
+  await page.getByRole("button", { name: "Pick on map", exact: true }).click();
+  const canvas = page.locator(".maplibregl-canvas");
+  const box = await canvas.boundingBox();
+  await canvas.click({
+    position: { x: box.width * 0.55, y: box.height * 0.55 },
+  });
+  await page.locator("#pickHint").waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Map data" }).click();
+  assert.match(
+    await page.getByRole("dialog").innerText(),
+    /fictional|illustrative/i,
+  );
+  await page.getByRole("button", { name: "Close map data" }).click();
+  for (const path of [
+    "/admin",
+    "/tracker",
+    "/api/listings",
+    "/api/outreach",
+    "/.env.local",
+  ]) {
+    const res = await page.request.get(url + path);
+    assert.equal(res.status(), 404, path);
+  }
+  assert.deepEqual(errors, []);
+  console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
+} finally {
+  await browser?.close();
+  lines.close();
+  server.kill();
+}

@@ -5,10 +5,14 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "atlas:dev": "node atlas/preview.mjs --dev",
+    "atlas:build": "next build atlas",
+    "atlas:preview": "node atlas/preview.mjs",
     "start": "next start",
     "lint": "eslint",
     "ingest:gtfs": "tsx scripts/gtfs-ingest.ts",
-    "scrape": "tsx scripts/scrape.ts"
+    "scrape": "tsx scripts/scrape.ts",
+    "atlas:test": "tsx --test atlas/test/routing.test.ts && node atlas/test/desktop.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",

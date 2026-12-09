@@ -38,6 +38,10 @@ One account gates the site: `ADMIN_USERNAME` + `SITE_PASSWORD`. Everything runs 
 free tiers: Vercel Hobby, Supabase free, data.gov.my GTFS, OpenFreeMap, FOSSGIS
 OSRM, Nominatim.
 
+## Public atlas
+
+The account-free rental atlas has its own static build and a fictional public snapshot. See the [public atlas setup and desktop walkthrough](atlas/README.md).
+
 ## Commands
 
 ```bash

@@ -15,6 +15,10 @@ Personal KL rental-finder map. See README.md for architecture and commands.
   [desktop feature proposals](docs/FEATURES.md) before planning product work.
 - Start implementation after the maintainer agrees on the feature scope. Open
   a PR from a branch and merge into `main` only when the maintainer asks.
+- After opening each PR, run an independent code review with a fresh, lower-cost
+  reviewer such as Terra. Give it the base, head and relevant checks. Address
+  actionable findings, have the reviewer recheck fixes, and record the outcome
+  in the PR before handoff.
 - Use fictional listings and public landmarks for tests and screenshots. Keep
   credentials, contact details and raw listing exports out of Git.
 

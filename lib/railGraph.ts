@@ -40,7 +40,8 @@ export interface RailGraphData {
     string,
     { name: string; lat: number; lng: number; route: string; kind?: "bus" }
   >;
-  edges: [string, string, number, "ride" | "xfer"][];
+  /** A forward ride follows the source trip's stop sequence. Legacy rides are bidirectional. */
+  edges: [string, string, number, "ride" | "xfer" | "forward"][];
 }
 
 /** The same graph without bus stops/edges — for commuting by rail alone. */
@@ -109,14 +110,27 @@ export class RailGraph {
   readonly hasBus: boolean;
   private headways: Record<string, number>;
   private nodeList: NodeEntry[];
+  private readonly hasDirectedPatterns: boolean;
 
   constructor(data: RailGraphData) {
     this.nodes = data.nodes;
     this.nodeList = Object.entries(data.nodes).map(([id, n]) => ({ id, ...n }));
     this.hasBus = this.nodeList.some((n) => n.kind === "bus");
     this.headways = data.headwayMinByRoute;
+    this.hasDirectedPatterns = data.edges.some((edge) => edge[3] === "forward");
     for (const [a, b, secs, type] of data.edges) {
       if (!data.nodes[a] || !data.nodes[b]) continue;
+      // routeToOffice searches incoming edges. A scheduled A → B ride is
+      // reachable from B during this search, and never implies a B → A ride.
+      if (type === "forward") {
+        this.addEdge(b, a, secs, "ride");
+        continue;
+      }
+      if (type === "xfer" && this.hasDirectedPatterns) {
+        this.addEdge(b, a, secs + 30 * this.headwayMin(data.nodes[b].route), type);
+        this.addEdge(a, b, secs + 30 * this.headwayMin(data.nodes[a].route), type);
+        continue;
+      }
       let cost = secs;
       if (type === "xfer") {
         // waiting for the next train after a transfer: half the average headway
@@ -162,7 +176,13 @@ export class RailGraph {
   routeToOffice(office: { lat: number; lng: number }): OfficeRouting {
     const dist = new Map<string, number>();
     const prev = new Map<string, { node: string; type: "ride" | "xfer" } | null>();
-    const seeds = this.nearestStations(office.lat, office.lng, 6, MAX_OFFICE_WALK_MIN);
+    // Pattern-specific bus nodes can share coordinates and crowd out rail.
+    const seeds = this.nearestStations(office.lat, office.lng, this.hasDirectedPatterns ? 36 : 6, MAX_OFFICE_WALK_MIN);
+    if (this.hasDirectedPatterns) {
+      for (const station of this.nearestStations(office.lat, office.lng, 6, MAX_OFFICE_WALK_MIN, true)) {
+        if (!seeds.some((s) => s.id === station.id)) seeds.push(station);
+      }
+    }
 
     // simple binary heap
     const heap: [number, string][] = [];
@@ -230,17 +250,18 @@ export class RailGraph {
     lat: number,
     lng: number,
     routing: OfficeRouting,
-    walkEntries?: WalkEntry[]
+    walkEntries?: WalkEntry[],
+    maxDirectWalkMin = MAX_LISTING_WALK_MIN
   ): Commute | null {
     const candidates = this.nearestStations(
       lat,
       lng,
-      this.hasBus ? CANDIDATE_NODES_WITH_BUS : CANDIDATE_STATIONS,
+      this.hasDirectedPatterns ? 28 : this.hasBus ? CANDIDATE_NODES_WITH_BUS : CANDIDATE_STATIONS,
       MAX_LISTING_WALK_MIN
     );
     if (this.hasBus) {
       // dense bus stops can fill every slot; always consider the nearest rail too
-      for (const r of this.nearestStations(lat, lng, CANDIDATE_RAIL_BACKUP, MAX_LISTING_WALK_MIN, true)) {
+      for (const r of this.nearestStations(lat, lng, this.hasDirectedPatterns ? 5 : CANDIDATE_RAIL_BACKUP, MAX_LISTING_WALK_MIN, true)) {
         if (!candidates.some((c) => c.id === r.id)) candidates.push(r);
       }
     }
@@ -249,6 +270,7 @@ export class RailGraph {
     for (const c of candidates) {
       const railSecs = routing.dist.get(c.id);
       if (railSecs === undefined) continue;
+      if (this.hasDirectedPatterns && routing.prev.get(c.id)?.type !== "ride") continue;
       const cached = walkEntries?.find((w) => w.stationId === c.id);
       const walkMin = cached ? cached.walkMin : c.walkMin;
       const waitMin = this.headwayMin(this.nodes[c.id].route) / 2;
@@ -267,7 +289,7 @@ export class RailGraph {
 
     // walking straight to the office can beat the train for nearby listings
     const directWalkMin = walkMinutesEstimate(lat, lng, routing.office.lat, routing.office.lng);
-    if (directWalkMin <= MAX_LISTING_WALK_MIN && (!best || directWalkMin < best.totalMin)) {
+    if (directWalkMin <= maxDirectWalkMin && (!best || directWalkMin < best.totalMin)) {
       return {
         totalMin: directWalkMin,
         walkMin: directWalkMin,

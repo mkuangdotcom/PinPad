@@ -1,0 +1,478 @@
+"use client";
+import dynamic from "next/dynamic";
+import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
+import {
+  defaults,
+  initialDestination,
+  isBusRide,
+  loadAtlas,
+  matchingHomes,
+  minutes,
+  money,
+  routeHomes,
+  walkLimit,
+} from "../lib/model";
+import { inArea } from "../lib/bounds";
+import { Icon } from "./Icon";
+import { LineOptions } from "./LineOptions";
+import { RentalFilters } from "./RentalFilters";
+import { Modal } from "./Modal";
+import { Photo, stationName, TripPreview, TripSheet } from "./RentalDetails";
+import { SearchDialog } from "./SearchDialog";
+
+const AtlasMap = dynamic(() => import("./AtlasMap"), {
+  ssr: false,
+  loading: () => <section id="map" aria-label="Loading Kuala Lumpur map" />,
+});
+function Brand() {
+  return (
+    <div className="identity">
+      <Image src="/mark.svg" width={36} height={36} alt="" />
+      <strong>
+        Stay<span>KL</span>
+      </strong>
+    </div>
+  );
+}
+
+export default function Atlas({ homes, cutoff }) {
+  const [data, setData] = useState(null),
+    [error, setError] = useState(false),
+    [attempt, setAttempt] = useState(0);
+  const [filters, setFilters] = useState(defaults),
+    [limit, setLimit] = useState(30),
+    [sort, setSort] = useState("featured");
+  const [destination, setDestination] = useState(initialDestination),
+    [selectedId, setSelected] = useState(null);
+  const [sheet, setSheet] = useState(false),
+    [accessOnly, setAccessOnly] = useState(false),
+    [modal, setModal] = useState("");
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadAtlas(homes, controller.signal)
+      .then((next) => {
+        if (controller.signal.aborted) return;
+        const query = new URLSearchParams(location.search);
+        if (next.lines.has(query.get("line")))
+          setFilters({ ...defaults, line: query.get("line") });
+        if (query.get("search") === "1") setModal("search");
+        setData(next);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      });
+    return () => controller.abort();
+  }, [homes, attempt]);
+  useEffect(() => {
+    const key = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && data) {
+        e.preventDefault();
+        setPicking(false);
+        setModal("search");
+      }
+      if (e.key === "Escape") setPicking(false);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [data]);
+  const routing = useMemo(
+    () => (data ? routeHomes(data, homes, destination) : null),
+    [data, homes, destination],
+  );
+  const results = useMemo(
+    () => (data ? matchingHomes(data, routing, homes, filters, limit) : []),
+    [data, routing, homes, filters, limit],
+  );
+  const sorted = useMemo(
+    () =>
+      sort === "featured"
+        ? results
+        : [...results].sort((a, b) =>
+            sort === "price"
+              ? a.home.price - b.home.price
+              : a.trip.totalMin - b.trip.totalMin,
+          ),
+    [results, sort],
+  );
+  const selected = results.find((r) => r.home.id === selectedId);
+  const histogram = useMemo(() => {
+    const counts = Array(10).fill(0);
+    routing?.trips.forEach((trip) => {
+      if (trip)
+        counts[
+          Math.max(0, Math.min(9, Math.floor((trip.totalMin - 15) / 5)))
+        ]++;
+    });
+    return counts;
+  }, [routing]);
+  const centre = useMemo(
+    () => [destination.lng, destination.lat],
+    [destination],
+  );
+  function chooseDestination(point) {
+    if (!inArea(point)) return;
+    setDestination({ name: point.name, lng: point.lng, lat: point.lat });
+    setModal("");
+    setPicking(false);
+    setAccessOnly(false);
+  }
+  function select(id) {
+    setSelected(id);
+    setAccessOnly(false);
+  }
+  function startPick() {
+    setPicking(true);
+    setModal("");
+  }
+  function search() {
+    setPicking(false);
+    setModal("search");
+  }
+  function chooseLine(line) {
+    setFilters((previous) => ({ ...previous, line }));
+    setAccessOnly(false);
+  }
+  function showSheet() {
+    if (!selected && results.length) select(sorted[0].home.id);
+    setSheet(true);
+  }
+  const filterCount =
+    Number(!!filters.line) +
+    Number(filters.min !== null || filters.max !== null) +
+    Number(!!filters.type) +
+    Number(filters.walk !== null) +
+    Number(!filters.line && filters.mode === "mrt");
+  return (
+    <>
+      <header className="bar">
+        <Brand />
+        <span className="city">
+          <Icon name="globe" />
+          Kuala Lumpur
+        </span>
+        <nav className="views" aria-label="Atlas views">
+          <button
+            aria-pressed={!sheet || !selected}
+            onClick={() => {
+              setSheet(false);
+              setAccessOnly(false);
+            }}
+          >
+            <Icon name="map" />
+            Rental atlas
+          </button>
+          <button
+            aria-pressed={sheet && !!selected}
+            disabled={!results.length}
+            onClick={showSheet}
+          >
+            <Icon name="route" />
+            Trip sheet
+          </button>
+        </nav>
+        <button className="sample" onClick={() => setModal("data")}>
+          <b />
+          Map data <Icon name="info" />
+        </button>
+      </header>
+      <main>
+        <aside id="sidebar" aria-label="Rental browser">
+          {sheet && selected ? (
+            <TripSheet
+              data={data}
+              result={selected}
+              destination={destination}
+              accessOnly={accessOnly}
+              onAccess={() => setAccessOnly(!accessOnly)}
+              onBrowse={() => {
+                setSheet(false);
+                setAccessOnly(false);
+              }}
+              onSearch={search}
+            />
+          ) : (
+            <div id="browse">
+              <section className="setup">
+                <h1>Your commute</h1>
+                <button className="where" onClick={search} disabled={!data}>
+                  <span className="destTarget" aria-hidden>
+                    <b />
+                  </span>
+                  <span>
+                    <small>COMMUTE TO</small>
+                    <strong id="destName">{destination.name}</strong>
+                  </span>
+                  <span className="destShortcut" aria-hidden>
+                    ⌘ K
+                  </span>
+                </button>
+                <div className="destActions">
+                  <button disabled={!data} onClick={startPick}>
+                    <Icon name="cross" />
+                    Pick on map
+                  </button>
+                  <b>·</b>
+                  <button disabled={!data} onClick={search}>
+                    <Icon name="search" />
+                    Search or paste
+                  </button>
+                </div>
+                <div className="timeHead">
+                  <label htmlFor="limit">Travel time limit</label>
+                  <output id="timeValue" htmlFor="limit">
+                    {limit} min
+                  </output>
+                </div>
+                <div id="histogram" className="histogram" aria-hidden>
+                  {histogram.map((n, i) => (
+                    <i
+                      key={i}
+                      style={{
+                        height: 3 + (15 * n) / Math.max(1, ...histogram),
+                        background: 15 + i * 5 <= limit ? "#a8bfad" : "#dfe2d9",
+                      }}
+                    />
+                  ))}
+                </div>
+                <input
+                  id="limit"
+                  type="range"
+                  min="15"
+                  max="60"
+                  step="5"
+                  value={limit}
+                  aria-label="Travel time limit"
+                  style={{ "--pct": ((limit - 15) / 45) * 100 + "%" }}
+                  onChange={(e) => setLimit(Number(e.target.value))}
+                />
+                <div className="ticks">
+                  <span>15 min</span>
+                  <span>30</span>
+                  <span>45</span>
+                  <span>60 min</span>
+                </div>
+              </section>
+              <section className="listHead">
+                <div>
+                  <h2>Rentals in reach</h2>
+                  <span id="count" aria-live="polite">
+                    {data ? results.length : "…"}
+                  </span>
+                </div>
+                <button
+                  id="filters"
+                  disabled={!data}
+                  onClick={() => setModal("filters")}
+                >
+                  <Icon name="sliders" />
+                  Filters{" "}
+                  {filterCount > 0 && <b id="filterCount">{filterCount}</b>}
+                </button>
+              </section>
+              {data && (
+                <>
+                  <div className="listSummary">
+                    <label className="quickLine">
+                      <Icon name="train" />
+                      <select
+                        aria-label="Filter rentals by transit line"
+                        value={filters.line}
+                        onChange={(e) => chooseLine(e.target.value)}
+                      >
+                        <LineOptions lines={data.network.lines} />
+                      </select>
+                      <Icon name="down" />
+                    </label>
+                    <label className="sort">
+                      <Icon name="sort" />
+                      <select
+                        aria-label="Sort rentals"
+                        value={sort}
+                        onChange={(e) => setSort(e.target.value)}
+                      >
+                        <option value="featured">Featured</option>
+                        <option value="time">Fastest</option>
+                        <option value="price">Lowest rent</option>
+                      </select>
+                      <Icon name="down" />
+                    </label>
+                  </div>
+                  <p id="resultScope">
+                    {filters.line
+                      ? "Up to " +
+                        walkLimit(filters) +
+                        " min on foot to a stop on this line."
+                      : "Within " + limit + " min of destination."}
+                  </p>
+                </>
+              )}
+              <div id="rows" className="rows" aria-label="Matching rentals">
+                {sorted.map(({ home, trip, access }) => (
+                  <button
+                    key={home.id}
+                    className={
+                      "row " + (selectedId === home.id ? "chosen" : "")
+                    }
+                    aria-pressed={selectedId === home.id}
+                    onClick={() => select(home.id)}
+                  >
+                    <Photo home={home} />
+                    <span className="rowBody">
+                      <strong className="rowTitle">{home.name}</strong>
+                      <span className="rowArea">
+                        {home.area} · {home.type}
+                      </span>
+                      {access && (
+                        <span className="rowStation">
+                          <Icon name="walk" />
+                          {minutes(access.min)} min to {stationName(access)}
+                        </span>
+                      )}
+                      <span className="rowMeta">
+                        <span className="rowRent">
+                          {money(home.price)} <small>/ mo</small>
+                        </span>
+                        <span className="rowTime">
+                          <Icon
+                            name={
+                              trip.boardStationId
+                                ? isBusRide(
+                                    data.lines.get(
+                                      data.graph.nodes[trip.boardStationId]
+                                        .route,
+                                    ),
+                                  )
+                                  ? "bus"
+                                  : "train"
+                                : "walk"
+                            }
+                          />
+                          {minutes(trip.totalMin)} min
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                ))}
+                {data && !results.length && (
+                  <div className="empty">
+                    <strong>No rentals in reach</strong>
+                    <p>Try a longer commute or adjust your rental filters.</p>
+                    <button onClick={() => setModal("filters")}>
+                      Adjust filters
+                    </button>
+                  </div>
+                )}
+                {!data && (
+                  <p role="status">
+                    {error
+                      ? "Could not load atlas data."
+                      : "Loading the transit network…"}{" "}
+                    {error && (
+                      <button
+                        onClick={() => {
+                          setError(false);
+                          setAttempt(attempt + 1);
+                        }}
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+        {data ? (
+          <AtlasMap
+            data={data}
+            routing={routing}
+            matches={results}
+            selected={selected}
+            destination={destination}
+            filters={filters}
+            accessOnly={sheet && accessOnly}
+            picking={picking}
+            onPick={chooseDestination}
+            onCancelPick={() => setPicking(false)}
+            onSearch={search}
+            onSelect={select}
+            onLine={chooseLine}
+          >
+            {selected && !sheet && (
+              <TripPreview
+                result={selected}
+                lines={data.lines}
+                onTrip={showSheet}
+                onClose={() => select(null)}
+              />
+            )}
+          </AtlasMap>
+        ) : (
+          <section id="map" aria-label="Loading rental map" />
+        )}
+      </main>
+      {modal === "search" && data && (
+        <SearchDialog
+          network={data.network}
+          centre={centre}
+          onSelect={chooseDestination}
+          onPick={startPick}
+          onClose={() => setModal("")}
+        />
+      )}
+      {modal === "filters" && data && (
+        <RentalFilters
+          filters={filters}
+          lines={data.network.lines}
+          types={[...new Set(homes.map((h) => h.type))]}
+          count={(f) => matchingHomes(data, routing, homes, f, limit).length}
+          onApply={(f) => {
+            setFilters(f);
+            setModal("");
+            setAccessOnly(false);
+          }}
+          onClose={() => setModal("")}
+        />
+      )}
+      {modal === "data" && (
+        <Modal
+          id="sampleDialog"
+          titleId="dataTitle"
+          onClose={() => setModal("")}
+        >
+          <div className="dlgHead">
+            <h2 id="dataTitle">About this map</h2>
+            <button
+              aria-label="Close map data"
+              className="iconButton"
+              onClick={() => setModal("")}
+            >
+              <Icon name="x" />
+            </button>
+          </div>
+          <p>
+            <strong>Sample rentals.</strong> The 16 homes, rents and interior
+            photographs are illustrative. Fixture snapshot dated {cutoff} (MYT).
+          </p>
+          <p>
+            <strong>Transit estimates.</strong> Prasarana rail and BRT geometry
+            dates to July 2026. Bus patterns come from the December 2026 review
+            snapshot. Journeys use representative weekday rides and estimated
+            waits.
+          </p>
+          <p>
+            <strong>Walking.</strong> Station access uses routed footpaths where
+            available. Destination walks use a distance estimate. Covered Walks
+            illustrates selected KLCC segments. Shelter elsewhere is unknown.
+          </p>
+          <p>
+            <a href="/credits.html">Map, transit and asset credits</a>
+          </p>
+        </Modal>
+      )}
+    </>
+  );
+}
