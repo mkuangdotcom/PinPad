@@ -19,7 +19,7 @@ import { Icon } from "./Icon";
 import { LineOptions } from "./LineOptions";
 import { RentalFilters } from "./RentalFilters";
 import { Modal } from "./Modal";
-import { Photo, stationName, TripPreview, TripSheet } from "./RentalDetails";
+import { accessMinutes, accessTitle, Photo, TripPreview, TripSheet } from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
 
 const MIN_TRAVEL_TIME = 5;
@@ -386,7 +386,8 @@ export default function Atlas({ homes, cutoff }) {
                       {access && (
                         <span className="rowStation">
                           <Icon name="walk" />
-                          {minutes(access.min)} min to {stationName(access)}
+                          {accessMinutes(access)} to {accessTitle(access)}
+                          {access.entranceUnverified && " · Entrance unverified"}
                         </span>
                       )}
                       <span className="rowMeta">

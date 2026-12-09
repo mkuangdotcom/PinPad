@@ -9,6 +9,7 @@
     "atlas:build": "next build atlas",
     "atlas:preview": "node atlas/preview.mjs",
     "atlas:rebuild-network": "node --import tsx scripts/atlas-network.ts",
+    "atlas:rebuild-entrances": "node --import tsx scripts/atlas-entrances.ts",
     "start": "next start",
     "lint": "eslint",
     "ingest:gtfs": "tsx scripts/gtfs-ingest.ts",

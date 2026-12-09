@@ -27,6 +27,18 @@ try {
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
   });
+  // Capture the GeoJSON MapLibre passes to its rendering worker.
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    window.tripMapData = {};
+    Worker.prototype.postMessage = function (message, ...args) {
+      const { source, data } = message.data ?? {};
+      if (["journey", "trip-stations"].includes(source) && data?.type === "FeatureCollection") {
+        window.tripMapData[source] = data.features;
+      }
+      return send.call(this, message, ...args);
+    };
+  });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
@@ -239,6 +251,86 @@ try {
   await input.waitFor();
   await input.press("Escape");
   assert.equal(await cards.count(), 0);
+
+  await page.goto(url + "/");
+  const linePicker = page.getByRole("combobox", { name: "Filter rentals by transit line" });
+  await linePicker.selectOption("KGL");
+  await travelLimit.fill("90");
+  async function applyWalkLimit(value) {
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    assert.equal(await line.inputValue(), "KGL");
+    await form.getByLabel("Maximum walk").selectOption(value);
+    await form.getByRole("button", { name: /Show .* rentals?/ }).click();
+  }
+  async function assertMatches(names) {
+    await page.waitForFunction((count) => document.querySelectorAll(".pin").length === count, names.length);
+    assert.deepEqual(await cards.allTextContents(), names);
+    assert.equal(await page.locator("#count").innerText(), String(names.length));
+    const pins = await page.locator(".pin").evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute("aria-label").split(" · ")[0]).sort(),
+    );
+    assert.deepEqual(pins, [...names].sort());
+    await assertHistogramCount();
+  }
+  const pilotWalks = await (await page.request.get(url + "/assets/entrance-walks.json")).json();
+  async function inspectTrip(home, suffix) {
+    await page.getByRole("button", { name: new RegExp(home + ".*" + suffix) }).click();
+    await page.getByRole("button", { name: "View trip" }).click();
+  }
+  async function assertEntranceOnMap(id, accessOnly) {
+    const { shape, entrance } = pilotWalks.homes[id].walk;
+    const pinnedDoor = await page.waitForFunction(({ shape, entrance, accessOnly }) => {
+      const journeys = window.tripMapData.journey;
+      const markers = window.tripMapData["trip-stations"];
+      const walk = journeys?.[0];
+      const marker = markers?.find((point) => point.properties.name === "Entrance " + entrance.ref);
+      return walk?.properties.kind === "walk" && (!accessOnly || journeys.length === 1) &&
+        JSON.stringify(walk.geometry.coordinates) === JSON.stringify(shape) &&
+        marker?.geometry.coordinates[0] === entrance.lng && marker.geometry.coordinates[1] === entrance.lat;
+    }, { shape, entrance, accessOnly });
+    await pinnedDoor.dispose();
+  }
+  const showStationWalk = page.getByRole("button", { name: "Show station walk" });
+  const browse = page.getByRole("button", { name: "Browse rentals" });
+  await applyWalkLimit("10");
+  await assertMatches(["Bayu Apartment", "Kiara Rooms"]);
+  await inspectTrip("Bayu Apartment", "Entrance A");
+  assert.match(await page.locator(".legs").innerText(), /Estimated direct walk/);
+  assert.match(await page.locator(".accessPanel").innerText(), /4\.0 min est\. · 307 m/);
+  await showStationWalk.click();
+  await assertEntranceOnMap("bayu", true);
+  await browse.click();
+  await inspectTrip("Kiara Rooms", "Entrance A");
+  assert.match(await page.locator(".legs").innerText(), /Board at Imbi/i);
+  await showStationWalk.click();
+  await assertEntranceOnMap("kiara", true);
+  await browse.click();
+
+  await applyWalkLimit("15");
+  await assertMatches(["Bayu Apartment", "Jati Courtyard", "Balau Flat", "Kiara Rooms", "Ara Apartment"]);
+  await inspectTrip("Balau Flat", "Entrance F");
+  await showStationWalk.click();
+  await assertEntranceOnMap("balau", true);
+  await browse.click();
+
+  await applyWalkLimit("20");
+  await inspectTrip("Seri Mansard", "Entrance unverified");
+  assert.match(await page.locator(".accessPanel").innerText(), /Station-centre estimate/);
+  await page.getByRole("button", { name: "Show station estimate" }).click();
+  await page.waitForFunction(() => {
+    const [marker] = window.tripMapData["trip-stations"] ?? [];
+    return marker && !marker.properties.name &&
+      marker.geometry.coordinates[0] === 101.710947 && marker.geometry.coordinates[1] === 3.146503;
+  });
+  await browse.click();
+
+  await search("https://www.google.com/maps/place/Pasar+Seni/data=!3d3.14261!4d101.69554");
+  await inspectTrip("Bayu Apartment", "Entrance A");
+  const firstLeg = page.locator(".sheetLeg").first();
+  assert.match(await firstLeg.innerText(), /Walk to Bukit Bintang MRT Entrance A/);
+  assert.match(await firstLeg.innerText(), /4\.0 min est\. · 307 m/);
+  assert.match(await firstLeg.innerText(), /extra time inside the station/);
+  await assertEntranceOnMap("bayu", false);
 
   for (const path of [
     "/admin",
