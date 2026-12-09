@@ -40,7 +40,8 @@ export interface RailGraphData {
     string,
     { name: string; lat: number; lng: number; route: string; kind?: "bus" }
   >;
-  edges: [string, string, number, "ride" | "xfer"][];
+  /** A forward ride follows the source trip's stop sequence. Legacy rides are bidirectional. */
+  edges: [string, string, number, "ride" | "xfer" | "forward"][];
 }
 
 /** The same graph without bus stops/edges — for commuting by rail alone. */
@@ -78,6 +79,12 @@ export interface CommuteLeg {
   stops?: number;
 }
 
+export interface BoardingOption {
+  id: string;
+  walkMin: number;
+  routed: boolean;
+}
+
 export interface Commute {
   totalMin: number;
   walkMin: number;
@@ -109,14 +116,27 @@ export class RailGraph {
   readonly hasBus: boolean;
   private headways: Record<string, number>;
   private nodeList: NodeEntry[];
+  private readonly hasDirectedPatterns: boolean;
 
   constructor(data: RailGraphData) {
     this.nodes = data.nodes;
     this.nodeList = Object.entries(data.nodes).map(([id, n]) => ({ id, ...n }));
     this.hasBus = this.nodeList.some((n) => n.kind === "bus");
     this.headways = data.headwayMinByRoute;
+    this.hasDirectedPatterns = data.edges.some((edge) => edge[3] === "forward");
     for (const [a, b, secs, type] of data.edges) {
       if (!data.nodes[a] || !data.nodes[b]) continue;
+      // routeToOffice searches incoming edges. A scheduled A → B ride is
+      // reachable from B during this search, and never implies a B → A ride.
+      if (type === "forward") {
+        this.addEdge(b, a, secs, "ride");
+        continue;
+      }
+      if (type === "xfer" && this.hasDirectedPatterns) {
+        this.addEdge(b, a, secs + 30 * this.headwayMin(data.nodes[b].route), type);
+        this.addEdge(a, b, secs + 30 * this.headwayMin(data.nodes[a].route), type);
+        continue;
+      }
       let cost = secs;
       if (type === "xfer") {
         // waiting for the next train after a transfer: half the average headway
@@ -155,6 +175,32 @@ export class RailGraph {
     return top.map((s) => ({ ...s, walkMin: metersToWalkMinutes(s.meters * DETOUR_FACTOR) }));
   }
 
+  /** Every usable access point on a pattern graph, including co-located services. */
+  private walkableStops(lat: number, lng: number, maxMin: number, walks: WalkEntry[] = []) {
+    const routed = new Map(walks.map((w) => [w.stationId, w]));
+    const stops: BoardingOption[] = [];
+    for (const node of this.nodeList) {
+      const cached = routed.get(node.id);
+      const walkMin = cached?.walkMin ?? walkMinutesEstimate(lat, lng, node.lat, node.lng);
+      if (walkMin <= maxMin) stops.push({ id: node.id, walkMin, routed: cached?.routed ?? false });
+    }
+    return stops;
+  }
+
+  boardingOptions(lat: number, lng: number, walks: WalkEntry[] = []): BoardingOption[] {
+    if (this.hasDirectedPatterns) return this.walkableStops(lat, lng, MAX_LISTING_WALK_MIN, walks);
+    const candidates = this.nearestStations(lat, lng, this.hasBus ? CANDIDATE_NODES_WITH_BUS : CANDIDATE_STATIONS, MAX_LISTING_WALK_MIN);
+    if (this.hasBus) {
+      for (const rail of this.nearestStations(lat, lng, CANDIDATE_RAIL_BACKUP, MAX_LISTING_WALK_MIN, true)) {
+        if (!candidates.some((c) => c.id === rail.id)) candidates.push(rail);
+      }
+    }
+    return candidates.map((station) => {
+      const cached = walks.find((w) => w.stationId === station.id);
+      return { id: station.id, walkMin: cached?.walkMin ?? station.walkMin, routed: cached?.routed ?? false };
+    });
+  }
+
   /**
    * Multi-source Dijkstra seeded from every station walkable from the office.
    * Result maps each station to total seconds to reach the office from it.
@@ -162,7 +208,9 @@ export class RailGraph {
   routeToOffice(office: { lat: number; lng: number }): OfficeRouting {
     const dist = new Map<string, number>();
     const prev = new Map<string, { node: string; type: "ride" | "xfer" } | null>();
-    const seeds = this.nearestStations(office.lat, office.lng, 6, MAX_OFFICE_WALK_MIN);
+    const seeds = this.hasDirectedPatterns
+      ? this.walkableStops(office.lat, office.lng, MAX_OFFICE_WALK_MIN)
+      : this.nearestStations(office.lat, office.lng, 6, MAX_OFFICE_WALK_MIN);
 
     // simple binary heap
     const heap: [number, string][] = [];
@@ -230,27 +278,21 @@ export class RailGraph {
     lat: number,
     lng: number,
     routing: OfficeRouting,
-    walkEntries?: WalkEntry[]
+    walkEntries?: WalkEntry[],
+    maxDirectWalkMin = MAX_LISTING_WALK_MIN
   ): Commute | null {
-    const candidates = this.nearestStations(
-      lat,
-      lng,
-      this.hasBus ? CANDIDATE_NODES_WITH_BUS : CANDIDATE_STATIONS,
-      MAX_LISTING_WALK_MIN
-    );
-    if (this.hasBus) {
-      // dense bus stops can fill every slot; always consider the nearest rail too
-      for (const r of this.nearestStations(lat, lng, CANDIDATE_RAIL_BACKUP, MAX_LISTING_WALK_MIN, true)) {
-        if (!candidates.some((c) => c.id === r.id)) candidates.push(r);
-      }
-    }
+    return this.commuteWithAccess(lat, lng, routing, this.boardingOptions(lat, lng, walkEntries), maxDirectWalkMin);
+  }
+
+  /** A fixed rental can reuse its access walks across destination changes. */
+  commuteWithAccess(lat: number, lng: number, routing: OfficeRouting, candidates: BoardingOption[], maxDirectWalkMin: number): Commute | null {
     let best: Commute | null = null;
 
     for (const c of candidates) {
       const railSecs = routing.dist.get(c.id);
       if (railSecs === undefined) continue;
-      const cached = walkEntries?.find((w) => w.stationId === c.id);
-      const walkMin = cached ? cached.walkMin : c.walkMin;
+      if (this.hasDirectedPatterns && routing.prev.get(c.id)?.type !== "ride") continue;
+      const walkMin = c.walkMin;
       const waitMin = this.headwayMin(this.nodes[c.id].route) / 2;
       const totalMin = walkMin + waitMin + railSecs / 60;
       if (!best || totalMin < best.totalMin) {
@@ -259,7 +301,7 @@ export class RailGraph {
           walkMin,
           boardStationId: c.id,
           boardStationName: this.nodes[c.id].name,
-          walkRouted: cached?.routed ?? false,
+          walkRouted: c.routed,
           legs: [],
         };
       }
@@ -267,7 +309,7 @@ export class RailGraph {
 
     // walking straight to the office can beat the train for nearby listings
     const directWalkMin = walkMinutesEstimate(lat, lng, routing.office.lat, routing.office.lng);
-    if (directWalkMin <= MAX_LISTING_WALK_MIN && (!best || directWalkMin < best.totalMin)) {
+    if (directWalkMin <= maxDirectWalkMin && (!best || directWalkMin < best.totalMin)) {
       return {
         totalMin: directWalkMin,
         walkMin: directWalkMin,

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "atlas/.next/**",
+    "atlas/out/**",
+    "atlas/.wrangler/**",
+    "atlas/next-env.d.ts",
   ]),
 ]);
 

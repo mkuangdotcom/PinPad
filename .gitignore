@@ -16,6 +16,9 @@
 # next.js
 /.next/
 /out/
+/atlas/.next/
+/atlas/out/
+/atlas/.wrangler/
 
 # production
 /build
