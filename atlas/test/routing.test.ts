@@ -172,3 +172,21 @@ test("refreshed bus patterns reuse walks by stop location and estimate new acces
   assert.equal(access.choices.get(movedLine.id)?.routed, false);
   assert.equal(access.boarding.find((option) => option.id === "oldId")?.routed, false);
 });
+
+test("a closer uncached station can satisfy the line or MRT walk limit", () => {
+  const home = { lat: 3.15, lng: 101.7 };
+  const line: Line = { id: "KGL", name: "Kajang Line", shortName: "KGL", category: "MRT", color: "#008000" };
+  const graph = new RailGraph({ nodes: {
+    farther: { name: "Cached station", route: line.id, lat: 3.156, lng: 101.7 },
+    closer: { name: "New station", route: line.id, lat: 3.152, lng: 101.7 },
+  }, edges: [], headwayMinByRoute: {} });
+  const cached: Walk = { ids: ["farther"], stop: [101.7, 3.156], min: 16, metres: 1227,
+    shape: [[101.7, 3.15], [101.7, 3.156]], routed: true };
+  const access = homeAccess(home, [cached], graph, new Map([[line.id, line]]), indexStops(graph.nodes));
+  for (const key of [line.id, "mrt", "rail"]) {
+    assert.equal(access.choices.get(key)?.stationId, "closer");
+    assert.equal(access.choices.get(key)?.routed, false);
+    assert(access.choices.get(key)!.min < 10);
+  }
+  assert.equal(access.boarding.find((option) => option.id === "farther")?.walkMin, 16);
+});

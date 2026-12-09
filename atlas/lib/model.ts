@@ -127,16 +127,14 @@ export function homeAccess(
     }
   }
 
-  const cachedKeys = new Set(choices.keys());
   for (const [stationId, station] of Object.entries(graph.nodes)) {
+    if (walks.has(stationId)) continue;
     const line = lines.get(station.route);
     if (!line) continue;
-    const keys = accessKeys(line).filter((key) => !cachedKeys.has(key));
-    if (!keys.length) continue;
     const metres = haversineMeters(home.lat, home.lng, station.lat, station.lng) * DETOUR_FACTOR;
     const min = metersToWalkMinutes(metres);
     if (min > MAX_ESTIMATED_ACCESS_MINUTES) continue;
-    for (const key of keys) {
+    for (const key of accessKeys(line)) {
       const previous = choices.get(key);
       if (!previous || min < previous.min) {
         choices.set(key, { ids: [stationId], metres: Math.round(metres), min, shape: [],
