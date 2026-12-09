@@ -23,6 +23,7 @@ import { SearchDialog } from "./SearchDialog";
 
 const MIN_TRAVEL_TIME = 15;
 const MAX_TRAVEL_TIME = 60;
+const TRAVEL_TIME_SPAN = MAX_TRAVEL_TIME - MIN_TRAVEL_TIME;
 
 const AtlasMap = dynamic(() => import("./AtlasMap"), {
   ssr: false,
@@ -84,9 +85,13 @@ export default function Atlas({ homes, cutoff }) {
     () => (data ? routeHomes(data, homes, destination) : null),
     [data, homes, destination],
   );
+  const eligible = useMemo(
+    () => (data ? matchingHomes(data, routing, homes, filters, MAX_TRAVEL_TIME) : []),
+    [data, routing, homes, filters],
+  );
   const results = useMemo(
-    () => (data ? matchingHomes(data, routing, homes, filters, limit) : []),
-    [data, routing, homes, filters, limit],
+    () => eligible.filter(({ trip }) => trip.totalMin <= limit),
+    [eligible, limit],
   );
   const sorted = useMemo(
     () =>
@@ -100,7 +105,17 @@ export default function Atlas({ homes, cutoff }) {
     [results, sort],
   );
   const selected = results.find((r) => r.home.id === selectedId);
-  const travelProgress = (limit - MIN_TRAVEL_TIME) / (MAX_TRAVEL_TIME - MIN_TRAVEL_TIME);
+  const travelProgress = (limit - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN;
+  const travelCounts = useMemo(() => {
+    const counts = Array(TRAVEL_TIME_SPAN + 1).fill(0);
+    for (const { trip } of eligible) {
+      // Use the first whole-minute limit that admits the trip.
+      const minute = Math.max(MIN_TRAVEL_TIME, Math.ceil(trip.totalMin));
+      counts[minute - MIN_TRAVEL_TIME]++;
+    }
+    return counts;
+  }, [eligible]);
+  const peakTravelCount = Math.max(1, ...travelCounts);
   const centre = useMemo(
     () => [destination.lng, destination.lat],
     [destination],
@@ -220,19 +235,39 @@ export default function Atlas({ homes, cutoff }) {
                   </output>
                 </div>
                 <div
-                  className="timeSlider"
-                  style={{ "--progress": `${travelProgress * 100}%` }}
+                  className="timeControl"
+                  style={{ "--minute-intervals": TRAVEL_TIME_SPAN }}
                 >
-                  <input
-                    id="limit"
-                    type="range"
-                    min={MIN_TRAVEL_TIME}
-                    max={MAX_TRAVEL_TIME}
-                    step={1}
-                    value={limit}
-                    aria-valuetext={`${limit} minutes`}
-                    onChange={(event) => setLimit(event.target.valueAsNumber)}
-                  />
+                  <div className="timeHistogram" role="img" aria-label="Matching rentals by travel time">
+                    {travelCounts.map((count, index) => {
+                      if (!count) return null;
+                      const minute = MIN_TRAVEL_TIME + index;
+                      const range = index === 0 ? `Up to ${minute}` : `${minute - 1}–${minute}`;
+                      return (
+                        <span
+                          key={minute}
+                          className={minute <= limit ? "inRange" : undefined}
+                          title={`${count} ${count === 1 ? "rental" : "rentals"} · ${range} min`}
+                          style={{
+                            left: `${(index / TRAVEL_TIME_SPAN) * 100}%`,
+                            height: `${(count / peakTravelCount) * 100}%`,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="timeSlider" style={{ "--progress": `${travelProgress * 100}%` }}>
+                    <input
+                      id="limit"
+                      type="range"
+                      min={MIN_TRAVEL_TIME}
+                      max={MAX_TRAVEL_TIME}
+                      step={1}
+                      value={limit}
+                      aria-valuetext={`${limit} minutes`}
+                      onChange={(event) => setLimit(event.target.valueAsNumber)}
+                    />
+                  </div>
                 </div>
                 <div className="timeBounds" aria-hidden="true">
                   <span>{MIN_TRAVEL_TIME} min</span>

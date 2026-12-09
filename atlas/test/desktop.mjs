@@ -38,6 +38,14 @@ try {
   await initialPin.waitFor();
   assert.equal(await initialPin.innerText(), "");
   const cards = page.locator(".rowTitle");
+  const bars = page.getByRole("img", { name: "Matching rentals by travel time" });
+  const barTitles = bars.locator("span[title]");
+  async function assertHistogramCount() {
+    const activeCounts = await bars.locator(".inRange").evaluateAll((items) =>
+      items.map((item) => Number.parseInt(item.title, 10)),
+    );
+    assert.equal(activeCounts.reduce((sum, count) => sum + count, 0), await cards.count());
+  }
   assert.deepEqual(await cards.allTextContents(), [
     "Bayu Apartment",
     "Jati Courtyard",
@@ -45,6 +53,7 @@ try {
     "Kiara Rooms",
     "Ara Apartment",
   ]);
+  await assertHistogramCount();
   assert.equal(await page.locator(".pin").count(), 5);
   await page
     .getByRole("button", { name: /Bayu Apartment.*Bukit Bintang/ })
@@ -69,6 +78,7 @@ try {
   await form.getByRole("button", { name: /Show .* rentals?/ }).click();
   assert(!(await cards.allTextContents()).includes("Bayu Apartment"));
   assert((await cards.count()) > 0);
+  await assertHistogramCount();
   await page.getByRole("button", { name: /^Filters/ }).click();
   await form.getByLabel("Minimum", { exact: true }).fill("5000");
   assert(
@@ -92,12 +102,15 @@ try {
     await input.waitFor({ state: "hidden" });
   }
   const travelLimit = page.getByRole("slider", { name: "Travel time limit" });
+  const allBars = await barTitles.evaluateAll((items) => items.map((item) => item.title));
   await travelLimit.focus();
   await travelLimit.press("Home");
   assert.equal(await travelLimit.inputValue(), "15");
   await travelLimit.press("ArrowRight");
   assert.equal(await travelLimit.inputValue(), "16");
   assert.equal(await travelLimit.getAttribute("aria-valuetext"), "16 minutes");
+  await assertHistogramCount();
+  assert.deepEqual(await barTitles.evaluateAll((items) => items.map((item) => item.title)), allBars);
   await travelLimit.fill("45");
   const pala = page.getByRole("button", { name: /Pala Terrace.*42 min/ });
   await pala.waitFor();
