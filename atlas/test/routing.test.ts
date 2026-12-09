@@ -1,10 +1,11 @@
 import { defaults, homeAccess, indexStops, matchingHomes, routeHomes, type Line, type Walk } from "../lib/model";
 import { rideShape } from "../lib/ride-shape";
+import { replayEntranceWalks, type EntranceInputs, type EntrancePilot } from "../lib/entrance-walks";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RailGraph, type RailGraphData } from "../../lib/railGraph";
-import { walkMinutesEstimate } from "../../lib/geo";
+import { metersToWalkMinutes, walkMinutesEstimate } from "../../lib/geo";
 import { readPublicSnapshot } from "../lib/snapshot";
 import { activeServices } from "../../scripts/lib/atlas-gtfs";
 
@@ -203,4 +204,109 @@ test("a closer uncached station can satisfy the line or MRT walk limit", () => {
     assert(access.choices.get(key)!.min < 10);
   }
   assert.equal(access.boarding.find((option) => option.id === "farther")?.walkMin, 16);
+});
+
+const entranceInputs: EntranceInputs = JSON.parse(readFileSync(
+  new URL("../data/station-entrances/bukit-bintang.json", import.meta.url), "utf8",
+));
+const readAccessAsset = (file: string) =>
+  readFileSync(new URL("../public/assets/" + file + ".json", import.meta.url), "utf8");
+const pilot: EntrancePilot = JSON.parse(readAccessAsset("entrance-walks"));
+
+test("the saved walking responses replay the exact asset and keep both endpoints", () => {
+  const built = replayEntranceWalks(entranceInputs);
+  assert.deepEqual(built, pilot);
+  assert.equal(JSON.stringify(built) + "\n", readAccessAsset("entrance-walks"));
+  for (const [id, osmNode, metres] of [
+    ["bayu", 12528922456, 307],
+    ["kiara", 12528922456, 393],
+    ["balau", 5040821686, 1056],
+  ] as const) {
+    const { origin, walk } = built.homes[id];
+    const home = readPublicSnapshot().homes.find((h) => h.id === id)!;
+    assert(walk);
+    assert.equal(walk.entrance.osmNode, osmNode);
+    assert.equal(Math.round(walk.metres), metres);
+    assert.deepEqual(origin, [home.lng, home.lat]);
+    assert.deepEqual(walk.shape[0], origin);
+    assert.deepEqual(walk.shape.at(-1), [walk.entrance.lng, walk.entrance.lat]);
+  }
+  assert.equal(built.homes.seri.walk, null);
+});
+
+test("a same-letter Monorail door cannot replace an unavailable Kajang door", () => {
+  const inputs = structuredClone(entranceInputs);
+  const kajang = inputs.entrances.find((door) => door.ref === "A")!;
+  kajang.inbound = false;
+  // Give the Monorail door an otherwise valid, shorter response to exercise membership.
+  const monorail = { ...kajang, osmNode: 5858640712, inbound: true };
+  inputs.entrances.push(monorail);
+  const bayu = inputs.homes.bayu;
+  const shorter = bayu.routes.find((route) => route.osmNode === kajang.osmNode)!;
+  bayu.routes.push({ ...shorter, osmNode: monorail.osmNode, metres: 200 });
+  assert.equal(replayEntranceWalks(inputs).homes.bayu.walk?.entrance.ref, "F");
+});
+
+test("shorter routes to the unverified Kajang portals are skipped", () => {
+  const inputs = structuredClone(entranceInputs);
+  for (const route of inputs.homes.bayu.routes) {
+    if ([5040821689, 5040821684].includes(route.osmNode)) route.metres = 200;
+  }
+  assert.equal(replayEntranceWalks(inputs).homes.bayu.walk?.entrance.ref, "A");
+});
+
+const snapshotHomes = readPublicSnapshot().homes;
+const baselineWalks: Record<string, Walk[]> = JSON.parse(readAccessAsset("line-access"));
+const allWalks: Record<string, Walk[]> = JSON.parse(readAccessAsset("access"));
+const graph = new RailGraph(network.graph);
+const lines = new Map<string, Line>(network.lines.map((line: Line) => [line.id, line]));
+const locations = indexStops(graph.nodes);
+const accessFor = (home: (typeof snapshotHomes)[number], entrancePilot?: EntrancePilot) =>
+  homeAccess(home, [...(allWalks[home.id] ?? []), ...(baselineWalks[home.id] ?? [])],
+    graph, lines, locations, entrancePilot);
+
+test("fallbacks keep the centre estimate or recompute access if a pin moves", () => {
+  const seri = snapshotHomes.find((home) => home.id === "seri")!;
+  const fallback = accessFor(seri, pilot).choices.get("KGL")!;
+  assert.equal(fallback.stationId, "KG18A");
+  assert.equal(fallback.entrance, undefined);
+  assert.equal(fallback.entranceUnverified, true);
+  assert.equal(fallback.metres, 1263);
+
+  const bayu = snapshotHomes.find((home) => home.id === "bayu")!;
+  const moved = { ...bayu, lat: bayu.lat + 0.00001 };
+  const afterMove = accessFor(moved, pilot);
+  const estimate = afterMove.choices.get("KGL")!;
+  assert.equal(estimate.stationId, "KG18A");
+  assert.equal(estimate.entrance, undefined);
+  assert.equal(estimate.entranceUnverified, true);
+  assert.equal(estimate.routed, false);
+  assert.equal(afterMove.paths.length, 0);
+
+  const jati = snapshotHomes.find((home) => home.id === "jati")!;
+  assert.deepEqual(accessFor(jati, pilot), accessFor(jati));
+  assert.equal(accessFor(jati, pilot).choices.get("KGL")?.entranceUnverified, false);
+});
+
+test("a slower entrance walk replaces the centre for filters and boarding", () => {
+  const bayu = snapshotHomes.find((home) => home.id === "bayu")!;
+  const longer = structuredClone(pilot);
+  const walk = longer.homes.bayu.walk!;
+  walk.metres = 1151;
+  const result = accessFor(bayu, longer);
+  const access = result.choices.get("KGL")!;
+  assert.equal(access.stationId, "KG18A");
+  assert.equal(access.entrance?.ref, "A");
+  assert.equal(access.min, metersToWalkMinutes(walk.metres));
+  assert.equal(result.boarding.find(({ id }) => id === "KG18A")?.walkMin, access.min);
+  assert.equal(Math.round(access.min), 15);
+
+  const data = {
+    graph,
+    boarding: new Map([[bayu.id, result.boarding]]),
+    access: new Map([[bayu.id, result.choices]]),
+  };
+  const routing = routeHomes(data, [bayu], { ...graph.nodes.KG16, name: "Pasar Seni" });
+  assert.equal(matchingHomes(data, routing, [bayu], { ...defaults, line: "KGL", walk: 15 }, 90).length, 0);
+  assert.equal(matchingHomes(data, routing, [bayu], { ...defaults, line: "KGL", walk: 20 }, 90).length, 1);
 });
