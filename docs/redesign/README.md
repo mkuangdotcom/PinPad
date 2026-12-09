@@ -9,11 +9,14 @@
 The [review archive](staykl-atlas-review.zip) contains the editable HTML, CSS and JavaScript, local map tiles, typefaces, notices and 16 fictional rentals. From the repository root, run the following with Node 22.
 
 ```sh
-unzip -q docs/redesign/staykl-atlas-review.zip -d /tmp/staykl-design-review
-STAYKL_REVIEW_PORT=4180 node /tmp/staykl-design-review/staykl-atlas/serve.mjs
+review_dir=$(mktemp -d)
+unzip -q docs/redesign/staykl-atlas-review.zip -d "$review_dir"
+STAYKL_REVIEW_PORT=4180 node "$review_dir/staykl-atlas/serve.mjs"
 ```
 
-Open the [2D atlas](http://127.0.0.1:4180/), [destination search](http://127.0.0.1:4180/?search=1) or [Kajang filter](http://127.0.0.1:4180/?line=KGL). The archive runs locally. Expanding a shortened Google Maps URL requires an internet connection. The prototype's estimated journeys, illustrative shelter layer and data vintages are described in its README. The schedule inspection below used separate downloads.
+Open the [2D atlas](http://127.0.0.1:4180/), [destination search](http://127.0.0.1:4180/?search=1) or [Kajang filter](http://127.0.0.1:4180/?line=KGL). These links use the port set above. The README inside the archive uses the standalone default of 4178. Expanding a shortened Google Maps URL requires an internet connection. The prototype's estimated journeys, illustrative shelter layer and data vintages are described in its README. The schedule inspection below used separate downloads.
+
+The archived router considers direct walks of up to 35 minutes. At destination `3.11, 101.69` it gives Kapas Suite a 57-minute transit commute and omits its approximately 46-minute direct walk. The implementation should consider direct walking across the full 60-minute slider range. Use this case alongside the Kajang fixture.
 
 ## First implementation PR
 
