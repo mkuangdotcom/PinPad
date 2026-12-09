@@ -345,6 +345,10 @@ h1 {
   cursor: pointer;
   margin: 0;
 }
+#limit:focus-visible {
+  outline-offset: -2px;
+  border-radius: 6px;
+}
 #limit::-webkit-slider-runnable-track {
   height: var(--thumb-size);
 }
@@ -382,6 +386,14 @@ h1 {
   }
   #limit {
     appearance: auto;
+  }
+  #limit::-webkit-slider-runnable-track,
+  #limit::-webkit-slider-thumb {
+    all: revert;
+  }
+  #limit::-moz-range-track,
+  #limit::-moz-range-thumb {
+    all: revert;
   }
 }
 .listHead {
