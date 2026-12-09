@@ -1,0 +1,41 @@
+# StayKL timetable routing pilot
+
+9 December 2026 · Proposal for review after the UI/UX work
+
+The question is which rentals can reach the pinned destination within a given commute time. Keep the current engine as the baseline and measure a small timetable-based pilot before choosing a replacement. [Technical handoff](TECHNICAL-HANDOFF.md)
+
+## Current estimate
+
+`lib/railGraph.ts` builds a graph of rail stations and feeder stops. Each ride uses a fixed cost derived from GTFS. Transfers add walking and an estimated wait. The current graph adds each edge in both directions. For a destination, a multi-source Dijkstra search starts from nearby stops with last-leg walking costs and gives a cost and next hop for each reachable stop. Each listing then checks nearby boarding stops, adds a cached or estimated first walk and half a service headway, and compares that result with a direct walking estimate. It reconstructs legs for the selected route.
+
+`lib/travelTime.ts` uses the same routed stops to estimate times on a regular grid, with distance-based walking between cells and stops. It sets each cell to the cheapest option. This approximates the listing estimates. The grid and individual listings can differ when, for example, a listing has a cached routed walk or the candidate stops differ. Call the estimates approximate until tested.
+
+## What to learn from Singapore
+
+The Singapore Travel Time Map uses an OSM walking network and GTFS timetables with R5 via r5py. It computes a typical weekday morning travel time in advance, with a 07:30–08:00 departure window and a median result. Its published implementation uses approximately 100 m spacing, 4.8 km/h walking, a 150-minute horizon and a byte per cell. The browser loads the data for a chosen origin, draws the area, and can filter it repeatedly as the slider moves. [Singapore implementation notes](https://github.com/Vorld/singapore-travel-time-map/blob/main/IMPLEMENTATION.md)
+
+StayKL needs the travel time **from each possible home to the pin**. Service direction, transfers, one-way access, and waiting can make the reverse journey different. Run the route computations in the home-to-destination direction. For efficient serving, group the resulting values by **destination** after computing them. A destination file can then answer the whole map in one fetch.
+
+## Klang Valley experiment
+
+1. **Lock the inputs.** Start with the official `rapid-rail-kl` and `rapid-bus-mrtfeeder` feeds and an OSM pedestrian extract with a buffer around the study area. Evaluate `rapid-bus-kl` separately and expand after checking feed quality. The portal documents gaps in that feed. Record provider, download date, service dates, file hashes, licence, engine and JDK version. Current r5py installation docs specify Java 21 or later. [Malaysia GTFS feeds](https://developer.data.gov.my/realtime-api/gtfs-static) · [r5py installation](https://r5py.readthedocs.io/latest/user-guide/installation/installation.html)
+2. **Validate the feeds and network.** Check service calendars, holiday exceptions, departures beyond midnight, agency time zones, stop locations and stop sequence. Inspect transfer connectivity and pedestrian access to station entrances. Compare departures and paths for representative feeder and bus routes with a published timetable or observed trips. Keep feed and OSM version references for repeat runs. [GTFS Schedule Reference](https://gtfs.org/documentation/schedule/reference/)
+3. **Size a small run.** Start with a few public destinations such as KL Sentral, KLCC and Bandar Utama, and sample residential cells on a 250–500 m grid. Use deterministic cell IDs and local metric coordinates. Record how points snap to the walking network. Keep their coverage and snap status so a point outside the network can be represented accurately.
+4. **Compute an explicit scenario.** Try 07:30–08:00 departures from residential points on a named non-holiday weekday in `Asia/Kuala_Lumpur`. Compute walk-plus-transit median minutes over the window. Record walk speed, walking limit, transfer constraints and maximum trip duration. The Singapore settings are reference values. Decide KL's settings after testing. An arrival-by or evening scenario would have its own inputs and results. [r5py travel-time matrices](https://r5py.readthedocs.io/stable/user-guide/user-manual/travel-time-matrices.html)
+5. **Compare the routes.** Include walking-only trips, a direct rail line, an interchange, a feeder or bus trip, a low-frequency service, a disconnected point, and a trip with different inbound and outbound results. Compare against the current app and spot-check against timetable-based or observed trips with the same departure assumptions. Record error, coverage, missing links, runtime, memory and encoded size. Set an adoption threshold after the first paired run.
+
+## Serving experiment
+
+A small pilot can publish one immutable byte array for each computed destination and scenario. Use a manifest with a version, destination IDs, ordered home-cell index, coverage geometry, snap rules, service window, source versions, units, checksums and attribution. Reserve `255` for cells with no result within the configured time horizon. Track outside-coverage cells, failed runs, and absent or corrupt files separately. A load failure should allow an explicit fallback to the current estimate.
+
+After the browser downloads a destination file, it can map each rental to its home cell and test `minutes <= limit` for each cell. Apply the slider as a layer filter. Cache successful files by dataset version and destination. Keep asynchronous results tied to the destination that requested them so an older fetch cannot overwrite a newer pin. A minute-only table cannot supply stop names or route legs. If listing details use a different calculation during the pilot, label that estimate and its provenance so the two values are explainable.
+
+For `H` home cells and `D` destination cells, a dense encoding costs `H × D` bytes per scenario before compression. A 10,000-by-10,000 run uses about 100 MB for minute values. The earlier estimate of under 1 GB for a full 250 m Klang Valley grid remains untested. Measure cell count, build time, file count and served bytes before deciding how wide to go. If a full matrix is impractical, test public destination anchors or a smaller area with the current engine outside that coverage. Publish files under a versioned path and move the public manifest pointer only after validation, so a build can roll back to an earlier dataset.
+
+For a later two-workplace mode, compare the journeys separately. With the same limit for both, the maximum of the home-to-workplace times must be at or below the limit. With separate limits, check each pair independently. Any missing or out-of-coverage value needs its own state. A later share link can carry the destination, scenario and limit.
+
+## Code, licensing and provenance
+
+The Singapore repository labels its original software **AGPL-3.0-only**. The recommendation is to write the StayKL pipeline independently, using open data for Malaysia, a separately vetted routing library, and StayKL's own code, UI and tests. Credit the Singapore project as inspiration. Changing the inputs or editing its source would still require reviewing the licence for that reuse. If choosing to adapt its AGPL code, review distribution obligations and Section 13's source offer for users interacting remotely with the modified program. [Upstream licence notice](https://github.com/Vorld/singapore-travel-time-map#license) · [AGPL licence text](https://github.com/Vorld/singapore-travel-time-map/blob/main/LICENSE)
+
+Choose the code licence with the maintainer. MIT is one option for StayKL's original code. Review the licences for the exact R5 and r5py versions and any release artefacts separately. Credit the GTFS providers under CC BY 4.0 and review attribution and derived database obligations for the OSM network and published outputs. Patent review is a separate decision if the maintainer wants clearance. [Malaysia GTFS licence](https://developer.data.gov.my/realtime-api/gtfs-static) · [OSM licence](https://www.openstreetmap.org/copyright) · [MyIPO Patent Search](https://www.myipo.gov.my/patent-search/)

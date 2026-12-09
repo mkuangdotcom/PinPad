@@ -4,6 +4,9 @@ Open the map, set one destination, see which rentals fit, then inspect one
 trip. Start with the current desktop layout. Use this page to agree on
 behavior before opening a feature implementation PR.
 
+The [desktop redesign proposal](redesign/README.md) includes the runnable atlas
+prototype, a proposed first build, and checks against Malaysian transit feeds.
+
 | Feature | Proposal | Open question |
 | --- | --- | --- |
 | Destination | Keep the draggable pin and address search. Consider choosing a spot on the map and pasting a Google Maps pin link. | Where should placement mode start? Which kinds of Google Maps links should it accept? |

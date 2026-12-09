@@ -1,7 +1,7 @@
 # How to use Stay
 
 Stay is your private map of KL room & unit rentals, ranked by real door-to-door
-commute time. It refreshes itself every morning — you just browse.
+commute time. Listings update when the scraper runs.
 
 **The site:** https://stay-eight-kappa.vercel.app
 
@@ -118,13 +118,14 @@ listing's detail card too).
 - **Sources**: iBilik (exact pins), mudah.my rooms + apartments (area-level
   pins), SpeedHome (exact pins, structured min-stay/gender), plus whatever you
   add manually.
-- **Refresh**: a GitHub Action scrapes daily at **9:23 AM MYT** and marks
-  listings gone after 3 days missing. No action needed from you.
+- **Refresh** the private listings with the manual GitHub workflow or an
+  optional local schedule. A scrape marks a source's listings inactive after
+  three days without a sighting. [Setup instructions](README.md#deploying-one-time-15-minutes)
 - **Commutes** use the official Prasarana GTFS schedules: scheduled ride times,
   half-headway waiting at boarding and transfers, feeder buses, and walking at
   4.6 km/h with a 1.35× street-detour factor. Listings near stations get real
   OSRM street-routed walking times (marked; others say "estimate").
-- **Prices** are tracked daily per listing — that's what feeds the chart.
+- **Price history** records asking-price changes seen during scrapes.
 
 ## A good hunting loop
 
