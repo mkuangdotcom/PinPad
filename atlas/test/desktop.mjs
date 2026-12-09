@@ -358,7 +358,15 @@ try {
   await commuteTo.selectOption("kl-sentral");
   await page.getByRole("combobox", { name: "Leave home at" }).selectOption("all");
   assert.match(await page.getByRole("row", { name: /Nila Studio/ }).innerText(), /2 of 372/);
-  await page.getByRole("slider", { name: "Commute limit" }).press("End");
+  await commuteTo.selectOption("klcc");
+  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("11");
+  const morningLimit = page.getByRole("slider", { name: "Commute limit" });
+  await morningLimit.press("Home");
+  for (let n = 5; n < 14; n++) await morningLimit.press("ArrowRight");
+  const suriRow = page.getByRole("row", { name: /Suri Corner/ });
+  assert.match(await suriRow.innerText(), /Over limit in pilot/);
+  assert.match(await suriRow.innerText(), /14m 02s/);
+  await morningLimit.press("End");
   await page.getByRole("columnheader", { name: "Within 90 min" }).waitFor();
   await commuteTo.selectOption("bandar-utama");
   await page.setViewportSize({ width: 390, height: 844 });
