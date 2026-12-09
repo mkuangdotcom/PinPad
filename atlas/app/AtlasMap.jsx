@@ -84,7 +84,7 @@ export default function AtlasMap({
     }
     const points = matches.flatMap((r) =>
       r.access
-        ? [project(r.home), project(r.access.station)]
+        ? [project(r.home), project(r.access.entrance ?? r.access.station)]
         : [project(r.home)],
     );
     city.fit(points, true);
@@ -117,7 +117,7 @@ export default function AtlasMap({
         [
           project(selected.home),
           ...selected.access.shape,
-          project(selected.access.station),
+          project(selected.access.entrance ?? selected.access.station),
         ],
         true,
       );

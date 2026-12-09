@@ -15,6 +15,8 @@ Open the [atlas](http://127.0.0.1:4181/), [Kajang example](http://127.0.0.1:4181
 
 The Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Click Bayu Apartment and open **View trip** to compare its walk to a Kajang station with the fastest journey to the destination. Test different budgets in **Filters**. Covered Walks displays illustrative KLCC segments. The 3D switch uses available central KL and Sunway building footprints.
 
+The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. **Show station walk** ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
+
 ## Rebuild the transit network
 
 Pick a Malaysia service date covered by all three downloads. From the repository root:
@@ -35,12 +37,17 @@ cmp atlas/public/assets/network.json /tmp/staykl-network.json
 
 Set `ATLAS_GTFS_DIR` to the printed directory, or to any directory containing the three original files named `rapid-rail-kl.zip`, `rapid-bus-mrtfeeder.zip` and `rapid-bus-kl.zip`. The same ZIP bytes and service date produce identical JSON. Run `npm run atlas:build` and `npm run atlas:test` after refreshing the network. Review cached walks if stops move or bus patterns change.
 
+## Rebuild the Bukit Bintang entrance walks
+
+From the repository root, run `npm run atlas:rebuild-entrances`. The command reads the archived foot routes and entrance evidence in `data/station-entrances/` and writes `public/assets/entrance-walks.json` under `atlas/`. Pass `-- --out /tmp/staykl-entrance-walks.json` to compare a replay with the committed asset. The rebuild is offline and uses only public data. [Source evidence and route decisions](data/station-entrances/README.md)
+
 ## Data and estimates
 
 - `data/homes.json` is the version 1 public listing contract. The build verifies its field allowlist in `lib/snapshot.ts`. Make changes to the public fixture deliberately. The public build has no database credentials or dependency on the scraper, tracker or private API.
 - `network.json` contains display lines, shapes and a routing graph. The rail feed supplies Sunway BRT. A `forward` edge records a bus pattern's scheduled stop order. The destination-based search traverses that edge backwards to find trips from homes to the pin. Rail `ride` edges are bidirectional.
 - The public app calls the shared `lib/railGraph.ts` engine once per confirmed destination. Rent, line and duration changes filter those results in memory. Home access walks are cached across pin changes. Each bus pattern within walking range is considered, including services sharing a stop. The trip sheet marks routed walks and estimates. Transit geometry is matched against both stops of each ride segment. A dashed segment indicates an approximate connection. The line filter measures a separate home-to-stop walk. Its line can differ from the fastest trip's boarding line. Journeys use representative patterns and estimated waits for the recorded service date.
 - `access.json` and `line-access.json` contain precomputed walks to stop coordinates, using path distance at 4.6 km/h. The atlas can reuse the walks when a refresh reindexes trips at the same stop. It compares those walks with distance estimates for uncached stops. If a home moves, regenerate its access data before reusing the fixture. The local place index and basemap have regional coverage with more detailed tiles around central KL and Sunway. [Map and transit credits](public/credits.html)
+- The entrance pilot replaces access to KG18A for each covered pin. If a pilot pin moves, the atlas recalculates distance estimates for it until its walks are refreshed. Entrance minutes use 4.6 km/h and measure the exterior route to the door. Signal delays and the walk from the door to the platform are outside that measurement.
 
 ## Verification and hosting
 

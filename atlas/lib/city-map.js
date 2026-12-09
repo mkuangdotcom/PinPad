@@ -171,6 +171,21 @@ export class CityMap {
         "circle-stroke-width": 2.3,
       },
     });
+    m.addLayer({
+      id: "trip-entrance",
+      type: "symbol",
+      source: "trip-stations",
+      filter: ["has", "name"],
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": font,
+        "text-size": 12,
+        "text-anchor": "top",
+        "text-offset": [0, 0.7],
+        "text-allow-overlap": true,
+      },
+      paint: { "text-color": "#84371c", "text-halo-color": "#fffefa", "text-halo-width": 2 },
+    });
   }
   get w() {
     return this.el.clientWidth;
@@ -324,16 +339,23 @@ export class CityMap {
     const add = (kind, points, color) => {
       if (points.length >= 2) this.route.push({ kind, points, color });
     };
-    const walkTo = (s, entry) =>
-      add(
-        "walk",
-        [project(home), ...(entry?.shape || []), project(s)],
-        "#bd572e",
-      );
+    const walkTo = (station, entry) => {
+      const entrance = entry?.entrance;
+      const color = "#bd572e";
+      if (entrance) {
+        add("walk", entry.shape, color);
+        stops.push(point(project(entrance), { color, name: "Entrance " + entrance.ref }));
+      } else {
+        const shape = entry?.shape ?? [];
+        // The fallback may start on the routed street, beyond the sample pin.
+        const start = entry?.entranceUnverified && shape.length ? [] : [project(home)];
+        add("walk", [...start, ...shape, project(station)], color);
+      }
+    };
     if (home && accessOnly) {
       const station = nodes[accessOnly.stationId];
       walkTo(station, accessOnly);
-      stops.push(point(project(station), { color: "#bc552d" }));
+      if (!accessOnly.entrance) stops.push(point(project(station), { color: "#bc552d" }));
     } else if (home && journey) {
       let id = journey.boardStationId;
       if (!id) add("walk", [project(home), project(dest)], "#566b5c");

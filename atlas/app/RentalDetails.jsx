@@ -4,14 +4,15 @@ import { isBusRide, money, minutes } from "../lib/model";
 import { tidy } from "../lib/places";
 import { modeName } from "../lib/map-style";
 
-export function stationName(access) {
-  return (
-    tidy(access.station.name) +
-    " · " +
-    (access.line.category === "bus" || access.line.category === "feeder"
-      ? access.line.shortName
-      : modeName(access.line.category))
-  );
+export function accessTitle(access) {
+  const mode = access.line.category === "bus" || access.line.category === "feeder"
+    ? access.line.shortName
+    : modeName(access.line.category);
+  const station = tidy(access.station.name) + " · " + mode;
+  return access.entrance ? station + " · Entrance " + access.entrance.ref : station;
+}
+export function accessMinutes(access) {
+  return (access.entrance ? access.min.toFixed(1) : minutes(access.min)) + " min est.";
 }
 export function Photo({ home, width = 72, height = 72, className = "" }) {
   return (
@@ -66,7 +67,7 @@ export function TripPreview({ result, lines, onTrip, onClose }) {
     </div>
   );
 }
-function tripRows(data, trip, destination) {
+function tripRows(data, home, trip, destination) {
   const rows = [];
   if (!trip.boardStationId)
     return [
@@ -77,6 +78,7 @@ function tripRows(data, trip, destination) {
         time: minutes(trip.totalMin),
       },
     ];
+  const firstWalk = data.walks.get(home.id)?.find((w) => w.ids.includes(trip.boardStationId));
   for (const [i, leg] of trip.legs.entries()) {
     if (i === 1)
       rows.push({
@@ -102,14 +104,22 @@ function tripRows(data, trip, destination) {
         icon: "route",
         time: leg.minutes,
       });
-    } else
+    } else {
+      const entrance = i === 0 ? firstWalk?.entrance : null;
+      const endpoint = leg.to ? tidy(leg.to) : destination.name;
+      const description = i === 0 && trip.walkRouted
+        ? (firstWalk?.entranceUnverified ? "Station-centre estimate · Entrance access unverified" : "Street-routed walk")
+        : "Estimated walk";
       rows.push({
-        title: "Walk to " + (leg.to ? tidy(leg.to) : destination.name),
-        description:
-          i === 0 && trip.walkRouted ? "Street-routed walk" : "Estimated walk",
+        title: "Walk to " + endpoint + (entrance ? " MRT Entrance " + entrance.ref : ""),
+        description: entrance
+          ? accessMinutes(firstWalk) + " · " + formatMetres(firstWalk.metres) +
+            " to the entrance. Allow extra time inside the station."
+          : description,
         icon: "walk",
         time: leg.minutes,
       });
+    }
   }
   // Allocate whole minutes by largest remainder so displayed legs match the total.
   const whole = rows.map((l) => Math.floor(l.time));
@@ -120,6 +130,8 @@ function tripRows(data, trip, destination) {
   for (const i of order.slice(0, Math.max(0, remaining))) whole[i]++;
   return rows.map((l, i) => ({ ...l, time: whole[i] }));
 }
+const formatMetres = (metres) => Math.round(metres).toLocaleString("en-MY") + " m";
+
 export function TripSheet({
   data,
   result,
@@ -153,15 +165,19 @@ export function TripSheet({
             <small>STATION ACCESS</small>
             <strong>
               <Icon name="walk" />
-              {stationName(access)}
+              {accessTitle(access)}
             </strong>
             <p>
-              {minutes(access.min)} min walk ·{" "}
-              {access.metres.toLocaleString("en-MY")} m ·{" "}
-              {access.routed ? "Street route" : "Distance estimate"}
+              {accessMinutes(access)} · {formatMetres(access.metres)} ·{" "}
+              {access.entrance
+                ? "Street route to entrance"
+                : access.entranceUnverified
+                  ? "Station-centre estimate"
+                  : access.routed ? "Street route" : "Distance estimate"}
             </p>
+            {access.entranceUnverified && <p>Entrance access unverified</p>}
             <button aria-pressed={accessOnly} onClick={onAccess}>
-              {accessOnly ? "Show full commute" : "Show station walk"}{" "}
+              {accessOnly ? "Show full commute" : access.entranceUnverified ? "Show station estimate" : "Show station walk"}{" "}
               <Icon name="arrow" />
             </button>
           </div>
@@ -174,7 +190,7 @@ export function TripSheet({
         </div>
         <small className="tripKicker">ESTIMATED COMMUTE</small>
         <div className="legs">
-          {tripRows(data, trip, destination).map((l, i) => (
+          {tripRows(data, home, trip, destination).map((l, i) => (
             <div className="sheetLeg" key={i}>
               <span className="legIcon">
                 <Icon name={l.icon} />

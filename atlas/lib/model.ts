@@ -7,6 +7,7 @@ import {
 import { DETOUR_FACTOR, haversineMeters, metersToWalkMinutes } from "../../lib/geo";
 import type { Home } from "./snapshot";
 import type { WalkEntry } from "../../lib/types";
+import type { Entrance, EntrancePilot } from "./entrance-walks";
 
 export type Position = { lng: number; lat: number };
 export type Destination = Position & { name: string };
@@ -42,6 +43,8 @@ export type Walk = {
   min: number;
   shape: number[][];
   routed: boolean;
+  entrance?: Entrance;
+  entranceUnverified?: boolean;
 };
 export type Access = Walk & {
   stationId: string;
@@ -99,15 +102,20 @@ export function indexStops(nodes: RailGraphData["nodes"]) {
 }
 
 export function homeAccess(
-  home: Position,
+  home: Position & { id?: string },
   paths: Walk[],
   graph: RailGraph,
   lines: Map<string, Line>,
   locations: ReturnType<typeof indexStops>,
+  pilot?: EntrancePilot,
 ) {
   const choices = new Map<string, Access>();
   const walks = new Map<string, Walk>();
-  for (const path of paths) {
+  const pilotHome = home.id ? pilot?.homes[home.id] : undefined;
+  const moved = pilotHome && (home.lng !== pilotHome.origin[0] || home.lat !== pilotHome.origin[1]);
+  const pilotStation = pilot && pilotHome && lines.has(pilot.lineId) &&
+    graph.nodes[pilot.stationId]?.route === pilot.lineId ? pilot.stationId : undefined;
+  for (const path of moved ? [] : paths) {
     // A stored stop location can outlive the bus pattern IDs from the old graph.
     const ids = path.stop ? locations.get(stopKey(...path.stop)) ?? [] : path.ids;
     const end = path.shape.at(-1);
@@ -116,8 +124,17 @@ export function homeAccess(
       if (!station || !lines.has(station.route)) continue;
       if (!path.stop && end && haversineMeters(end[1], end[0], station.lat, station.lng) > MAX_CACHED_WALK_ENDPOINT_METRES) continue;
       const previous = walks.get(stationId);
-      if (!previous || path.min < previous.min) walks.set(stationId, { ...path, ids: [stationId] });
+      if (!previous || path.min < previous.min) {
+        walks.set(stationId, { ...path, ids: [stationId], entranceUnverified: stationId === pilotStation });
+      }
     }
+  }
+  if (pilotStation && !moved && pilotHome?.walk) {
+    const walk = pilotHome.walk;
+    // A route to a usable door supersedes any route to the stop coordinate.
+    walks.set(pilotStation, {
+      ...walk, ids: [pilotStation], min: metersToWalkMinutes(walk.metres), routed: true,
+    });
   }
   for (const [stationId, path] of walks) {
     const station = graph.nodes[stationId];
@@ -139,7 +156,7 @@ export function homeAccess(
       const previous = choices.get(key);
       if (!previous || min < previous.min) {
         choices.set(key, { ids: [stationId], metres: Math.round(metres), min, shape: [],
-          routed: false, stationId, station, line });
+          routed: false, entranceUnverified: stationId === pilotStation, stationId, station, line });
       }
     }
   }
@@ -156,11 +173,12 @@ async function asset<T>(file: string, signal: AbortSignal): Promise<T> {
 }
 
 export async function loadAtlas(homes: Home[], signal: AbortSignal) {
-  const [network, coverage, base, extra] = await Promise.all([
+  const [network, coverage, base, extra, pilot] = await Promise.all([
     asset<Network>("network", signal),
     asset<Coverage>("base-coverage", signal),
     asset<Record<string, Walk[]>>("access", signal),
     asset<Record<string, Walk[]>>("line-access", signal),
+    asset<EntrancePilot>("entrance-walks", signal),
   ]);
   const graph = new RailGraph(network.graph);
   const lines = new Map(network.lines.map((line) => [line.id, line]));
@@ -170,7 +188,7 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
   const boarding = new Map<string, BoardingOption[]>();
   for (const home of homes) {
     const paths = [...(base[home.id] ?? []), ...(extra[home.id] ?? [])];
-    const result = homeAccess(home, paths, graph, lines, locations);
+    const result = homeAccess(home, paths, graph, lines, locations, pilot);
     access.set(home.id, result.choices);
     walks.set(home.id, result.paths);
     boarding.set(home.id, result.boarding);
