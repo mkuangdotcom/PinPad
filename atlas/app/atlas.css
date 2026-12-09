@@ -323,10 +323,11 @@ h1 {
 .timeHistogram {
   position: relative;
   height: 22px;
-  margin: 6px calc(var(--thumb-size) / 2) 1px;
+  margin: 6px calc(var(--thumb-size) / 2) -7px;
 }
 .timeHistogram span {
   position: absolute;
+  z-index: 1;
   bottom: 0;
   width: clamp(2px, calc(100% / var(--minute-intervals) - 2px), 6px);
   translate: -50% 0;
@@ -399,8 +400,7 @@ h1 {
   margin: 0;
 }
 #limit:focus-visible {
-  outline-offset: -2px;
-  border-radius: 6px;
+  outline: none;
 }
 #limit::-webkit-slider-runnable-track {
   height: var(--thumb-size);
@@ -414,6 +414,10 @@ h1 {
   border: 2px solid var(--teal);
   box-shadow: 0 1px 3px #273b2a26;
 }
+#limit:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #21877b;
+  outline-offset: 1px;
+}
 #limit::-moz-range-track {
   height: var(--thumb-size);
   background: transparent;
@@ -426,6 +430,10 @@ h1 {
   background: var(--paper);
   border: 2px solid var(--teal);
   box-shadow: 0 1px 3px #273b2a26;
+}
+#limit:focus-visible::-moz-range-thumb {
+  outline: 2px solid #21877b;
+  outline-offset: 1px;
 }
 .timeBounds {
   display: flex;
@@ -454,6 +462,12 @@ h1 {
   #limit::-moz-range-track,
   #limit::-moz-range-thumb {
     all: revert;
+  }
+  #limit:focus-visible::-webkit-slider-thumb {
+    outline-color: Highlight;
+  }
+  #limit:focus-visible::-moz-range-thumb {
+    outline-color: Highlight;
   }
 }
 .listHead {
