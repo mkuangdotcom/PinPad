@@ -1,12 +1,13 @@
 "use client";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   defaults,
   initialDestination,
   isBusRide,
   loadAtlas,
+  MAX_TRAVEL_TIME,
   matchingHomes,
   minutes,
   money,
@@ -20,6 +21,10 @@ import { RentalFilters } from "./RentalFilters";
 import { Modal } from "./Modal";
 import { Photo, stationName, TripPreview, TripSheet } from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
+
+const MIN_TRAVEL_TIME = 5;
+const TRAVEL_TIME_SPAN = MAX_TRAVEL_TIME - MIN_TRAVEL_TIME;
+const HOUR_MARK = ((60 - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN) * 100;
 
 const AtlasMap = dynamic(() => import("./AtlasMap"), {
   ssr: false,
@@ -49,6 +54,7 @@ export default function Atlas({ homes, cutoff }) {
     [accessOnly, setAccessOnly] = useState(false),
     [modal, setModal] = useState("");
   const [picking, setPicking] = useState(false);
+  const limitSlider = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     loadAtlas(homes, controller.signal)
@@ -81,9 +87,13 @@ export default function Atlas({ homes, cutoff }) {
     () => (data ? routeHomes(data, homes, destination) : null),
     [data, homes, destination],
   );
+  const eligible = useMemo(
+    () => (data ? matchingHomes(data, routing, homes, filters, MAX_TRAVEL_TIME) : []),
+    [data, routing, homes, filters],
+  );
   const results = useMemo(
-    () => (data ? matchingHomes(data, routing, homes, filters, limit) : []),
-    [data, routing, homes, filters, limit],
+    () => eligible.filter(({ trip }) => trip.totalMin <= limit),
+    [eligible, limit],
   );
   const sorted = useMemo(
     () =>
@@ -97,16 +107,33 @@ export default function Atlas({ homes, cutoff }) {
     [results, sort],
   );
   const selected = results.find((r) => r.home.id === selectedId);
-  const histogram = useMemo(() => {
-    const counts = Array(10).fill(0);
-    routing?.trips.forEach((trip) => {
-      if (trip)
-        counts[
-          Math.max(0, Math.min(9, Math.floor((trip.totalMin - 15) / 5)))
-        ]++;
+  const travelProgress = (limit - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN;
+  const travelBars = useMemo(() => {
+    const counts = Array(TRAVEL_TIME_SPAN + 1).fill(0);
+    for (const { trip } of eligible) {
+      // Use the first whole-minute limit that admits the trip.
+      const minute = Math.max(MIN_TRAVEL_TIME, Math.ceil(trip.totalMin));
+      counts[minute - MIN_TRAVEL_TIME]++;
+    }
+    const peak = Math.max(1, ...counts);
+    return counts.flatMap((count, index) => {
+      if (!count) return [];
+      const minute = MIN_TRAVEL_TIME + index;
+      const range = index === 0 ? `up to ${minute}` : `over ${minute - 1} through ${minute}`;
+      return [{
+        minute,
+        count,
+        description: `${count} ${count === 1 ? "rental" : "rentals"} · ${range} min`,
+        position: `${(index / TRAVEL_TIME_SPAN) * 100}%`,
+        height: `${(count / peak) * 100}%`,
+      }];
     });
-    return counts;
-  }, [routing]);
+  }, [eligible]);
+  const nextLimit = travelBars[0]?.minute;
+  const canAdjustFilters =
+    nextLimit === undefined &&
+    routing &&
+    [...routing.trips.values()].some((trip) => trip && trip.totalMin <= MAX_TRAVEL_TIME);
   const centre = useMemo(
     () => [destination.lng, destination.lat],
     [destination],
@@ -198,7 +225,7 @@ export default function Atlas({ homes, cutoff }) {
                 <h1>Your commute</h1>
                 <button className="where" onClick={search} disabled={!data}>
                   <span className="destTarget" aria-hidden>
-                    <b />
+                    <Icon name="pin" />
                   </span>
                   <span>
                     <small>COMMUTE TO</small>
@@ -221,37 +248,69 @@ export default function Atlas({ homes, cutoff }) {
                 </div>
                 <div className="timeHead">
                   <label htmlFor="limit">Travel time limit</label>
-                  <output id="timeValue" htmlFor="limit">
+                  <output htmlFor="limit" aria-hidden="true">
                     {limit} min
                   </output>
                 </div>
-                <div id="histogram" className="histogram" aria-hidden>
-                  {histogram.map((n, i) => (
-                    <i
-                      key={i}
-                      style={{
-                        height: 3 + (15 * n) / Math.max(1, ...histogram),
-                        background: 15 + i * 5 <= limit ? "#a8bfad" : "#dfe2d9",
-                      }}
+                <div
+                  className="timeControl"
+                  style={{ "--minute-intervals": TRAVEL_TIME_SPAN }}
+                >
+                  <div
+                    className="timeHistogram"
+                    role="img"
+                    aria-label="Matching rentals by travel time"
+                    aria-hidden={!travelBars.length}
+                    aria-describedby={travelBars.length ? "travelCounts" : undefined}
+                    tabIndex={travelBars.length ? 0 : undefined}
+                  >
+                    {travelBars.map(({ minute, description, position, height }) => (
+                      <span
+                        key={minute}
+                        className={minute <= limit ? "inRange" : undefined}
+                        title={description}
+                        style={{ left: position, height }}
+                      />
+                    ))}
+                  </div>
+                  {travelBars.length > 0 && (
+                    <>
+                      <div className="timeHistogramDetails" aria-hidden="true">
+                        <strong>Rentals added by minute</strong>
+                        <div className="timeHistogramCounts">
+                          {travelBars.map(({ minute, count }) => (
+                            <span key={minute}>
+                              {minute === MIN_TRAVEL_TIME ? `≤${minute}` : minute} min
+                              <b>{count}</b>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <p id="travelCounts" className="sr">
+                        {travelBars.map(({ description }) => description).join(". ")}
+                      </p>
+                    </>
+                  )}
+                  <div className="timeSlider" style={{ "--progress": `${travelProgress * 100}%` }}>
+                    <input
+                      ref={limitSlider}
+                      id="limit"
+                      type="range"
+                      min={MIN_TRAVEL_TIME}
+                      max={MAX_TRAVEL_TIME}
+                      step={1}
+                      value={limit}
+                      aria-valuetext={`${limit} minutes`}
+                      onChange={(event) => setLimit(event.target.valueAsNumber)}
                     />
-                  ))}
-                </div>
-                <input
-                  id="limit"
-                  type="range"
-                  min="15"
-                  max="60"
-                  step="5"
-                  value={limit}
-                  aria-label="Travel time limit"
-                  style={{ "--pct": ((limit - 15) / 45) * 100 + "%" }}
-                  onChange={(e) => setLimit(Number(e.target.value))}
-                />
-                <div className="ticks">
-                  <span>15 min</span>
-                  <span>30</span>
-                  <span>45</span>
-                  <span>60 min</span>
+                  </div>
+                  <div className="timeBounds" aria-hidden="true">
+                    <span>{MIN_TRAVEL_TIME} min</span>
+                    <span className="timeReference" style={{ left: `${HOUR_MARK}%` }}>
+                      60 min
+                    </span>
+                    <span>{MAX_TRAVEL_TIME} min</span>
+                  </div>
                 </div>
               </section>
               <section className="listHead">
@@ -299,15 +358,13 @@ export default function Atlas({ homes, cutoff }) {
                       <Icon name="down" />
                     </label>
                   </div>
-                  <p id="resultScope">
-                    {filters.line
-                      ? "Up to " +
-                        walkLimit(filters) +
-                        " min on foot to a stop on this line."
-                      : filters.mode === "mrt"
-                        ? "Showing walks to MRT stations."
-                        : "Within " + limit + " min of destination."}
-                  </p>
+                  {(filters.line || filters.mode === "mrt") && (
+                    <p id="resultScope">
+                      {filters.line
+                        ? `Up to ${walkLimit(filters)} min on foot to a stop on this line.`
+                        : "Showing walks to MRT stations."}
+                    </p>
+                  )}
                 </>
               )}
               <div id="rows" className="rows" aria-label="Matching rentals">
@@ -360,10 +417,24 @@ export default function Atlas({ homes, cutoff }) {
                 {data && !results.length && (
                   <div className="empty">
                     <strong>No rentals in reach</strong>
-                    <p>Try a longer commute or adjust your rental filters.</p>
-                    <button onClick={() => setModal("filters")}>
-                      Adjust filters
-                    </button>
+                    {nextLimit === undefined ? (
+                      <button
+                        type="button"
+                        onClick={canAdjustFilters ? () => setModal("filters") : search}
+                      >
+                        {canAdjustFilters ? "Adjust filters" : "Change destination"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLimit(nextLimit);
+                          limitSlider.current?.focus();
+                        }}
+                      >
+                        Show homes within {nextLimit} min
+                      </button>
+                    )}
                   </div>
                 )}
                 {!data && (
@@ -460,11 +531,12 @@ export default function Atlas({ homes, cutoff }) {
             photographs are illustrative. Fixture snapshot dated {cutoff} (MYT).
           </p>
           <p>
-            <strong>Transit estimates.</strong> Prasarana rail and BRT geometry
-            dates to July 2026. Bus patterns come from the December 2026 review
-            snapshot. Journeys use representative weekday rides and estimated
-            waits. Dashed transit segments connect stops where the route shape
-            is uncertain.
+            <strong>Transit estimates.</strong>{" "}
+            {data?.network.provenance?.serviceDate && (
+              <>Prasarana service date {data.network.provenance.serviceDate} (MYT). </>
+            )}
+            Journeys use representative rides and estimated waits. Dashed
+            transit segments connect stops where the route shape is uncertain.
           </p>
           <p>
             <strong>Walking.</strong> Station access uses routed footpaths where

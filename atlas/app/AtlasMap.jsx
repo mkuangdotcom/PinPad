@@ -190,23 +190,11 @@ export default function AtlasMap({
     if (previousDest.current !== destination)
       map.native.easeTo({ center: project(destination), duration: 0 });
     previousDest.current = destination;
-    const wrap = document.createElement("div"),
-      button = document.createElement("button");
+    const button = document.createElement("button");
+    button.type = "button";
     button.className = "destination";
-    button.setAttribute("aria-label", "Move destination, " + destination.name);
-    const mast = document.createElement("span");
-    mast.className = "mast";
-    mast.append(document.createElement("b"));
-    const caption = document.createElement("span");
-    caption.className = "destLabel";
-    const title = document.createElement("strong");
-    title.textContent = destination.name;
-    const hint = document.createElement("small");
-    hint.textContent = "Destination · drag to move";
-    caption.append(title, hint);
-    button.append(mast, caption);
-    wrap.append(button);
-    const marker = new Marker({ element: wrap, draggable: true })
+    button.setAttribute("aria-label", "Change destination, " + destination.name);
+    const marker = new Marker({ element: button, draggable: true, anchor: "bottom" })
       .setLngLat(project(destination))
       .addTo(map.native);
     let moved = false;
