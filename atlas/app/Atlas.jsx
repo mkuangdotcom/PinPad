@@ -299,15 +299,13 @@ export default function Atlas({ homes, cutoff }) {
                       <Icon name="down" />
                     </label>
                   </div>
-                  <p id="resultScope">
-                    {filters.line
-                      ? "Up to " +
-                        walkLimit(filters) +
-                        " min on foot to a stop on this line."
-                      : filters.mode === "mrt"
-                        ? "Showing walks to MRT stations."
-                        : "Within " + limit + " min of destination."}
-                  </p>
+                  {(filters.line || filters.mode === "mrt") && (
+                    <p id="resultScope">
+                      {filters.line
+                        ? `Up to ${walkLimit(filters)} min on foot to a stop on this line.`
+                        : "Showing walks to MRT stations."}
+                    </p>
+                  )}
                 </>
               )}
               <div id="rows" className="rows" aria-label="Matching rentals">
