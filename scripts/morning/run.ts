@@ -16,8 +16,8 @@ import { checkFeederLegs } from "./verify-feeder";
 
 const root = resolve(import.meta.dirname, "../..");
 const cache = join(root, ".data/r5-pilot");
-const inputs = join(root, "docs/morning-pilot/inputs");
 const publicAssets = join(root, "atlas/public/assets");
+const inputs = join(publicAssets, "morning-inputs");
 const hash = (data: Uint8Array | string) => createHash("sha256").update(data).digest("hex");
 const json = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8"));
 const jarHash = "8bf56cd06964c42ff4b776977d3c39118692bdf3349dc01959d899ec20fb289e";

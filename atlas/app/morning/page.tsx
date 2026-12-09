@@ -23,7 +23,8 @@ export default function Morning() {
           The homes are fictional. Times use published service and modelled departures on frequency-based lines.
           Walking data © OpenStreetMap contributors.{" "}
           <a href="https://developer.data.gov.my/realtime-api/gtfs-static">Prasarana schedules</a>{" · "}
-          <a href="https://www.openstreetmap.org/copyright">Street data</a>
+          <a href="https://www.openstreetmap.org/copyright">Street data</a>{" · "}
+          <a href="/credits.html">Credits and source downloads</a>
         </footer>
       </div>
     </main>
