@@ -17,6 +17,8 @@ The Kajang example shows five homes within a 15-minute station walk and a 30-min
 
 The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. **Show station walk** ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
 
+The [morning commute comparison](http://127.0.0.1:4181/morning) covers 07:30–08:00 for three workplaces using the same dated sample. Change the departure minute and budget to compare the atlas estimate with the timetable. [Pilot method, sources and replay](../docs/morning-pilot/README.md)
+
 ## Rebuild the transit network
 
 Pick a Malaysia service date covered by all three downloads. From the repository root:

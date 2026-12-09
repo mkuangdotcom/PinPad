@@ -1,6 +1,7 @@
 import { defaults, homeAccess, indexStops, matchingHomes, routeHomes, type Line, type Walk } from "../lib/model";
 import { rideShape } from "../lib/ride-shape";
 import { replayEntranceWalks, type EntranceInputs, type EntrancePilot } from "../lib/entrance-walks";
+import { departureLabel, departureStats } from "../lib/morning";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,7 +22,7 @@ test("T117 permits travel only in the scheduled direction", () => {
   const edge = network.graph.edges.find(
     ([a, b]: string[]) => a === from && b === to,
   );
-  assert.deepEqual(edge, [from, to, 62, "forward"]);
+  assert.deepEqual(edge, [from, to, 62, "forward"] satisfies RailGraphData["edges"][number]);
   assert.match(network.graph.nodes[from].name, /depoh/i);
   assert.match(network.graph.nodes[to].name, /jinjang pintu b/i);
   // Isolate the ride from unrelated transfer paths and final-walk candidates.
@@ -309,4 +310,11 @@ test("a slower entrance walk replaces the centre for filters and boarding", () =
   const routing = routeHomes(data, [bayu], { ...graph.nodes.KG16, name: "Pasar Seni" });
   assert.equal(matchingHomes(data, routing, [bayu], { ...defaults, line: "KGL", walk: 15 }, 90).length, 0);
   assert.equal(matchingHomes(data, routing, [bayu], { ...defaults, line: "KGL", walk: 20 }, 90).length, 1);
+});
+
+test("morning shares include missed journeys and compare unrounded seconds", () => {
+  assert.deepEqual(departureStats([1799, 1800, 1801, null], 1800),
+    { medianSeconds: 1800.5, fits: 2, total: 4 });
+  assert.deepEqual(departureStats([60, null, null], 1800), { medianSeconds: null, fits: 1, total: 3 });
+  assert.equal(departureLabel("07:30", 30), "08:00");
 });

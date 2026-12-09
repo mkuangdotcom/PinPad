@@ -1,0 +1,35 @@
+.morning { display: block; height: 100dvh; overflow: auto; background: var(--paper); }
+.morning-nav { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 15px clamp(20px, 5vw, 72px); }
+.morning a { color: var(--teal); text-underline-offset: .2em; }
+.morning-nav a:first-child { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--ink); font-size: 26px; letter-spacing: -1.4px; }
+.morning-nav a:first-child strong span { font-weight: 450; }
+.morning-mark { width: 32px; height: 32px; background: url(/mark.svg) center / contain no-repeat; }
+.morning-body { max-width: 1040px; margin: 0 auto; padding: clamp(30px, 5vw, 62px) 24px; }
+.morning-date { font: 11px var(--mono); letter-spacing: .1em; color: var(--teal); }
+.morning h1 { margin: 9px 0; font: clamp(40px, 5vw, 65px)/1.05 var(--serif); letter-spacing: -.045em; }
+.morning-intro, .morning-note, .morning footer { color: var(--muted); line-height: 1.5; }
+.morning-intro { font-size: 17px; }
+.morning-controls { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 24px; margin: 30px 0; padding: 20px; background: #f0f2eb; border: 1px solid var(--line); border-radius: 13px; }
+.morning-controls label { display: flex; flex-direction: column; gap: 8px; font-weight: 650; }
+.morning-controls select { width: 100%; height: 40px; padding: 0 8px; background: var(--paper); border: 1px solid #a6afa4; border-radius: 6px; font-weight: 450; }
+.morning-controls label > span { display: flex; justify-content: space-between; align-items: baseline; }
+.morning-controls output { font: 13px var(--mono); color: var(--teal); }
+.morning-controls input { margin: 7px 2px; height: 26px; accent-color: var(--teal); cursor: pointer; }
+.morning h2 { font: 600 23px/1.25 Archivo, sans-serif; letter-spacing: -.035em; }
+.morning-note { margin-top: 5px; }
+.morning-table { overflow-x: auto; margin-top: 20px; }
+.morning table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.morning th, .morning td { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+.morning th:first-child { text-align: left; }
+.morning thead { background: #f5f5ee; color: var(--muted); font-size: 12px; }
+.morning tbody strong { color: var(--teal); }
+.morning tr.morning-change { background: #fbf1e8; }
+.morning .morning-change th small { color: #994128; }
+.morning tbody small { display: block; color: var(--muted); font-weight: 450; margin-top: 3px; }
+.morning footer { margin-top: 24px; font-size: 12px; }
+@media (max-width: 650px) {
+  .morning-body { padding: 28px 16px; }
+  .morning-controls { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+  .morning th, .morning td { padding: 9px 5px; }
+  .morning table { font-size: 13px; }
+}

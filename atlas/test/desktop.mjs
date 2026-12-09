@@ -342,6 +342,32 @@ try {
     const res = await page.request.get(url + path);
     assert.equal(res.status(), 404, path);
   }
+  await page.goto(url);
+  await page.getByRole("button", { name: "Map data" }).click();
+  await page.getByRole("link", { name: "Compare morning timetable commutes" }).click();
+  const commuteTo = page.getByRole("combobox", { name: "Commute to" });
+  await commuteTo.waitFor();
+  const nav = await page.locator(".morning-nav").boundingBox();
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  assert(nav.y + nav.height <= title.y);
+  const kapasRow = page.getByRole("row", { name: /Kapas Suite/ });
+  assert.match(await kapasRow.innerText(), /156 of 372/);
+  assert.match(await page.getByRole("row", { name: /Seri Mansard/ }).innerText(), /Unknown/);
+  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("8");
+  assert.match(await kapasRow.innerText(), /of 12/);
+  await commuteTo.selectOption("kl-sentral");
+  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("all");
+  assert.match(await page.getByRole("row", { name: /Nila Studio/ }).innerText(), /2 of 372/);
+  await page.getByRole("slider", { name: "Commute limit" }).press("End");
+  await page.getByRole("columnheader", { name: "Within 90 min" }).waitFor();
+  await commuteTo.selectOption("bandar-utama");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await commuteTo.waitFor();
+  assert.equal(await page.getByRole("rowheader").count(), 16);
+  assert(await page.locator(".morning").evaluate(el => el.scrollWidth <= el.clientWidth));
+  await page.getByRole("link", { name: "← Rental atlas" }).click();
+  await page.getByRole("button", { name: "Map data" }).waitFor();
   assert.deepEqual(errors, []);
   console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
 } finally {
