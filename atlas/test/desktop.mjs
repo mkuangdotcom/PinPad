@@ -114,12 +114,14 @@ try {
   }
   const travelLimit = page.getByRole("slider", { name: "Travel time limit" });
   const allBars = await barTitles.evaluateAll((items) => items.map((item) => item.title));
+  assert.equal(await travelLimit.inputValue(), "30");
+  assert.equal(await page.locator(".timeReference").innerText(), "60 min");
   await travelLimit.focus();
   await travelLimit.press("Home");
-  assert.equal(await travelLimit.inputValue(), "15");
+  assert.equal(await travelLimit.inputValue(), "5");
   await travelLimit.press("ArrowRight");
-  assert.equal(await travelLimit.inputValue(), "16");
-  assert.equal(await travelLimit.getAttribute("aria-valuetext"), "16 minutes");
+  assert.equal(await travelLimit.inputValue(), "6");
+  assert.equal(await travelLimit.getAttribute("aria-valuetext"), "6 minutes");
   await assertHistogramCount();
   assert.deepEqual(await barTitles.evaluateAll((items) => items.map((item) => item.title)), allBars);
   await travelLimit.fill("45");
@@ -171,7 +173,7 @@ try {
   const range = page.getByRole("slider", { name: "Travel time limit" });
   await range.focus();
   await range.press("End");
-  assert.equal(await range.inputValue(), "60");
+  assert.equal(await range.inputValue(), "90");
   const kapas = page.getByRole("button", { name: /Kapas Suite.*46 min/ });
   await range.fill("45");
   await kapas.waitFor({ state: "hidden" });
@@ -205,6 +207,28 @@ try {
   const network = await (await page.request.get(url + "/assets/network.json")).json();
   assert((await page.getByRole("dialog").innerText()).includes(`${network.provenance.serviceDate} (MYT)`));
   await page.getByRole("button", { name: "Close map data" }).click();
+
+  await travelLimit.fill("30");
+  await search("https://www.google.com/maps/place/Putrajaya+Sentral/data=!3d2.93132!4d101.67145");
+  const showNearest = page.getByRole("button", { name: "Show homes within 49 min" });
+  await showNearest.waitFor();
+  assert.equal(await cards.count(), 0);
+  await showNearest.press("Enter");
+  assert.equal(await travelLimit.inputValue(), "49");
+  assert.equal(await page.locator(":focus").getAttribute("id"), "limit");
+  assert.deepEqual(await cards.allTextContents(), ["Melur Loft"]);
+  await travelLimit.fill("60");
+  assert.equal(await cards.count(), 11);
+  await travelLimit.press("End");
+  assert.equal(await cards.count(), 16);
+  await assertHistogramCount();
+
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await form.getByLabel("Maximum", { exact: true }).fill("100");
+  await form.getByRole("button", { name: "Show 0 rentals" }).click();
+  await page.getByRole("button", { name: "Adjust filters" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: /^Show homes within/ }).count(), 0);
+
   for (const path of [
     "/admin",
     "/tracker",

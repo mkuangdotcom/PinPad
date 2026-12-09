@@ -329,7 +329,7 @@ h1 {
   position: absolute;
   z-index: 1;
   bottom: 0;
-  width: clamp(2px, calc(100% / var(--minute-intervals) - 2px), 6px);
+  width: clamp(1px, calc(100% / var(--minute-intervals) - 1px), 6px);
   translate: -50% 0;
   background: #cbd5ca;
   border-radius: 2px 2px 0 0;
@@ -346,7 +346,7 @@ h1 {
   display: none;
   position: absolute;
   z-index: 1;
-  inset: calc(100% + 22px) 0 auto;
+  inset: calc(100% + 10px) 0 auto;
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--line);
@@ -436,10 +436,16 @@ h1 {
   outline-offset: 1px;
 }
 .timeBounds {
+  position: relative;
   display: flex;
   justify-content: space-between;
+  margin-inline: calc(var(--thumb-size) / 2);
   color: #69736d;
   font: 10px var(--mono);
+}
+.timeReference {
+  position: absolute;
+  translate: -50% 0;
 }
 @media (forced-colors: active) {
   .timeHistogram span {
@@ -621,6 +627,9 @@ h1 {
   padding: 25px 10px;
   color: var(--muted);
   line-height: 1.6;
+}
+.empty strong {
+  display: block;
 }
 .empty button {
   color: var(--teal);

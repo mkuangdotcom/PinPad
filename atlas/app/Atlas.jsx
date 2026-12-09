@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   defaults,
   initialDestination,
@@ -21,9 +21,10 @@ import { Modal } from "./Modal";
 import { Photo, stationName, TripPreview, TripSheet } from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
 
-const MIN_TRAVEL_TIME = 15;
-const MAX_TRAVEL_TIME = 60;
+const MIN_TRAVEL_TIME = 5;
+const MAX_TRAVEL_TIME = 90;
 const TRAVEL_TIME_SPAN = MAX_TRAVEL_TIME - MIN_TRAVEL_TIME;
+const HOUR_MARK = ((60 - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN) * 100;
 
 const AtlasMap = dynamic(() => import("./AtlasMap"), {
   ssr: false,
@@ -53,6 +54,7 @@ export default function Atlas({ homes, cutoff }) {
     [accessOnly, setAccessOnly] = useState(false),
     [modal, setModal] = useState("");
   const [picking, setPicking] = useState(false);
+  const limitSlider = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     loadAtlas(homes, controller.signal)
@@ -127,6 +129,7 @@ export default function Atlas({ homes, cutoff }) {
       }];
     });
   }, [eligible]);
+  const nextLimit = travelBars[0]?.minute;
   const centre = useMemo(
     () => [destination.lng, destination.lat],
     [destination],
@@ -286,6 +289,7 @@ export default function Atlas({ homes, cutoff }) {
                   )}
                   <div className="timeSlider" style={{ "--progress": `${travelProgress * 100}%` }}>
                     <input
+                      ref={limitSlider}
                       id="limit"
                       type="range"
                       min={MIN_TRAVEL_TIME}
@@ -296,10 +300,13 @@ export default function Atlas({ homes, cutoff }) {
                       onChange={(event) => setLimit(event.target.valueAsNumber)}
                     />
                   </div>
-                </div>
-                <div className="timeBounds" aria-hidden="true">
-                  <span>{MIN_TRAVEL_TIME} min</span>
-                  <span>{MAX_TRAVEL_TIME} min</span>
+                  <div className="timeBounds" aria-hidden="true">
+                    <span>{MIN_TRAVEL_TIME} min</span>
+                    <span className="timeReference" style={{ left: `${HOUR_MARK}%` }}>
+                      60 min
+                    </span>
+                    <span>{MAX_TRAVEL_TIME} min</span>
+                  </div>
                 </div>
               </section>
               <section className="listHead">
@@ -406,10 +413,21 @@ export default function Atlas({ homes, cutoff }) {
                 {data && !results.length && (
                   <div className="empty">
                     <strong>No rentals in reach</strong>
-                    <p>Try a longer commute or adjust your rental filters.</p>
-                    <button onClick={() => setModal("filters")}>
-                      Adjust filters
-                    </button>
+                    {nextLimit === undefined ? (
+                      <button type="button" onClick={() => setModal("filters")}>
+                        Adjust filters
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLimit(nextLimit);
+                          limitSlider.current?.focus();
+                        }}
+                      >
+                        Show homes within {nextLimit} min
+                      </button>
+                    )}
                   </div>
                 )}
                 {!data && (
