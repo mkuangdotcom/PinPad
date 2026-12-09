@@ -54,7 +54,7 @@ export default function MorningComparison() {
     </div>
     <h2 aria-live="polite">{fit.length} of {available.length} rentals fit at the median</h2>
     <p className="morning-note">Each departure minute uses {data.drawsPerMinute} possible timetables.
-      The last column counts the journeys that arrive within {limit} minutes.</p>
+      A journey counts if the fastest route on that timetable arrives within {limit} minutes.</p>
     <div className="morning-table" role="region" aria-label="Rental comparison" tabIndex={0}>
       <table>
         <thead><tr><th scope="col">Sample rental</th><th scope="col">Atlas estimate</th>
