@@ -7,6 +7,7 @@ import {
   initialDestination,
   isBusRide,
   loadAtlas,
+  MAX_TRAVEL_TIME,
   matchingHomes,
   minutes,
   money,
@@ -22,7 +23,6 @@ import { Photo, stationName, TripPreview, TripSheet } from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
 
 const MIN_TRAVEL_TIME = 5;
-const MAX_TRAVEL_TIME = 90;
 const TRAVEL_TIME_SPAN = MAX_TRAVEL_TIME - MIN_TRAVEL_TIME;
 const HOUR_MARK = ((60 - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN) * 100;
 
@@ -130,6 +130,10 @@ export default function Atlas({ homes, cutoff }) {
     });
   }, [eligible]);
   const nextLimit = travelBars[0]?.minute;
+  const canAdjustFilters =
+    nextLimit === undefined &&
+    routing &&
+    [...routing.trips.values()].some((trip) => trip && trip.totalMin <= MAX_TRAVEL_TIME);
   const centre = useMemo(
     () => [destination.lng, destination.lat],
     [destination],
@@ -414,8 +418,11 @@ export default function Atlas({ homes, cutoff }) {
                   <div className="empty">
                     <strong>No rentals in reach</strong>
                     {nextLimit === undefined ? (
-                      <button type="button" onClick={() => setModal("filters")}>
-                        Adjust filters
+                      <button
+                        type="button"
+                        onClick={canAdjustFilters ? () => setModal("filters") : search}
+                      >
+                        {canAdjustFilters ? "Adjust filters" : "Change destination"}
                       </button>
                     ) : (
                       <button

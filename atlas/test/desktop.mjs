@@ -226,8 +226,19 @@ try {
   await page.getByRole("button", { name: /^Filters/ }).click();
   await form.getByLabel("Maximum", { exact: true }).fill("100");
   await form.getByRole("button", { name: "Show 0 rentals" }).click();
-  await page.getByRole("button", { name: "Adjust filters" }).waitFor();
+  const adjustFilters = page.getByRole("button", { name: "Adjust filters" });
+  await adjustFilters.waitFor();
   assert.equal(await page.getByRole("button", { name: /^Show homes within/ }).count(), 0);
+  await adjustFilters.click();
+  await form.getByRole("button", { name: "Reset filters" }).click();
+  await form.getByRole("button", { name: "Show 16 rentals" }).click();
+
+  await search("https://www.google.com/maps/place/Mantin/data=!3d2.82571!4d101.89379");
+  const changeDestination = page.getByRole("button", { name: "Change destination", exact: true });
+  await changeDestination.click();
+  await input.waitFor();
+  await input.press("Escape");
+  assert.equal(await cards.count(), 0);
 
   for (const path of [
     "/admin",

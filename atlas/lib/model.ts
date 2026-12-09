@@ -10,6 +10,7 @@ import type { WalkEntry } from "../../lib/types";
 
 export type Position = { lng: number; lat: number };
 export type Destination = Position & { name: string };
+export const MAX_TRAVEL_TIME = 90;
 export const initialDestination: Destination = {
   name: "Petronas Twin Towers",
   lng: 101.71173,
@@ -178,7 +179,7 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
 }
 export type AtlasData = Awaited<ReturnType<typeof loadAtlas>>;
 export function routeHomes(
-  data: AtlasData,
+  data: Pick<AtlasData, "graph" | "boarding">,
   homes: Home[],
   destination: Destination,
 ) {
@@ -191,7 +192,7 @@ export function routeHomes(
         home.lng,
         routing,
         data.boarding.get(home.id)!,
-        60,
+        MAX_TRAVEL_TIME,
       ),
     ]),
   );

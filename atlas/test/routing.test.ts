@@ -1,4 +1,4 @@
-import { defaults, homeAccess, indexStops, matchingHomes, type Line, type Walk } from "../lib/model";
+import { defaults, homeAccess, indexStops, matchingHomes, routeHomes, type Line, type Walk } from "../lib/model";
 import { rideShape } from "../lib/ride-shape";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -82,6 +82,20 @@ test("Kapas Suite can walk directly at a 50-minute limit", () => {
     trip.totalMin,
     walkMinutesEstimate(home.lat, home.lng, destination.lat, destination.lng),
   );
+});
+
+test("the atlas can find a direct walk between 60 and 90 minutes", () => {
+  const home = readPublicSnapshot().homes.find((h) => h.id === "kapas")!;
+  const destination = { name: "Tun Razak Exchange", lat: 3.14277, lng: 101.72 };
+  const graph = new RailGraph({ nodes: {}, edges: [], headwayMinByRoute: {} });
+  const data = { graph, access: new Map(), boarding: new Map([[home.id, []]]) };
+  const routing = routeHomes(data, [home], destination);
+  const trip = routing.trips.get(home.id);
+  assert(trip);
+  assert.equal(trip.boardStationId, "");
+  assert.equal(trip.totalMin, walkMinutesEstimate(home.lat, home.lng, destination.lat, destination.lng));
+  assert.equal(matchingHomes(data, routing, [home], defaults, 60).length, 0);
+  assert.equal(matchingHomes(data, routing, [home], defaults, 90).length, 1);
 });
 
 test("the 45-minute limit includes a bus stop beyond the nearest pattern nodes", () => {
