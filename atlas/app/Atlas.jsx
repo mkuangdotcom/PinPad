@@ -198,7 +198,7 @@ export default function Atlas({ homes, cutoff }) {
                 <h1>Your commute</h1>
                 <button className="where" onClick={search} disabled={!data}>
                   <span className="destTarget" aria-hidden>
-                    <b />
+                    <Icon name="pin" />
                   </span>
                   <span>
                     <small>COMMUTE TO</small>

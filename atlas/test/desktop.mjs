@@ -34,7 +34,9 @@ try {
       errors.push(r.status() + " " + r.url());
   });
   await page.goto(url + "/?line=KGL");
-  await page.locator(".destination").waitFor();
+  const initialPin = page.getByRole("button", { name: "Change destination, Petronas Twin Towers" });
+  await initialPin.waitFor();
+  assert.equal(await initialPin.innerText(), "");
   const cards = page.locator(".rowTitle");
   assert.deepEqual(await cards.allTextContents(), [
     "Bayu Apartment",
@@ -116,10 +118,27 @@ try {
   await input.press("Escape");
   await search("Bukit Bintang");
   assert.match(await page.locator("#destName").innerText(), /Bukit Bintang/i);
-  await search(
-    "https://www.google.com/maps/place/KLCC/data=!3d3.15786!4d101.71173",
-  );
-  assert.equal(await page.locator("#destName").innerText(), "KLCC");
+  const longDestination = "Petronas Twin Towers, Kuala Lumpur City Centre";
+  await search(`https://www.google.com/maps/place/${encodeURIComponent(longDestination)}/data=!3d3.15786!4d101.71173`);
+  const destinationName = page.locator("#destName");
+  assert.equal(await destinationName.innerText(), longDestination);
+  assert(await destinationName.evaluate((name) => name.scrollWidth <= name.clientWidth));
+
+  const pin = page.getByRole("button", { name: `Change destination, ${longDestination}` });
+  await pin.press("Enter");
+  await input.waitFor();
+  await input.press("Escape");
+  await pin.hover();
+  const pinBox = await pin.boundingBox();
+  assert(pinBox);
+  const x = pinBox.x + pinBox.width / 2, y = pinBox.y + pinBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 55, y + 20, { steps: 6 });
+  await page.mouse.up();
+  await page.getByRole("button", { name: "Change destination, Pinned location" }).waitFor();
+  assert.equal(await destinationName.innerText(), "Pinned location");
+
   await search("3.11, 101.69");
   const range = page.getByRole("slider", { name: "Travel time limit" });
   await range.focus();
