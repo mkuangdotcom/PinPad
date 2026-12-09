@@ -247,6 +247,14 @@ test("a same-letter Monorail door cannot replace an unavailable Kajang door", ()
   assert.equal(replayEntranceWalks(inputs).homes.bayu.walk?.entrance.ref, "F");
 });
 
+test("shorter routes to the unverified Kajang portals are skipped", () => {
+  const inputs = structuredClone(entranceInputs);
+  for (const route of inputs.homes.bayu.routes) {
+    if ([5040821689, 5040821684].includes(route.osmNode)) route.metres = 200;
+  }
+  assert.equal(replayEntranceWalks(inputs).homes.bayu.walk?.entrance.ref, "A");
+});
+
 const snapshotHomes = readPublicSnapshot().homes;
 const baselineWalks: Record<string, Walk[]> = JSON.parse(readAccessAsset("line-access"));
 const allWalks: Record<string, Walk[]> = JSON.parse(readAccessAsset("access"));

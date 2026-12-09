@@ -44,7 +44,7 @@
       "ref": "D",
       "lng": 101.7116492,
       "lat": 3.1468377,
-      "inbound": true
+      "inbound": false
     },
     {
       "osmNode": 12528922461,
