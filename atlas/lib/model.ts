@@ -142,8 +142,8 @@ export function routeHomes(
 export type Routing = ReturnType<typeof routeHomes>;
 export type Result = { home: Home; trip: Commute; access?: Access };
 export function matchingHomes(
-  data: AtlasData,
-  routing: Routing,
+  data: Pick<AtlasData, "access">,
+  routing: Pick<Routing, "trips">,
   homes: Home[],
   f: Filters,
   limit: number,

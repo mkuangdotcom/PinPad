@@ -1,3 +1,4 @@
+import { defaults, matchingHomes } from "../lib/model";
 import { rideShape } from "../lib/ride-shape";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -103,4 +104,18 @@ test("bus 300 follows the Ampang segment without a detour to Maluri", () => {
       assert(walkMinutesEstimate(start[1], start[0], p[1], p[0]) < 22);
   }
   assert.equal(rideShape(shape, [101, 3], [101.1, 3]).approximate, true);
+});
+
+test("MRT-only requires known MRT access even with no maximum walk", () => {
+  const home = readPublicSnapshot().homes[0];
+  const graph = new RailGraph({ nodes: {}, edges: [], headwayMinByRoute: {} });
+  const trip = graph.commuteFrom(home.lat, home.lng, graph.routeToOffice(home));
+  const routing = { trips: new Map([[home.id, trip]]) };
+  const data = { access: new Map() };
+  assert.equal(matchingHomes(data, routing, [home], defaults, 30).length, 1);
+  assert.equal(
+    matchingHomes(data, routing, [home], { ...defaults, mode: "mrt" }, 30)
+      .length,
+    0,
+  );
 });
