@@ -5,6 +5,10 @@ plotted against the full KL rail network with a computed door-to-door commute to
 destination (default: First Avenue, Bandar Utama — drag the yellow pin or search an
 address to change it). Usage guide for humans: [HOWTO.md](HOWTO.md).
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and the PR workflow,
+[the decision log](docs/DECISIONS.md) for agreed direction, and
+[desktop feature proposals](docs/FEATURES.md) for discussion.
+
 - **Map**: MapLibre + OpenFreeMap tiles; all 8 rail lines toggleable, drawn from the
   official GTFS feed in their official colors, plus toggleable MRT/LRT feeder-bus
   routes (headways derived from the schedule) and a travel-time heatmap — every
@@ -26,9 +30,9 @@ address to change it). Usage guide for humans: [HOWTO.md](HOWTO.md).
   resets the walk cache so the commute recomputes.
 - **Stats**: min/median/max, price histogram, median by nearest station — always for
   the current filter.
-- **Sources**: iBilik, mudah.my (rooms + apartments; area-centroid pins) and
-  SpeedHome (exact pins, structured tenancy fields) scraped daily; quick-add form at
-  `/admin` for Facebook/WhatsApp/anything.
+- **Sources**: the scraper supports iBilik, mudah.my (rooms and apartments with
+  area-centroid pins) and SpeedHome (exact pins and structured tenancy fields).
+  Use the quick-add form at `/admin` for manual listings.
 
 One account gates the site: `ADMIN_USERNAME` + `SITE_PASSWORD`. Everything runs on
 free tiers: Vercel Hobby, Supabase free, data.gov.my GTFS, OpenFreeMap, FOSSGIS
@@ -61,18 +65,18 @@ the scraper switch to Supabase, which is what the deployed site uses.
    `supabase/schema.sql`. Grab *Project Settings → API*: the URL and the
    `service_role` key. (Re-running the file on an existing project is safe — it
    also applies column upgrades, so do that after pulling schema changes.)
-2. **Local `.env.local`** (`cp .env.example .env.local`): set `SUPABASE_URL`,
+2. **Local `.env.local`**: set `SUPABASE_URL`,
    `SUPABASE_SERVICE_KEY`, `SITE_PASSWORD`, `ADMIN_USERNAME`. Run `npm run scrape`
    once to fill the DB.
 3. **Vercel**: push this repo to GitHub → vercel.com → *Import project* → add the same
    four env vars → deploy. The site reads Supabase live, so scrapes appear without
    redeploying.
-4. **Scheduling** (either works, data lands in the same DB):
-   - *GitHub Actions* (hands-off): repo → Settings → Secrets → add `SUPABASE_URL` and
-     `SUPABASE_SERVICE_KEY`. The workflow in `.github/workflows/scrape.yml` runs daily
-     at 09:23 MYT; trigger it manually once from the Actions tab to test. It probes
-     iBilik first — if GitHub's IPs are blocked it degrades to the browser-based
-     sources instead of failing.
+4. **Refresh options** (both can use the same DB):
+   - *GitHub Actions*: enable the [Scrape listings workflow](.github/workflows/scrape.yml)
+     in your copy and add `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` as repository
+     Actions secrets. Start it manually from **Actions → Scrape listings**.
+     It runs iBilik and Mudah if iBilik is reachable from the runner, or Mudah alone.
+     Set both secrets to keep the output after the runner exits.
    - *This Mac* (reliable fallback): `./scripts/install-launchd.sh` — daily at 09:23,
      logs to `.data/scrape.log`.
 
@@ -82,7 +86,7 @@ scrape keeps the project awake.
 ## How the pieces fit
 
 ```
-GitHub Actions cron ──┐
+GitHub Actions manual ┐
 Mac launchd job ──────┼─► scripts/scrape.ts ─► Supabase ◄─ Next.js on Vercel
 manual npm run scrape ┘    (adapters/*.ts)    (or .data/)   map + /admin
                                                   ▲
