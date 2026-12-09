@@ -11,6 +11,7 @@
 import { unzipSync } from "fflate";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { hmsToSecs, parseCsv, titleCase } from "./lib/gtfs";
 
 const GTFS_URL =
   process.env.GTFS_URL ??
@@ -31,53 +32,6 @@ const BUS_XFER_MAX_METERS = 300;
 const BUS_XFER_BUFFER_SECS = 60;
 const BUS_COLOR = "#2f8f83";
 
-type Row = Record<string, string>;
-
-function parseCsv(text: string): Row[] {
-  const clean = text.replace(/^﻿/, "").replace(/\r/g, "");
-  const lines = clean.split("\n").filter((l) => l.trim().length > 0);
-  const header = splitCsvLine(lines[0]);
-  return lines.slice(1).map((line) => {
-    const cells = splitCsvLine(line);
-    const row: Row = {};
-    header.forEach((h, i) => (row[h.replace(/^﻿/, "")] = cells[i] ?? ""));
-    return row;
-  });
-}
-
-function splitCsvLine(line: string): string[] {
-  const out: string[] = [];
-  let cur = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (inQuotes) {
-      if (c === '"' && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (c === '"') {
-        inQuotes = false;
-      } else {
-        cur += c;
-      }
-    } else if (c === '"') {
-      inQuotes = true;
-    } else if (c === ",") {
-      out.push(cur);
-      cur = "";
-    } else {
-      cur += c;
-    }
-  }
-  out.push(cur);
-  return out;
-}
-
-function hmsToSecs(hms: string): number {
-  const [h, m, s] = hms.split(":").map(Number);
-  return h * 3600 + m * 60 + s;
-}
-
 function haversineMeters(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const R = 6371000;
   const dLat = ((bLat - aLat) * Math.PI) / 180;
@@ -87,19 +41,6 @@ function haversineMeters(aLat: number, aLng: number, bLat: number, bLng: number)
   const h =
     Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-function titleCase(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-    .replace(/\bKlcc\b/g, "KLCC")
-    .replace(/\bKl\b/g, "KL")
-    .replace(/\bUsj\b/g, "USJ")
-    .replace(/\bTtdi\b/g, "TTDI")
-    .replace(/\bUitm\b/g, "UiTM")
-    .replace(/\bIoi\b/g, "IOI")
-    .replace(/\bSs\b/g, "SS");
 }
 
 async function downloadGtfs(url: string) {

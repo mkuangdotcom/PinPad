@@ -460,11 +460,12 @@ export default function Atlas({ homes, cutoff }) {
             photographs are illustrative. Fixture snapshot dated {cutoff} (MYT).
           </p>
           <p>
-            <strong>Transit estimates.</strong> Prasarana rail and BRT geometry
-            dates to July 2026. Bus patterns come from the December 2026 review
-            snapshot. Journeys use representative weekday rides and estimated
-            waits. Dashed transit segments connect stops where the route shape
-            is uncertain.
+            <strong>Transit estimates.</strong>{" "}
+            {data?.network.provenance?.serviceDate && (
+              <>Prasarana service date {data.network.provenance.serviceDate} (MYT). </>
+            )}
+            Journeys use representative rides and estimated waits. Dashed
+            transit segments connect stops where the route shape is uncertain.
           </p>
           <p>
             <strong>Walking.</strong> Station access uses routed footpaths where

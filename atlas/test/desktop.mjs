@@ -59,6 +59,9 @@ try {
 
   await page.getByRole("button", { name: /^Filters/ }).click();
   const form = page.getByRole("dialog", { name: "Rental filters" });
+  const line = form.getByLabel("Transit line");
+  assert.equal(await line.inputValue(), "KGL");
+  assert.deepEqual(await line.locator("option").filter({ hasText: /sunway line/i }).allTextContents(), ["BRT Sunway Line"]);
   await form.getByLabel("Maximum", { exact: true }).fill("2000");
   await form.getByLabel("Maximum walk").selectOption("10");
   await form.getByRole("button", { name: /Show .* rentals?/ }).click();
@@ -149,6 +152,8 @@ try {
     await page.getByRole("dialog").innerText(),
     /fictional|illustrative/i,
   );
+  const network = await (await page.request.get(url + "/assets/network.json")).json();
+  assert((await page.getByRole("dialog").innerText()).includes(`${network.provenance.serviceDate} (MYT)`));
   await page.getByRole("button", { name: "Close map data" }).click();
   for (const path of [
     "/admin",

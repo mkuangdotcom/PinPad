@@ -4,6 +4,7 @@ import {
   type Commute,
   type BoardingOption,
 } from "../../lib/railGraph";
+import { haversineMeters } from "../../lib/geo";
 import type { Home } from "./snapshot";
 import type { WalkEntry } from "../../lib/types";
 
@@ -27,7 +28,11 @@ export type Network = {
   lines: Line[];
   shapes: Record<string, number[][]>;
   graph: RailGraphData;
-  railGeneratedAt: string;
+  provenance: {
+    serviceDate: string;
+    timezone: "Asia/Kuala_Lumpur";
+    feeds: { category: string; url: string; sha256: string }[];
+  };
 };
 export type Walk = {
   ids: string[];
@@ -64,6 +69,9 @@ export const busMode = (mode: string) => mode === "bus" || mode === "feeder";
 export const isBusRide = (line?: Line) =>
   !!line && (busMode(line.category) || line.category === "BRT");
 export type Coverage = { region: number[]; detail: number[][] };
+// A rebuilt trip can reuse a pattern index for a different stop. Allow for
+// the foot router's endpoint snap when matching cached walks to the new graph.
+const MAX_CACHED_WALK_ENDPOINT_METRES = 100;
 
 async function asset<T>(file: string, signal: AbortSignal): Promise<T> {
   const response = await fetch("/assets/" + file + ".json", { signal });
@@ -87,11 +95,13 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
     const choices = new Map<string, Access>();
     const cache = new Map<string, WalkEntry>();
     const paths = [...(base[home.id] ?? []), ...(extra[home.id] ?? [])];
-    for (const path of paths)
+    for (const path of paths) {
+      const end = path.shape.at(-1);
       for (const stationId of path.ids) {
         const station = graph.nodes[stationId];
         const line = station && lines.get(station.route);
         if (!line) continue;
+        if (end && haversineMeters(end[1], end[0], station.lat, station.lng) > MAX_CACHED_WALK_ENDPOINT_METRES) continue;
         const keys = [line.id];
         if (!busMode(line.category)) keys.push("rail");
         if (line.category === "MRT") keys.push("mrt");
@@ -109,6 +119,7 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
             routed: path.routed,
           });
       }
+    }
     access.set(home.id, choices);
     walks.set(home.id, paths);
     boarding.set(

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { RailGraph, type RailGraphData } from "../../lib/railGraph";
 import { walkMinutesEstimate } from "../../lib/geo";
 import { readPublicSnapshot } from "../lib/snapshot";
+import { activeServices } from "../../scripts/lib/atlas-gtfs";
 
 const network = JSON.parse(
   readFileSync(
@@ -19,8 +20,9 @@ test("T117 permits travel only in the scheduled direction", () => {
   const edge = network.graph.edges.find(
     ([a, b]: string[]) => a === from && b === to,
   );
-  assert.equal(edge[3], "forward");
+  assert.deepEqual(edge, [from, to, 62, "forward"]);
   assert.match(network.graph.nodes[from].name, /depoh/i);
+  assert.match(network.graph.nodes[to].name, /jinjang pintu b/i);
   // Isolate the ride from unrelated transfer paths and final-walk candidates.
   const nodes = {
     [from]: { ...network.graph.nodes[from], lat: 3, lng: 101.6 },
@@ -35,6 +37,29 @@ test("T117 permits travel only in the scheduled direction", () => {
     edges: [[from, to, edge[2], "ride"]],
   });
   assert.equal(legacy.routeToOffice(nodes[from]).dist.get(to), edge[2]);
+});
+
+test("Sunway BRT has one line and no city-bus duplicate", () => {
+  const sunway = network.lines.filter((line: { name: string }) => /sunway line/i.test(line.name));
+  assert.deepEqual(sunway.map((line: { id: string; category: string }) => [line.id, line.category]), [["BRT", "BRT"]]);
+  assert(Object.values(network.graph.nodes).some((node) => (node as { route: string }).route === "BRT"));
+});
+
+test("GTFS service selection applies weekday, calendar bounds and date exceptions", () => {
+  const date = new Date("2026-12-09T00:00:00Z");
+  const runs = { wednesday: "1", start_date: "20261209", end_date: "20261209" };
+  const calendar = [
+    { ...runs, service_id: "runs" },
+    { ...runs, service_id: "removed" },
+    { ...runs, service_id: "expired", end_date: "20261208" },
+    { ...runs, service_id: "weekend", wednesday: "0", saturday: "1" },
+  ];
+  const exceptions = [
+    { date: "20261209", service_id: "added", exception_type: "1" },
+    { date: "20261209", service_id: "removed", exception_type: "2" },
+    { date: "20261210", service_id: "runs", exception_type: "2" },
+  ];
+  assert.deepEqual(activeServices(calendar, exceptions, date), new Set(["runs", "added"]));
 });
 
 test("Kapas Suite can walk directly at a 50-minute limit", () => {
