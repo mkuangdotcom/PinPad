@@ -54,6 +54,17 @@ try {
     "Ara Apartment",
   ]);
   await assertHistogramCount();
+  assert.equal(await bars.getAttribute("aria-describedby"), "travelCounts");
+  await bars.focus();
+  const breakdown = page.locator(".timeHistogramDetails");
+  await breakdown.waitFor();
+  const description = await page.locator("#travelCounts").textContent();
+  for (const title of await barTitles.evaluateAll((items) => items.map((item) => item.title))) {
+    assert(description.includes(title));
+  }
+  await bars.press("Tab");
+  assert.equal(await page.locator(":focus").getAttribute("id"), "limit");
+  await breakdown.waitFor({ state: "hidden" });
   assert.equal(await page.locator(".pin").count(), 5);
   await page
     .getByRole("button", { name: /Bayu Apartment.*Bukit Bintang/ })

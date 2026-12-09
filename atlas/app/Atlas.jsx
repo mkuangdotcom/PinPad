@@ -106,16 +106,27 @@ export default function Atlas({ homes, cutoff }) {
   );
   const selected = results.find((r) => r.home.id === selectedId);
   const travelProgress = (limit - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN;
-  const travelCounts = useMemo(() => {
+  const travelBars = useMemo(() => {
     const counts = Array(TRAVEL_TIME_SPAN + 1).fill(0);
     for (const { trip } of eligible) {
       // Use the first whole-minute limit that admits the trip.
       const minute = Math.max(MIN_TRAVEL_TIME, Math.ceil(trip.totalMin));
       counts[minute - MIN_TRAVEL_TIME]++;
     }
-    return counts;
+    const peak = Math.max(1, ...counts);
+    return counts.flatMap((count, index) => {
+      if (!count) return [];
+      const minute = MIN_TRAVEL_TIME + index;
+      const range = index === 0 ? `up to ${minute}` : `over ${minute - 1} through ${minute}`;
+      return [{
+        minute,
+        count,
+        description: `${count} ${count === 1 ? "rental" : "rentals"} · ${range} min`,
+        position: `${(index / TRAVEL_TIME_SPAN) * 100}%`,
+        height: `${(count / peak) * 100}%`,
+      }];
+    });
   }, [eligible]);
-  const peakTravelCount = Math.max(1, ...travelCounts);
   const centre = useMemo(
     () => [destination.lng, destination.lat],
     [destination],
@@ -238,24 +249,41 @@ export default function Atlas({ homes, cutoff }) {
                   className="timeControl"
                   style={{ "--minute-intervals": TRAVEL_TIME_SPAN }}
                 >
-                  <div className="timeHistogram" role="img" aria-label="Matching rentals by travel time">
-                    {travelCounts.map((count, index) => {
-                      if (!count) return null;
-                      const minute = MIN_TRAVEL_TIME + index;
-                      const range = index === 0 ? `Up to ${minute}` : `${minute - 1}–${minute}`;
-                      return (
-                        <span
-                          key={minute}
-                          className={minute <= limit ? "inRange" : undefined}
-                          title={`${count} ${count === 1 ? "rental" : "rentals"} · ${range} min`}
-                          style={{
-                            left: `${(index / TRAVEL_TIME_SPAN) * 100}%`,
-                            height: `${(count / peakTravelCount) * 100}%`,
-                          }}
-                        />
-                      );
-                    })}
+                  <div
+                    className="timeHistogram"
+                    role="img"
+                    aria-label="Matching rentals by travel time"
+                    aria-hidden={!travelBars.length}
+                    aria-describedby={travelBars.length ? "travelCounts" : undefined}
+                    tabIndex={travelBars.length ? 0 : undefined}
+                  >
+                    {travelBars.map(({ minute, description, position, height }) => (
+                      <span
+                        key={minute}
+                        className={minute <= limit ? "inRange" : undefined}
+                        title={description}
+                        style={{ left: position, height }}
+                      />
+                    ))}
                   </div>
+                  {travelBars.length > 0 && (
+                    <>
+                      <div className="timeHistogramDetails" aria-hidden="true">
+                        <strong>Rentals added by minute</strong>
+                        <div className="timeHistogramCounts">
+                          {travelBars.map(({ minute, count }) => (
+                            <span key={minute}>
+                              {minute === MIN_TRAVEL_TIME ? `≤${minute}` : minute} min
+                              <b>{count}</b>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <p id="travelCounts" className="sr">
+                        {travelBars.map(({ description }) => description).join(". ")}
+                      </p>
+                    </>
+                  )}
                   <div className="timeSlider" style={{ "--progress": `${travelProgress * 100}%` }}>
                     <input
                       id="limit"

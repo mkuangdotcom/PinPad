@@ -318,6 +318,7 @@ h1 {
 }
 .timeControl {
   --thumb-size: 14px;
+  position: relative;
 }
 .timeHistogram {
   position: relative;
@@ -334,6 +335,40 @@ h1 {
 }
 .timeHistogram .inRange {
   background: #78a795;
+}
+.timeHistogram:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid #21877b;
+  outline-offset: 2px;
+}
+.timeHistogramDetails {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 22px) 0 auto;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  font-size: 11px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.timeHistogram:focus-visible + .timeHistogramDetails {
+  display: block;
+}
+.timeHistogramCounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 3px 10px;
+  margin-top: 4px;
+}
+.timeHistogramCounts span {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
 }
 .timeSlider {
   position: relative;
