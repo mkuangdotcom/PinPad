@@ -305,67 +305,84 @@ h1 {
 }
 .timeHead {
   justify-content: space-between;
-  margin: 21px 0 4px;
+  margin: 17px 0 3px;
   font-size: 12.5px;
   font-weight: 580;
 }
 .timeHead output {
   font: 500 12px var(--mono);
-  padding: 3px 7px;
+  padding: 3px 8px;
   background: #e9eee5;
   color: #33584d;
-  border-radius: 5px;
+  border-radius: 999px;
+}
+.timeSlider {
+  --thumb-size: 14px;
+  position: relative;
+}
+.timeSlider::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--thumb-size) / 2);
+  top: 50%;
+  translate: 0 -50%;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--teal) var(--progress),
+    #dce3da var(--progress)
+  );
+  pointer-events: none;
 }
 #limit {
-  --pct: 33.33%;
   appearance: none;
+  position: relative;
   display: block;
   background: transparent;
   width: 100%;
-  height: 19px;
+  height: 28px;
   cursor: pointer;
   margin: 0;
 }
 #limit::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 5px;
-  background: linear-gradient(
-    90deg,
-    var(--teal) var(--pct),
-    #dfe2d9 var(--pct)
-  );
+  height: var(--thumb-size);
 }
 #limit::-webkit-slider-thumb {
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
   border-radius: 50%;
-  background: var(--teal);
-  border: 2px solid #fffefa;
-  box-shadow: 0 0 0 1px var(--teal);
-  margin-top: -5px;
+  background: var(--paper);
+  border: 2px solid var(--teal);
+  box-shadow: 0 1px 3px #273b2a26;
 }
 #limit::-moz-range-track {
-  height: 4px;
-  border-radius: 4px;
-  background: #dfe2d9;
-}
-#limit::-moz-range-progress {
-  height: 4px;
-  background: var(--teal);
+  height: var(--thumb-size);
+  background: transparent;
 }
 #limit::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  box-sizing: border-box;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
   border-radius: 50%;
-  background: var(--teal);
-  border: 2px solid white;
+  background: var(--paper);
+  border: 2px solid var(--teal);
+  box-shadow: 0 1px 3px #273b2a26;
 }
-.ticks {
+.timeBounds {
   display: flex;
   justify-content: space-between;
   color: #69736d;
   font: 10px var(--mono);
+}
+@media (forced-colors: active) {
+  .timeSlider::before {
+    display: none;
+  }
+  #limit {
+    appearance: auto;
+  }
 }
 .listHead {
   padding: 19px 20px 13px;
@@ -1564,28 +1581,6 @@ dialog p {
 .editWord {
   font-size: 11px;
   color: #506759;
-}
-.timeHead {
-  margin-top: 17px;
-}
-.histogram {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 20px;
-  margin: 0 4px -4px;
-  pointer-events: none;
-}
-.histogram i {
-  width: 10%;
-  border-radius: 2px 2px 0 0;
-  background: #daddd4;
-  transition:
-    height 0.13s,
-    background 0.13s;
-}
-.histogram i.within {
-  background: #c3d4c6;
 }
 .listHead {
   padding: 16px 20px 2px;

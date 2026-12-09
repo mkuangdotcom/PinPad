@@ -21,6 +21,9 @@ import { Modal } from "./Modal";
 import { Photo, stationName, TripPreview, TripSheet } from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
 
+const MIN_TRAVEL_TIME = 15;
+const MAX_TRAVEL_TIME = 60;
+
 const AtlasMap = dynamic(() => import("./AtlasMap"), {
   ssr: false,
   loading: () => <section id="map" aria-label="Loading Kuala Lumpur map" />,
@@ -97,16 +100,7 @@ export default function Atlas({ homes, cutoff }) {
     [results, sort],
   );
   const selected = results.find((r) => r.home.id === selectedId);
-  const histogram = useMemo(() => {
-    const counts = Array(10).fill(0);
-    routing?.trips.forEach((trip) => {
-      if (trip)
-        counts[
-          Math.max(0, Math.min(9, Math.floor((trip.totalMin - 15) / 5)))
-        ]++;
-    });
-    return counts;
-  }, [routing]);
+  const travelProgress = (limit - MIN_TRAVEL_TIME) / (MAX_TRAVEL_TIME - MIN_TRAVEL_TIME);
   const centre = useMemo(
     () => [destination.lng, destination.lat],
     [destination],
@@ -221,37 +215,28 @@ export default function Atlas({ homes, cutoff }) {
                 </div>
                 <div className="timeHead">
                   <label htmlFor="limit">Travel time limit</label>
-                  <output id="timeValue" htmlFor="limit">
+                  <output htmlFor="limit" aria-hidden="true">
                     {limit} min
                   </output>
                 </div>
-                <div id="histogram" className="histogram" aria-hidden>
-                  {histogram.map((n, i) => (
-                    <i
-                      key={i}
-                      style={{
-                        height: 3 + (15 * n) / Math.max(1, ...histogram),
-                        background: 15 + i * 5 <= limit ? "#a8bfad" : "#dfe2d9",
-                      }}
-                    />
-                  ))}
+                <div
+                  className="timeSlider"
+                  style={{ "--progress": `${travelProgress * 100}%` }}
+                >
+                  <input
+                    id="limit"
+                    type="range"
+                    min={MIN_TRAVEL_TIME}
+                    max={MAX_TRAVEL_TIME}
+                    step={1}
+                    value={limit}
+                    aria-valuetext={`${limit} minutes`}
+                    onChange={(event) => setLimit(event.target.valueAsNumber)}
+                  />
                 </div>
-                <input
-                  id="limit"
-                  type="range"
-                  min="15"
-                  max="60"
-                  step="5"
-                  value={limit}
-                  aria-label="Travel time limit"
-                  style={{ "--pct": ((limit - 15) / 45) * 100 + "%" }}
-                  onChange={(e) => setLimit(Number(e.target.value))}
-                />
-                <div className="ticks">
-                  <span>15 min</span>
-                  <span>30</span>
-                  <span>45</span>
-                  <span>60 min</span>
+                <div className="timeBounds" aria-hidden="true">
+                  <span>{MIN_TRAVEL_TIME} min</span>
+                  <span>{MAX_TRAVEL_TIME} min</span>
                 </div>
               </section>
               <section className="listHead">

@@ -94,7 +94,11 @@ try {
   const travelLimit = page.getByRole("slider", { name: "Travel time limit" });
   await travelLimit.focus();
   await travelLimit.press("Home");
-  for (let i = 0; i < 6; i++) await travelLimit.press("ArrowRight");
+  assert.equal(await travelLimit.inputValue(), "15");
+  await travelLimit.press("ArrowRight");
+  assert.equal(await travelLimit.inputValue(), "16");
+  assert.equal(await travelLimit.getAttribute("aria-valuetext"), "16 minutes");
+  await travelLimit.fill("45");
   const pala = page.getByRole("button", { name: /Pala Terrace.*42 min/ });
   await pala.waitFor();
   await pala.click();
@@ -143,9 +147,12 @@ try {
   const range = page.getByRole("slider", { name: "Travel time limit" });
   await range.focus();
   await range.press("End");
-  await range.press("ArrowLeft");
-  await range.press("ArrowLeft");
-  await page.getByRole("button", { name: /Kapas Suite.*46 min/ }).waitFor();
+  assert.equal(await range.inputValue(), "60");
+  const kapas = page.getByRole("button", { name: /Kapas Suite.*46 min/ });
+  await range.fill("45");
+  await kapas.waitFor({ state: "hidden" });
+  await range.fill("47");
+  await kapas.waitFor();
   await page.getByRole("switch", { name: "Covered Walks" }).click();
   assert.equal(
     await page
