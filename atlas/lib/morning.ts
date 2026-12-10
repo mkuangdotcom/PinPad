@@ -24,8 +24,19 @@ export function durationText(seconds: number) {
 export type MorningLeg = { from: string; to: string; line: string; boardTime: number; rideSeconds: number; transferSeconds: number };
 export type MorningExample = { minute: number; seconds: number; firstWalk: number; finalWalk: number; legs: MorningLeg[] };
 export type MorningStop = { name: string; lng: number; lat: number };
-type TimedHome = { home: string; pilot: {status: "missing"; reason: string} | {status: "modelled"; seconds: (number | null)[][]} };
+type TimedHome = { home: string; origin: [number, number]; pilot: {status: "missing"; reason: string} | {status: "modelled"; seconds: (number | null)[][]} };
 export type TimedPlace = {id: string; homes: TimedHome[]};
+type HomePin = { id: string; lng: number; lat: number };
+
+/** A relocated or newly added rental needs its own morning calculation. */
+export function atCurrentPins(place: TimedPlace, homes: HomePin[]): TimedPlace {
+  const pins = new Map(homes.map(home => [home.id, home]));
+  return { ...place, homes: place.homes.filter(row => {
+    const pin = pins.get(row.home);
+    return pin && row.origin?.[0] === pin.lng && row.origin[1] === pin.lat;
+  }) };
+}
+
 export type MorningTime = { seconds: (number | null)[]; medianSeconds: number; example: MorningExample | null };
 export function timesForDeparture(place: TimedPlace, examples: Record<string, (MorningExample | null)[]>, frame: number) {
   const times = new Map<string, MorningTime>();

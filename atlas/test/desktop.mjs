@@ -478,6 +478,15 @@ try {
   const homesBox = await page.locator("#rows").boundingBox(), controlsBox = await page.locator(".setup").boundingBox();
   assert(homesBox.x >= controlsBox.x + controlsBox.width - 1 && homesBox.height >= 80);
   assert(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth));
+  // Simulate a home now located away from its measured morning origin.
+  await page.route("**/assets/morning-commutes.json", async route => {
+    const response = await route.fetch(), saved = await response.json();
+    for (const place of saved.destinations) place.homes.find(h => h.home === "kapas").origin[0] += 0.01;
+    await route.fulfill({ response, json: saved });
+  });
+  await page.goto(url + "/?morning=klcc&departure=07:50");
+  await page.getByText(/2 without a verified estimate/).waitFor();
+  await assertMatches(within30.filter(name => name !== "Kapas Suite"));
   assert.deepEqual(errors, []);
   console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
 } finally {

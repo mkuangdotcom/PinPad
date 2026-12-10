@@ -10,6 +10,7 @@ class MorningArea {
     static final int MINUTES = (MorningPilot.END - MorningPilot.START) / 60 + 1;
     static final int MISSING = 255;
     record Access(int[] stops, int[] walk, int[] direct) {}
+    record Workplace(String id, double lng, double lat) {}
 
     // An unknown or over-horizon draw sorts above every modelled journey.
     // Store the first whole-minute slider limit that admits the median.
@@ -87,7 +88,8 @@ class MorningArea {
         manifest.put("version", 1); manifest.put("serviceDate", MorningPilot.DATE.toString());
         manifest.put("west", WEST); manifest.put("south", SOUTH); manifest.put("step", STEP);
         manifest.put("cols", COLS); manifest.put("rows", ROWS); manifest.put("frames", MINUTES + 1);
-        manifest.put("destinations", dests.stream().map(d -> d.point().id()).toList());
+        manifest.put("destinations", dests.stream().map(d -> new Workplace(
+                d.point().id(), d.point().lng(), d.point().lat())).toList());
         MorningPilot.JSON.writeValue(output.resolve("grid.json").toFile(), manifest);
     }
 }

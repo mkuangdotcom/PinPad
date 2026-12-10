@@ -100,7 +100,7 @@ async function run() {
     const feederChecks = await checkFeederLegs(raw, inputs, network.provenance.serviceDate);
     const destinations = places.map(place => {
       const { trips } = routeHomes({ graph, boarding }, homes, place);
-      return { ...place, homes: homes.map(home => ({ home: home.id, name: home.name, baseline: baseline(trips.get(home.id)),
+      return { ...place, homes: homes.map(home => ({ home: home.id, name: home.name, origin: [home.lng, home.lat], baseline: baseline(trips.get(home.id)),
         pilot: summarize(raw.observations.filter(o => o.home === home.id && o.destination === place.id),
           raw.draws, raw.missing[home.id] || raw.missing[place.id]) })) };
     });
@@ -108,10 +108,11 @@ async function run() {
       timezone: network.provenance.timezone, firstDeparture: "07:30", lastDeparture: "08:00",
       stepMinutes: 1, boardingMarginSeconds: 60, referenceBoardingMarginSeconds: 61, drawsPerMinute: raw.draws, horizonMinutes: 90, cutoffMinutes: 30,
       inputHashes: fingerprints, verifiedScheduledFeederLegs: feederChecks, destinations };
+    const snapshotId = hash(JSON.stringify(result));
     const examples = await mapExamples(raw, inputs, network.provenance.feeds.map(f => f.category), result.serviceDate);
     const outputs = [
-      [join(publicAssets, "morning-trips.json"), JSON.stringify(examples) + "\n"],
-      [join(publicAssets, "morning-commutes.json"), JSON.stringify(result) + "\n"],
+      [join(publicAssets, "morning-trips.json"), JSON.stringify({ ...examples, snapshotId }) + "\n"],
+      [join(publicAssets, "morning-commutes.json"), JSON.stringify({ ...result, snapshotId }) + "\n"],
       [join(root, "docs/morning-pilot/RESULTS.md"), comparison(destinations)],
     ];
     for (const [path, content] of outputs) {

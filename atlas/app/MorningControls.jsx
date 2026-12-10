@@ -3,12 +3,12 @@ import { departureLabel } from "../lib/morning";
 import { morningPlaces } from "../lib/morning-places";
 import { Icon } from "./Icon";
 
-export function useMorningSnapshot(enabled) {
+export function useMorningSnapshot(enabled, serviceDate) {
   const [snapshot, setSnapshot] = useState(null);
   const [failure, setFailure] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!enabled || snapshot) return;
+    if (!enabled || !serviceDate || snapshot) return;
     const controller = new AbortController();
     const load = async name => {
       const r = await fetch("/assets/" + name + ".json", { signal: controller.signal });
@@ -16,11 +16,14 @@ export function useMorningSnapshot(enabled) {
       return r.json();
     };
     Promise.all([load("morning-commutes"), load("morning-trips")]).then(([times, trips]) => {
-      if (times.serviceDate !== trips.serviceDate) throw Error("Morning dates differ");
+      const placesMatch = morningPlaces.every(place => times.destinations.some(measured =>
+        measured.id === place.id && measured.lng === place.lng && measured.lat === place.lat));
+      if (!placesMatch || !times.snapshotId || times.snapshotId !== trips.snapshotId ||
+          times.serviceDate !== serviceDate || trips.serviceDate !== serviceDate) throw Error("Different morning snapshots");
       if (!controller.signal.aborted) setSnapshot({ times, trips });
     }).catch(() => { if (!controller.signal.aborted) setFailure(attempt); });
     return () => controller.abort();
-  }, [enabled, snapshot, attempt]);
+  }, [enabled, snapshot, attempt, serviceDate]);
   return { snapshot, failed: failure === attempt, retry: () => setAttempt(n => n + 1) };
 }
 

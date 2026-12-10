@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AREA_COLORS, areaSeeds, gridFeatures } from "../../lib/travelTime";
+import { morningPlaces } from "../lib/morning-places";
 import { MAX_TRAVEL_TIME } from "../lib/model";
 
 async function loadMorningArea(id, signal, serviceDate) {
@@ -7,7 +8,9 @@ async function loadMorningArea(id, signal, serviceDate) {
   const [meta, data] = await Promise.all([fetch(base + "grid.json", { signal }), fetch(base + id + ".bin", { signal })]);
   if (!meta.ok || !data.ok) throw Error("Missing travel-time area");
   const grid = await meta.json(), values = new Uint8Array(await data.arrayBuffer());
-  if (grid.version !== 1 || grid.serviceDate !== serviceDate || !grid.destinations.includes(id) ||
+  const measured = grid.destinations.find(p => p.id === id), workplace = morningPlaces.find(p => p.id === id);
+  if (grid.version !== 1 || grid.serviceDate !== serviceDate ||
+      !measured || measured.lng !== workplace.lng || measured.lat !== workplace.lat ||
       values.length !== grid.cols * grid.rows * grid.frames) throw Error("Incompatible travel-time area");
   return { grid, values };
 }

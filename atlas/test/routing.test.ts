@@ -1,11 +1,12 @@
 import { defaults, homeAccess, indexStops, matchingHomes, routeHomes, type Line, type Walk } from "../lib/model";
 import { rideShape } from "../lib/ride-shape";
 import { replayEntranceWalks, type EntranceInputs, type EntrancePilot } from "../lib/entrance-walks";
-import { departureLabel, departureStats, timesForDeparture, type MorningExample } from "../lib/morning";
+import { atCurrentPins, departureLabel, departureStats, timesForDeparture, type MorningExample } from "../lib/morning";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RailGraph, type RailGraphData } from "../../lib/railGraph";
+import { morningPlaces } from "../lib/morning-places";
 import { gridFeatures, NO_AREA_TIME } from "../../lib/travelTime";
 import { metersToWalkMinutes, walkMinutesEstimate } from "../../lib/geo";
 import { readPublicSnapshot } from "../lib/snapshot";
@@ -329,6 +330,8 @@ test("each example has real boarding stops and clocks that add to its published 
   const times = JSON.parse(asset("morning-commutes.json").toString());
   const trips = JSON.parse(asset("morning-trips.json").toString());
   assert.equal(times.serviceDate, trips.serviceDate);
+  assert.match(times.snapshotId, /^[a-f0-9]{64}$/);
+  assert.equal(times.snapshotId, trips.snapshotId);
   for (const place of times.destinations) for (let frame = 0; frame <= 31; frame++) {
     const departures = timesForDeparture(place, trips.destinations[place.id], frame);
     assert(!departures.has("seri"));
@@ -359,7 +362,8 @@ test("area files cover all frames and keep unmapped cells clear", () => {
   assert.equal(cells, 4368);
   assert.equal(grid.frames, 32);
   assert.equal(grid.serviceDate, network.provenance.serviceDate);
-  for (const id of grid.destinations) {
+  assert.deepEqual(grid.destinations, morningPlaces.map(({ id, lng, lat }) => ({ id, lng, lat })));
+  for (const { id } of grid.destinations) {
     const values = asset("morning-area/" + id + ".bin");
     assert.equal(values.length, cells * grid.frames);
     assert(values.every(m => m <= 90 || m === NO_AREA_TIME));
@@ -372,4 +376,16 @@ test("area files cover all frames and keep unmapped cells clear", () => {
   assert.deepEqual(features.map(f => f.properties?.m), [15, 65, 40]);
   assert.deepEqual(features[0].geometry, { type: "Polygon", coordinates: [[[0,0],[2,0],[2,1],[0,1],[0,0]]] });
   assert.deepEqual(features[2].geometry, { type: "Polygon", coordinates: [[[0,1],[4,1],[4,2],[0,2],[0,1]]] });
+});
+
+test("moving a rental invalidates just its timetable results until the snapshot is rebuilt", () => {
+  const saved = JSON.parse(asset("morning-commutes.json").toString()).destinations[0];
+  const examples = JSON.parse(asset("morning-trips.json").toString()).destinations[saved.id];
+  const original = timesForDeparture(atCurrentPins(saved, snapshotHomes), examples, 21);
+  assert(original.has("kapas") && original.has("bayu"));
+  const revised = snapshotHomes.map(h => h.id === "kapas" ? { ...h, lng: h.lng + 0.01 } : h);
+  revised.push({ ...snapshotHomes[0], id: "new-home" });
+  const updated = timesForDeparture(atCurrentPins(saved, revised), examples, 21);
+  assert(!updated.has("kapas") && !updated.has("new-home"));
+  assert.deepEqual(updated.get("bayu"), original.get("bayu"));
 });

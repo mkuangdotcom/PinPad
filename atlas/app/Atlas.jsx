@@ -16,7 +16,7 @@ import {
   walkLimit,
 } from "../lib/model";
 import { MorningControls, useMorningSnapshot } from "./MorningControls";
-import { timesForDeparture, departureLabel, durationText } from "../lib/morning";
+import { atCurrentPins, timesForDeparture, departureLabel, durationText } from "../lib/morning";
 import { morningPlaces } from "../lib/morning-places";
 import { inArea } from "../lib/bounds";
 import { Icon } from "./Icon";
@@ -62,13 +62,16 @@ export default function Atlas({ homes, cutoff }) {
   const [frame, setFrame] = useState(0);
   const place = morningPlaces.find(p => p.id === morningId);
   const destination = place ?? quickDestination;
-  const { snapshot, failed: morningFailed, retry: retryMorning } = useMorningSnapshot(!!place);
-  const timedPlace = snapshot?.times.destinations.find(p => p.id === morningId);
+  const { snapshot, failed: morningFailed, retry: retryMorning } = useMorningSnapshot(!!place, data?.network.provenance.serviceDate);
+  const timedPlace = useMemo(() => {
+    const measured = snapshot?.times.destinations.find(p => p.id === morningId);
+    return measured ? atCurrentPins(measured, homes) : null;
+  }, [snapshot, morningId, homes]);
   const morningTimes = useMemo(() => {
     if (!morningId) return undefined;
     return timedPlace ? timesForDeparture(timedPlace, snapshot.trips.destinations[morningId], frame) : new Map();
   }, [morningId, timedPlace, snapshot, frame]);
-  const missingMorning = timedPlace?.homes.filter(h => h.pilot.status === "missing").length ?? 0;
+  const missingMorning = timedPlace ? homes.length - timedPlace.homes.filter(h => h.pilot.status === "modelled").length : 0;
   const limitSlider = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -408,7 +411,7 @@ export default function Atlas({ homes, cutoff }) {
               {place && !timedPlace && <p className="morning-status" role="status">{morningFailed
                 ? <>Morning times are unavailable. <button onClick={retryMorning}>Retry</button></> : "Loading morning times…"}</p>}
               {place && timedPlace && <p className="morning-status">
-                Median travel times · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(snapshot.times.serviceDate))}{missingMorning > 0 && ` · ${missingMorning} with unverified street access`}
+                Median travel times · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(snapshot.times.serviceDate))}{missingMorning > 0 && ` · ${missingMorning} without a verified estimate`}
               </p>}
               <div id="rows" className="rows" aria-label="Matching rentals">
                 {sorted.map(({ home, trip, access, morning }) => (
