@@ -108,8 +108,8 @@ async function run() {
       timezone: network.provenance.timezone, firstDeparture: "07:30", lastDeparture: "08:00",
       stepMinutes: 1, boardingMarginSeconds: 60, referenceBoardingMarginSeconds: 61, drawsPerMinute: raw.draws, horizonMinutes: 90, cutoffMinutes: 30,
       inputHashes: fingerprints, verifiedScheduledFeederLegs: feederChecks, destinations };
-    const snapshotId = hash(JSON.stringify(result));
     const examples = await mapExamples(raw, inputs, network.provenance.feeds.map(f => f.category), result.serviceDate);
+    const snapshotId = hash(JSON.stringify([result, examples]));
     const outputs = [
       [join(publicAssets, "morning-trips.json"), JSON.stringify({ ...examples, snapshotId }) + "\n"],
       [join(publicAssets, "morning-commutes.json"), JSON.stringify({ ...result, snapshotId }) + "\n"],

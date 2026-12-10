@@ -487,6 +487,19 @@ try {
   await page.goto(url + "/?morning=klcc&departure=07:50");
   await page.getByText(/2 without a verified estimate/).waitFor();
   await assertMatches(within30.filter(name => name !== "Kapas Suite"));
+  await page.unroute("**/assets/morning-commutes.json");
+  await page.route("**/assets/morning-trips.json", async route => {
+    const response = await route.fetch(), stale = await response.json();
+    stale.snapshotId = "earlier-build";
+    await route.fulfill({ response, json: stale });
+  });
+  await page.reload();
+  await page.getByText(/Morning times are unavailable/).waitFor();
+  assert.equal(await cards.count(), 0);
+  await page.unroute("**/assets/morning-trips.json");
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await cards.first().waitFor();
+  await assertMatches(within30);
   assert.deepEqual(errors, []);
   console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
 } finally {

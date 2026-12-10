@@ -5,6 +5,7 @@ import { atCurrentPins, departureLabel, departureStats, timesForDeparture, type 
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { RailGraph, type RailGraphData } from "../../lib/railGraph";
 import { morningPlaces } from "../lib/morning-places";
 import { gridFeatures, NO_AREA_TIME } from "../../lib/travelTime";
@@ -331,7 +332,11 @@ test("each example has real boarding stops and clocks that add to its published 
   const trips = JSON.parse(asset("morning-trips.json").toString());
   assert.equal(times.serviceDate, trips.serviceDate);
   assert.match(times.snapshotId, /^[a-f0-9]{64}$/);
-  assert.equal(times.snapshotId, trips.snapshotId);
+  const { snapshotId: timesId, ...measuredTimes } = times;
+  const { snapshotId: tripsId, ...measuredTrips } = trips;
+  const pairedId = createHash("sha256").update(JSON.stringify([measuredTimes, measuredTrips])).digest("hex");
+  assert.equal(timesId, pairedId);
+  assert.equal(tripsId, pairedId);
   for (const place of times.destinations) for (let frame = 0; frame <= 31; frame++) {
     const departures = timesForDeparture(place, trips.destinations[place.id], frame);
     assert(!departures.has("seri"));
