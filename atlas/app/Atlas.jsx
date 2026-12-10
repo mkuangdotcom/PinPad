@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   defaults,
@@ -543,6 +544,9 @@ export default function Atlas({ homes, cutoff }) {
             <strong>Walking.</strong> Station access uses routed footpaths where
             available. Destination walks use a distance estimate. Covered Walks
             illustrates selected KLCC segments. Shelter elsewhere is unknown.
+          </p>
+          <p>
+            <Link href="/morning" prefetch={false}>Compare morning timetable commutes</Link>
           </p>
           <p>
             <a href="/credits.html">Map, transit and asset credits</a>
