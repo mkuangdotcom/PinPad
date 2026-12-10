@@ -2,14 +2,16 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
 import { CityMap, project } from "../lib/city-map";
 import { modeName, lineColor } from "../lib/map-style";
-import { money } from "../lib/model";
+import { initialDestination, money } from "../lib/model";
 import { shelter } from "../lib/places";
 import { Icon } from "./Icon";
 
+import { TravelArea } from "./TravelArea";
 import { LineOptions, modes, captions } from "./LineOptions";
 export default function AtlasMap({
   data,
   routing,
+  limit, morningId, frame, morningStops,
   matches,
   selected,
   destination,
@@ -107,8 +109,9 @@ export default function AtlasMap({
       routing.routing,
       data.walks.get(selected?.home.id) || [],
       accessOnly ? selected?.access : null,
+      selected?.morning ? { example: selected.morning.example, stops: morningStops } : null,
     );
-  }, [map, selected, destination, routing, data, accessOnly]);
+  }, [map, selected, destination, routing, data, accessOnly, morningStops]);
 
   const revealSelection = useEffectEvent((city) => {
     if (!selected) return;
@@ -184,10 +187,10 @@ export default function AtlasMap({
     };
   }, [map, matches, selected?.home.id]);
 
-  const previousDest = useRef(destination);
+  const previousDest = useRef(initialDestination);
   useEffect(() => {
     if (!map) return;
-    if (previousDest.current !== destination)
+    if (previousDest.current.lat !== destination.lat || previousDest.current.lng !== destination.lng)
       map.native.easeTo({ center: project(destination), duration: 0 });
     previousDest.current = destination;
     const button = document.createElement("button");
@@ -344,6 +347,8 @@ export default function AtlasMap({
               </button>
             </div>
           )}
+          <TravelArea map={map} graph={data.graph} routing={routing.routing} morningId={morningId}
+            frame={frame} limit={limit} serviceDate={data.network.provenance.serviceDate} />
         </div>
       </div>
       {picking && (

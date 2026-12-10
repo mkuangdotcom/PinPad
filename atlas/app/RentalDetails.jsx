@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Icon } from "./Icon";
 import { isBusRide, money, minutes } from "../lib/model";
+import { durationText, departureLabel } from "../lib/morning";
 import { tidy } from "../lib/places";
 import { modeName } from "../lib/map-style";
 
@@ -26,9 +27,14 @@ export function Photo({ home, width = 72, height = 72, className = "" }) {
     />
   );
 }
-export function TripPreview({ result, lines, onTrip, onClose }) {
-  const { home, trip } = result;
-  const line = lines.get(trip.legs.find((l) => l.type === "ride")?.route);
+function withinLimit(morning, limit) {
+  const fits = morning.seconds.filter(s => s !== null && s <= limit * 60).length;
+  return fits + " of " + morning.seconds.length + " within " + limit + " min";
+}
+
+export function TripPreview({ result, lines, limit, onTrip, onClose }) {
+  const { home, trip, morning } = result;
+  const line = lines.get(trip?.legs.find((l) => l.type === "ride")?.route);
   return (
     <div id="preview">
       <article className="ticket" aria-label="Selected rental preview">
@@ -50,14 +56,14 @@ export function TripPreview({ result, lines, onTrip, onClose }) {
             </strong>
           </div>
           <div className="dotBlock">
-            <strong className="ticketMinutes">{minutes(trip.totalMin)}</strong>
-            <span className="dotTitle">MINUTES</span>
+            <strong className={morning ? "timed-duration" : "ticketMinutes"}>{morning ? durationText(morning.medianSeconds) : minutes(trip.totalMin)}</strong>
+            <span className="dotTitle">{morning ? "MEDIAN" : "MINUTES"}</span>
           </div>
         </div>
         <div className="ticketFoot">
           <span>
-            <Icon name={line ? (isBusRide(line) ? "bus" : "train") : "walk"} />
-            {line?.name || "Walk to destination"}
+            <Icon name={morning ? "clock" : line ? (isBusRide(line) ? "bus" : "train") : "walk"} />
+            {morning ? withinLimit(morning, limit) : line?.name || "Walk to destination"}
           </span>
           <button onClick={onTrip}>
             View trip <Icon name="arrow" />
@@ -132,16 +138,40 @@ function tripRows(data, home, trip, destination) {
 }
 const formatMetres = (metres) => Math.round(metres).toLocaleString("en-MY") + " m";
 
+function MorningJourney({ morning, stops, destination, limit }) {
+  const e = morning.example;
+  const rows = [];
+  if (e) {
+    let clock = (7 * 60 + 30 + e.minute) * 60 + e.firstWalk;
+    rows.push(["walk", "Walk to " + (e.legs.length ? tidy(stops[e.legs[0].from].name) : destination.name), e.firstWalk]);
+    for (const leg of e.legs) {
+      if (leg.transferSeconds) rows.push(["walk", "Walk to the next stop", leg.transferSeconds]);
+      rows.push(["clock", "Wait at " + tidy(stops[leg.from].name), leg.boardTime - clock - leg.transferSeconds]);
+      rows.push(["route", leg.line + " · " + tidy(stops[leg.from].name) + " → " + tidy(stops[leg.to].name), leg.rideSeconds]);
+      clock = leg.boardTime + leg.rideSeconds;
+    }
+    if (e.finalWalk) rows.push(["walk", "Walk to " + destination.name, e.finalWalk]);
+  }
+  return <>
+    <div className="tripTotal"><strong className="timed-duration">{durationText(morning.medianSeconds)}</strong>
+      <p><strong>Median commute</strong>{withinLimit(morning, limit)}</p></div>
+    {e && <><small className="tripKicker">EXAMPLE AT {departureLabel("07:30", e.minute)} · {durationText(e.seconds)}</small>
+      <div className="legs">{rows.map(([icon, title, seconds], i) => <div className="sheetLeg" key={i}>
+        <span className="legIcon"><Icon name={icon} /></span><span><strong>{title}</strong></span><time>{durationText(seconds)}</time>
+      </div>)}</div><p className="morning-path-note">Map lines connect the stops in this example.</p></>}
+  </>;
+}
 export function TripSheet({
   data,
   result,
+  morningStops, limit,
   destination,
   accessOnly,
   onAccess,
   onBrowse,
   onSearch,
 }) {
-  const { home, trip, access } = result;
+  const { home, trip, access, morning } = result;
   return (
     <div id="sheet">
       <div className="tripNav">
@@ -182,6 +212,7 @@ export function TripSheet({
             </button>
           </div>
         )}
+        {morning ? <MorningJourney morning={morning} stops={morningStops} destination={destination} limit={limit} /> : <>
         <div className="tripTotal">
           <strong className="ticketMinutes">{minutes(trip.totalMin)}</strong>
           <p>
@@ -203,6 +234,7 @@ export function TripSheet({
             </div>
           ))}
         </div>
+        </>}
         <button className="sheetDest" onClick={onSearch}>
           Change destination <Icon name="arrow" />
         </button>

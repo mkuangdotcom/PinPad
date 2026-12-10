@@ -31,11 +31,23 @@ try {
   await page.addInitScript(() => {
     const send = Worker.prototype.postMessage;
     window.tripMapData = {};
+    window.travelArea = { updates: 0, cells: [] };
     Worker.prototype.postMessage = function (message, ...args) {
       const { source, data } = message.data ?? {};
       if (["journey", "trip-stations"].includes(source) && data?.type === "FeatureCollection") {
         window.tripMapData[source] = data.features;
       }
+      if (source === "commute-area" && data?.type === "FeatureCollection") {
+        const cells = Array(91).fill(0);
+        for (const f of data.features) {
+          const [a, b, c] = f.geometry.coordinates[0];
+          cells[f.properties.m] += Math.round((b[0] - a[0]) / (c[1] - b[1]));
+        }
+        window.travelArea.cells = cells;
+        window.travelArea.updates++;
+      }
+      const fill = message.data?.layers?.find(l => l.id === "commute-area-fill");
+      if (fill) window.travelArea.fill = fill;
       return send.call(this, message, ...args);
     };
   });
@@ -331,6 +343,91 @@ try {
   assert.match(await firstLeg.innerText(), /4\.0 min est\. · 307 m/);
   assert.match(await firstLeg.innerText(), /extra time inside the station/);
   await assertEntranceOnMap("bayu", false);
+
+  // The two modes send real polygons to the map. A budget change only edits
+  // the layer cutoff; a departure change replaces the underlying estimates.
+  async function waitForArea(minute, visible = true) {
+    await page.waitForFunction(({ minute, visible }) => {
+      const { fill, cells } = window.travelArea;
+      return cells.some(n => n > 0) && fill?.filter?.[2] === minute &&
+        (fill.layout.visibility !== "none") === visible;
+    }, { minute, visible });
+    return page.evaluate(() => window.travelArea);
+  }
+  function cellsWithin(cells, minute) { return cells.slice(0, minute + 1).reduce((a, b) => a + b, 0); }
+  await page.goto(url + "/?morning=klcc&departure=07:49");
+  const workplace = page.getByRole("combobox", { name: "Morning workplace" });
+  const departure = page.getByRole("combobox", { name: "Leave home at" });
+  const areaToggle = page.getByRole("button", { name: "Travel-time colours" });
+  await workplace.waitFor();
+  const firstArea = await waitForArea(30);
+  assert.equal(cellsWithin(firstArea.cells, 30), 341);
+  assert.deepEqual(firstArea.fill.paint["fill-color"].slice(3),
+    [15, "#22a06b", 40, "#e7a100", 65, "#d64550", 90, "#7f1d2b"]);
+  assert.equal(firstArea.fill.paint["fill-opacity"], 0.22);
+  const durationRows = await cards.allTextContents();
+  assert.equal(durationRows.length, 12);
+  assert(!durationRows.includes("Kapas Suite"));
+  await assertMatches(durationRows);
+  await departure.selectOption({ label: "07:50 MYT" });
+  await page.waitForFunction(() => window.travelArea.cells.slice(0, 31).reduce((a,b) => a+b, 0) === 342);
+  const at750 = await waitForArea(30);
+  const within30 = await cards.allTextContents();
+  assert.equal(within30.length, 13);
+  assert(within30.includes("Kapas Suite"));
+  await assertMatches(within30);
+  await travelLimit.fill("29");
+  await waitForArea(29);
+  assert(!(await cards.allTextContents()).includes("Kapas Suite"));
+  await assertMatches(await cards.allTextContents());
+  await travelLimit.fill("30");
+  await inspectTrip("Kapas Suite", "29m 26s");
+  assert.match(await page.locator(".tripTotal").innerText(), /8 of 12 within 30 min/);
+  assert.match(await page.locator(".legs").innerText(), /KJL/);
+  await page.waitForFunction(() => window.tripMapData.journey?.some(f => f.properties.kind === "estimated-ride"));
+  await browse.click();
+  await page.getByRole("button", { name: "Close listing preview" }).click();
+
+  // A mouse drag from the thumb exercises the same continuous control as a renter.
+  const sliderBox = await travelLimit.boundingBox();
+  await page.mouse.move(sliderBox.x + 5 + (sliderBox.width - 10) * 25 / 85, sliderBox.y + sliderBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(sliderBox.x + sliderBox.width, sliderBox.y + sliderBox.height / 2, { steps: 9 });
+  await page.mouse.up();
+  const wide = await waitForArea(90);
+  assert.equal(wide.updates, at750.updates);
+  assert(cellsWithin(wide.cells, 90) > cellsWithin(wide.cells, 30));
+  assert(wide.cells[40] > 0 && wide.cells[65] > 0);
+  await areaToggle.click();
+  await waitForArea(90, false);
+  const allHomes = await cards.allTextContents();
+  await areaToggle.click();
+  await waitForArea(90);
+  await assertMatches(allHomes);
+  await linePicker.selectOption("KGL");
+  await inspectTrip("Bayu Apartment", "Entrance A");
+  await showStationWalk.click();
+  await assertEntranceOnMap("bayu", true);
+  await browse.click();
+  await linePicker.selectOption("");
+  await travelLimit.fill("30");
+  await workplace.selectOption("kl-sentral");
+  await departure.selectOption("0");
+  await page.waitForFunction(() => document.getElementById("count").innerText === "12");
+  await assertMatches(await cards.allTextContents());
+  await workplace.selectOption("bandar-utama");
+  await page.getByText("No rentals in reach", { exact: true }).waitFor();
+  await assertMatches([]);
+  await page.getByRole("button", { name: "Morning timetable", exact: true }).click();
+  assert.equal(await workplace.inputValue(), "bandar-utama");
+  await page.getByRole("button", { name: "Quick estimate", exact: true }).click();
+  assert.match(await destinationName.innerText(), /Bandar Utama/);
+  await search("3.151, 101.711");
+  await page.waitForFunction(() => window.travelArea.cells.reduce((a,b) => a+b, 0) > 4368);
+  await waitForArea(30);
+  await travelLimit.fill("15");
+  await waitForArea(15);
+  await assertMatches(await cards.allTextContents());
 
   for (const path of [
     "/admin",

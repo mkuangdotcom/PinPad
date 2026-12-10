@@ -5,6 +5,7 @@ import {
   type BoardingOption,
 } from "../../lib/railGraph";
 import { DETOUR_FACTOR, haversineMeters, metersToWalkMinutes } from "../../lib/geo";
+import type { MorningTime } from "./morning";
 import type { Home } from "./snapshot";
 import type { WalkEntry } from "../../lib/types";
 import type { Entrance, EntrancePilot } from "./entrance-walks";
@@ -217,22 +218,25 @@ export function routeHomes(
   return { routing, trips };
 }
 export type Routing = ReturnType<typeof routeHomes>;
-export type Result = { home: Home; trip: Commute; access?: Access };
+export type Result = { home: Home; trip: Commute | null; travelMinutes: number; access?: Access; morning?: MorningTime };
 export function matchingHomes(
   data: Pick<AtlasData, "access">,
   routing: Pick<Routing, "trips">,
   homes: Home[],
   f: Filters,
   limit: number,
+  morningTimes?: Map<string, MorningTime>,
 ): Result[] {
   const matches: Result[] = [];
   for (const home of homes) {
     const trip = routing.trips.get(home.id);
+    const morning = morningTimes?.get(home.id);
+    const travelMinutes = morningTimes ? (morning ? morning.medianSeconds / 60 : undefined) : trip?.totalMin;
     const access = data.access.get(home.id)?.get(f.line || f.mode);
     const maxWalk = walkLimit(f);
     if (
-      !trip ||
-      trip.totalMin > limit ||
+      travelMinutes === undefined ||
+      travelMinutes > limit ||
       (f.min !== null && home.price < f.min) ||
       (f.max !== null && home.price > f.max) ||
       (f.type && home.type !== f.type) ||
@@ -240,7 +244,7 @@ export function matchingHomes(
       (maxWalk !== null && (!access || access.min > maxWalk))
     )
       continue;
-    matches.push({ home, trip, access });
+    matches.push({ home, trip: trip ?? null, travelMinutes, access, morning });
   }
   return matches;
 }

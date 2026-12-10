@@ -1,122 +1,80 @@
-/**
- * Continuous door-to-door travel-time surface. For each station (rail or bus
- * stop) the precomputed routing gives "seconds to destination once aboard";
- * walking radiates outward from there at the shared walk model (see
- * lib/geo.ts). Cells inherit the best (station + walk) total and keep their
- * exact minutes in `properties.m`, so the color ramp and the time slider are
- * both plain MapLibre expressions — slider moves never recompute the surface.
- *
- * Runs in the browser on every destination move — the station→cell stamping
- * is O(stations × cells-in-walk-radius) ≈ a few hundred thousand ops.
- */
 import type { OfficeRouting, RailGraph } from "./railGraph";
 import { DETOUR_FACTOR, haversineMeters, metersToWalkMinutes } from "./geo";
 
-export const HEAT_MAX_MIN = 90; // surface ceiling == slider max
-export const HEAT_MIN_MIN = 15; // slider min
-export const HEAT_STEP_MIN = 5; // slider step
+export const HEAT_MAX_MIN = 90;
+export const HEAT_MIN_MIN = 15;
+export const HEAT_STEP_MIN = 5;
+export const AREA_COLORS = { green: "#22a06b", amber: "#e7a100", red: "#d64550", deepRed: "#7f1d2b" };
+const CELL_DEG = 0.0025; // About 275 m in Kuala Lumpur.
+const MAX_GRID_CELLS = 250_000;
+export const NO_AREA_TIME = 255;
+export type AreaGrid = { west: number; south: number; step: number; cols: number; rows: number };
+type Seed = { lat: number; lng: number; baseMin: number; maxWalk: number };
 
-const CELL_DEG = 0.0025; // ~275 m
-const MAX_ISO_WALK_MIN = 25; // nobody walks further than this to a station
-const PAD_DEG = 0.03;
-const MAX_GRID_CELLS = 250_000; // coarsen instead of choking on a huge bbox
+/** Merge adjacent cells with the same slider threshold into one rectangle per run. */
+export function gridFeatures(grid: AreaGrid, values: Uint8Array): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [];
+  for (let row = 0; row < grid.rows; row++) {
+    const y = grid.south + row * grid.step;
+    for (let col = 0; col < grid.cols;) {
+      const start = col;
+      const m = values[row * grid.cols + col++];
+      while (col < grid.cols && values[row * grid.cols + col] === m) col++;
+      if (m === NO_AREA_TIME) continue;
+      const x = grid.west + start * grid.step, end = grid.west + col * grid.step;
+      features.push({ type: "Feature", properties: { m }, geometry: { type: "Polygon",
+        coordinates: [[[x, y], [end, y], [end, y + grid.step], [x, y + grid.step], [x, y]]] } });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
 
-export function travelTimeSurface(
-  graph: RailGraph,
-  routing: OfficeRouting,
-  maxMinutes: number = HEAT_MAX_MIN
-): GeoJSON.FeatureCollection {
-  // seeds: every routed node (+ the destination itself for pure walking)
-  const seeds: { lat: number; lng: number; baseMin: number }[] = [
-    { lat: routing.office.lat, lng: routing.office.lng, baseMin: 0 },
-  ];
-  let minLat = routing.office.lat, maxLat = routing.office.lat;
-  let minLng = routing.office.lng, maxLng = routing.office.lng;
+export function areaSeeds(graph: RailGraph, routing: OfficeRouting, maxMinutes: number, atlas: boolean): Seed[] {
+  const stops = new Map<string, Seed>();
   for (const [id, node] of Object.entries(graph.nodes)) {
-    const secs = routing.dist.get(id);
-    if (secs === undefined) continue;
-    const baseMin = secs / 60 + graph.headwayMin(node.route) / 2;
+    const seconds = routing.dist.get(id);
+    if (seconds === undefined || (atlas && routing.prev.get(id)?.type !== "ride")) continue;
+    const baseMin = seconds / 60 + graph.headwayMin(node.route) / 2;
     if (baseMin >= maxMinutes) continue;
-    seeds.push({ lat: node.lat, lng: node.lng, baseMin });
-    if (node.lat < minLat) minLat = node.lat;
-    if (node.lat > maxLat) maxLat = node.lat;
-    if (node.lng < minLng) minLng = node.lng;
-    if (node.lng > maxLng) maxLng = node.lng;
+    const key = node.lng + "," + node.lat;
+    const previous = stops.get(key);
+    if (!previous || previous.baseMin > baseMin)
+      stops.set(key, { lat: node.lat, lng: node.lng, baseMin, maxWalk: atlas ? 35 : 25 });
   }
-  minLat -= PAD_DEG; maxLat += PAD_DEG; minLng -= PAD_DEG; maxLng += PAD_DEG;
+  return [{ ...routing.office, baseMin: 0, maxWalk: atlas ? maxMinutes : 25 }, ...stops.values()];
+}
 
-  let cellDeg = CELL_DEG;
-  while (
-    Math.ceil((maxLng - minLng) / cellDeg) * Math.ceil((maxLat - minLat) / cellDeg) >
-    MAX_GRID_CELLS
-  ) {
-    cellDeg *= 2;
-  }
-  const cols = Math.ceil((maxLng - minLng) / cellDeg);
-
-  const best = new Map<number, number>(); // cellIndex -> minutes
-  const minutesPerCell = metersToWalkMinutes(cellDeg * 111_000 * DETOUR_FACTOR);
-  for (const s of seeds) {
-    const walkBudget = Math.min(maxMinutes - s.baseMin, MAX_ISO_WALK_MIN);
-    if (walkBudget <= 0) continue;
-    const r = Math.ceil(walkBudget / minutesPerCell);
-    const ci = Math.floor((s.lng - minLng) / cellDeg);
-    const cj = Math.floor((s.lat - minLat) / cellDeg);
-    for (let dj = -r; dj <= r; dj++) {
-      for (let di = -r; di <= r; di++) {
-        const i = ci + di, j = cj + dj;
-        if (i < 0 || j < 0 || i >= cols) continue;
-        const cellLat = minLat + (j + 0.5) * cellDeg;
-        const cellLng = minLng + (i + 0.5) * cellDeg;
-        const walkMin = metersToWalkMinutes(
-          haversineMeters(s.lat, s.lng, cellLat, cellLng) * DETOUR_FACTOR
-        );
-        if (walkMin > walkBudget) continue;
-        const total = s.baseMin + walkMin;
-        const key = j * cols + i;
-        const cur = best.get(key);
-        if (cur === undefined || total < cur) best.set(key, total);
+/** Use the same time from each boarding stop and the same direct walk as the map estimate. */
+export function surfaceFromSeeds(seeds: Seed[], maxMinutes: number, atlas: boolean) {
+  const padding = atlas ? 0.05 : 0.03;
+  const west = Math.min(...seeds.map(p => p.lng)) - padding, south = Math.min(...seeds.map(p => p.lat)) - padding;
+  const east = Math.max(...seeds.map(p => p.lng)) + padding, north = Math.max(...seeds.map(p => p.lat)) + padding;
+  let step = CELL_DEG;
+  while (Math.ceil((east - west) / step) * Math.ceil((north - south) / step) > MAX_GRID_CELLS) step *= 2;
+  const cols = Math.ceil((east - west) / step), rows = Math.ceil((north - south) / step);
+  const grid = { west, south, step, cols, rows };
+  const values = new Uint8Array(rows * cols).fill(NO_AREA_TIME);
+  const minutesPerCell = metersToWalkMinutes(step * 111_000 * DETOUR_FACTOR);
+  for (const seed of seeds) {
+    const walkBudget = Math.min(maxMinutes - seed.baseMin, seed.maxWalk);
+    const radius = Math.ceil(walkBudget / minutesPerCell);
+    const cx = Math.floor((seed.lng - west) / step), cy = Math.floor((seed.lat - south) / step);
+    for (let j = Math.max(0, cy - radius); j <= Math.min(rows - 1, cy + radius); j++) {
+      for (let i = Math.max(0, cx - radius); i <= Math.min(cols - 1, cx + radius); i++) {
+        const walk = metersToWalkMinutes(haversineMeters(seed.lat, seed.lng, south + (j + .5) * step,
+          west + (i + .5) * step) * DETOUR_FACTOR);
+        if (walk > walkBudget) continue;
+        const total = seed.baseMin + walk;
+        const m = atlas ? Math.ceil(total) : Math.max(1, Math.round(total));
+        const index = j * cols + i;
+        values[index] = Math.min(values[index], m);
       }
     }
   }
+  return { grid, values };
+}
 
-  // Emit one rectangle per run of same-minute cells in a row (sorted keys are
-  // row-major, so a run is just consecutive keys with equal quantized minutes).
-  const keys = [...best.keys()].sort((a, b) => a - b);
-  const features: GeoJSON.Feature[] = [];
-  let runJ = -1, runStart = 0, runEnd = 0, runM = 0; // i-range [runStart, runEnd)
-  const flush = () => {
-    if (runJ < 0) return;
-    const lat0 = minLat + runJ * cellDeg;
-    const lng0 = minLng + runStart * cellDeg;
-    const lng1 = minLng + runEnd * cellDeg;
-    features.push({
-      type: "Feature",
-      geometry: {
-        type: "Polygon",
-        coordinates: [[
-          [lng0, lat0],
-          [lng1, lat0],
-          [lng1, lat0 + cellDeg],
-          [lng0, lat0 + cellDeg],
-          [lng0, lat0],
-        ]],
-      },
-      properties: { m: runM },
-    });
-  };
-  for (const key of keys) {
-    const m = Math.max(1, Math.round(best.get(key)!));
-    if (m > maxMinutes) continue;
-    const i = key % cols;
-    const j = (key - i) / cols;
-    if (j === runJ && i === runEnd && m === runM) {
-      runEnd++;
-      continue;
-    }
-    flush();
-    runJ = j; runStart = i; runEnd = i + 1; runM = m;
-  }
-  flush();
-  return { type: "FeatureCollection", features };
+export function travelTimeSurface(graph: RailGraph, routing: OfficeRouting, maxMinutes = HEAT_MAX_MIN) {
+  const { grid, values } = surfaceFromSeeds(areaSeeds(graph, routing, maxMinutes, false), maxMinutes, false);
+  return gridFeatures(grid, values);
 }

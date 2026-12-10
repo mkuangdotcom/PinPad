@@ -5,13 +5,13 @@ import { open, readFile, writeFile, mkdir, mkdtemp, rename, rm } from "node:fs/p
 import { delimiter, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { RailGraph } from "../../lib/railGraph";
-import { DEFAULT_OFFICE } from "../../lib/office";
 import { metersToWalkMinutes } from "../../lib/geo";
 import { homeAccess, indexStops, routeHomes, type Network, type Walk } from "../../atlas/lib/model";
 import type { EntrancePilot } from "../../atlas/lib/entrance-walks";
 import { readPublicSnapshot } from "../../atlas/lib/snapshot";
-import { destinations as landmarks } from "../../atlas/lib/places.js";
+import { morningPlaces as places } from "../../atlas/lib/morning-places";
 import { baseline, comparison, summarize, type Raw } from "./report";
+import { mapExamples } from "./map-examples";
 import { checkFeederLegs } from "./verify-feeder";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -24,7 +24,7 @@ const jarHash = "8bf56cd06964c42ff4b776977d3c39118692bdf3349dc01959d899ec20fb289
 const jarUrl = "https://github.com/conveyal/r5/releases/download/v7.6/r5-v7.6-all.jar";
 
 async function run() {
-  const { values } = parseArgs({ options: { check: { type: "boolean" }, "r5-jar": { type: "string" } } });
+  const { values } = parseArgs({ options: { area: { type: "boolean" }, check: { type: "boolean" }, "r5-jar": { type: "string" } } });
   await mkdir(cache, { recursive: true });
   const temp = await mkdtemp(join(cache, "run-"));
   try {
@@ -57,11 +57,6 @@ async function run() {
     const lines = new Map(network.lines.map(line => [line.id, line]));
     const boarding = new Map(homes.map(home => [home.id, homeAccess(home,
       [...(primary[home.id] ?? []), ...(extra[home.id] ?? [])], graph, lines, stops, pilot).boarding]));
-    const places = [
-      { ...landmarks.find(p => p.name === "Petronas Twin Towers")!, id: "klcc", name: "KLCC · Petronas Twin Towers" },
-      { ...landmarks.find(p => p.name === "KL Sentral")!, id: "kl-sentral", name: "KL Sentral" },
-      { ...DEFAULT_OFFICE, id: "bandar-utama", name: "Bandar Utama · First Avenue" },
-    ];
     for (const place of places) assert(Number.isFinite(place.lat) && Number.isFinite(place.lng));
     const points = homes.map(({ id, lat, lng }) => {
       const e = pilot.homes[id];
@@ -71,11 +66,13 @@ async function run() {
     });
     const request = join(temp, "request.json"), response = join(temp, "response.json");
     await writeFile(request, JSON.stringify({ homes: points, destinations: places }));
-    console.log("Building the walking network and routing 31 home departure minutes to three destinations …");
+    console.log(values.area
+      ? "Routing the morning map grid to three workplaces …"
+      : "Building the walking network and routing 31 home departure minutes to three destinations …");
     const log = await open(join(temp, "r5.log"), "w");
     try {
       const compile = spawnSync("javac", ["-cp", jar, "-d", temp,
-        join(root, "scripts/morning/StayKlRouter.java"), join(root, "scripts/morning/StayKlRouterTest.java"), join(root, "scripts/morning/MorningPilot.java")],
+        join(root, "scripts/morning/StayKlRouter.java"), join(root, "scripts/morning/StayKlRouterTest.java"), join(root, "scripts/morning/MorningPilot.java"), join(root, "scripts/morning/MorningArea.java")],
         { encoding: "utf8" });
       if (compile.error) throw compile.error;
       if (compile.status !== 0) throw new Error("Java 21 compiler failed: " + compile.stderr);
@@ -84,10 +81,21 @@ async function run() {
       if (fixture.status !== 0) throw new Error("Routing fixture failed: " + fixture.stderr);
       console.log(fixture.stdout.trim());
       const jvm = spawnSync("java", ["-XX:ActiveProcessorCount=4", "-Xmx4g", "-cp", temp + delimiter + jar,
-        "MorningPilot", inputs, request, response], { stdio: ["ignore", log.fd, log.fd] });
+        values.area ? "MorningArea" : "MorningPilot", inputs, request, values.area ? temp : response], { stdio: ["ignore", log.fd, log.fd] });
       if (jvm.error) throw jvm.error;
       if (jvm.status !== 0) throw new Error("Timetable comparison failed\n" + (await readFile(join(temp, "r5.log"), "utf8")).slice(-4500));
     } finally { await log.close(); }
+    if (values.area) {
+      const outDir = join(publicAssets, "morning-area");
+      if (!values.check) await mkdir(outDir, { recursive: true });
+      for (const name of [...places.map(p => p.id + ".bin"), "grid.json"]) {
+        const staged = join(temp, name), target = join(outDir, name);
+        if (values.check) assert.equal(hash(await readFile(target)), hash(await readFile(staged)), "Area replay differs: " + name);
+        else await rename(staged, target);
+      }
+      console.log(values.check ? "Area replay matches." : "Saved morning travel-time areas.");
+      return;
+    }
     const raw = await json<Raw>(response);
     const feederChecks = await checkFeederLegs(raw, inputs, network.provenance.serviceDate);
     const destinations = places.map(place => {
@@ -100,7 +108,9 @@ async function run() {
       timezone: network.provenance.timezone, firstDeparture: "07:30", lastDeparture: "08:00",
       stepMinutes: 1, boardingMarginSeconds: 60, referenceBoardingMarginSeconds: 61, drawsPerMinute: raw.draws, horizonMinutes: 90, cutoffMinutes: 30,
       inputHashes: fingerprints, verifiedScheduledFeederLegs: feederChecks, destinations };
+    const examples = await mapExamples(raw, inputs, network.provenance.feeds.map(f => f.category), result.serviceDate);
     const outputs = [
+      [join(publicAssets, "morning-trips.json"), JSON.stringify(examples) + "\n"],
       [join(publicAssets, "morning-commutes.json"), JSON.stringify(result) + "\n"],
       [join(root, "docs/morning-pilot/RESULTS.md"), comparison(destinations)],
     ];

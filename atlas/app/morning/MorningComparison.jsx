@@ -1,12 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { departureLabel, departureStats } from "../../lib/morning";
-
-function duration(seconds) {
-  // Budgets are whole minutes. Rounding up preserves which side of the limit a trip is on.
-  const whole = Math.ceil(seconds);
-  return Math.floor(whole / 60) + "m " + String(whole % 60).padStart(2, "0") + "s";
-}
+import { departureLabel, departureStats, durationText } from "../../lib/morning";
 
 export default function MorningComparison() {
   const [data, setData] = useState(null);
@@ -65,8 +59,8 @@ export default function MorningComparison() {
           <th scope="col">Timetable median</th><th scope="col">Within {limit} min</th></tr></thead>
         <tbody>{rows.map(({ home, name, baseline, pilot, stats, changed, medianFits }) => <tr key={home} className={changed ? "morning-change" : undefined}>
           <th scope="row">{name}{changed && <small>{medianFits ? "Within limit in pilot" : "Over limit in pilot"}</small>}{!stats && <small>{pilot.reason}</small>}</th>
-          <td>{baseline ? duration(baseline.seconds) : "Unavailable"}</td>
-          <td>{!stats ? "Unknown" : stats.medianSeconds === null ? "Over " + data.horizonMinutes + " min" : duration(stats.medianSeconds)}</td>
+          <td>{baseline ? durationText(baseline.seconds) : "Unavailable"}</td>
+          <td>{!stats ? "Unknown" : stats.medianSeconds === null ? "Over " + data.horizonMinutes + " min" : durationText(stats.medianSeconds)}</td>
           <td>{stats ? <><strong>{(100 * stats.fits / stats.total).toFixed(1)}%</strong>
             <small>{stats.fits} of {stats.total}</small></> : "Unknown"}</td>
         </tr>)}</tbody>

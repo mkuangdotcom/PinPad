@@ -15,3 +15,25 @@ export function departureLabel(start: string, offset: number) {
   const minute = h * 60 + m + offset;
   return [Math.floor(minute / 60), minute % 60].map(n => String(n).padStart(2, "0")).join(":");
 }
+
+export function durationText(seconds: number) {
+  const whole = Math.ceil(seconds);
+  return Math.floor(whole / 60) + "m " + String(whole % 60).padStart(2, "0") + "s";
+}
+
+export type MorningLeg = { from: string; to: string; line: string; boardTime: number; rideSeconds: number; transferSeconds: number };
+export type MorningExample = { minute: number; seconds: number; firstWalk: number; finalWalk: number; legs: MorningLeg[] };
+export type MorningStop = { name: string; lng: number; lat: number };
+type TimedHome = { home: string; pilot: {status: "missing"; reason: string} | {status: "modelled"; seconds: (number | null)[][]} };
+export type TimedPlace = {id: string; homes: TimedHome[]};
+export type MorningTime = { seconds: (number | null)[]; medianSeconds: number; example: MorningExample | null };
+export function timesForDeparture(place: TimedPlace, examples: Record<string, (MorningExample | null)[]>, frame: number) {
+  const times = new Map<string, MorningTime>();
+  for (const { home, pilot } of place.homes) {
+    if (pilot.status === "missing") continue;
+    const seconds = frame === 0 ? pilot.seconds.flat() : pilot.seconds[frame - 1];
+    const medianSeconds = departureStats(seconds, 0).medianSeconds;
+    if (medianSeconds !== null) times.set(home, { seconds, medianSeconds, example: examples[home]?.[frame] ?? null });
+  }
+  return times;
+}

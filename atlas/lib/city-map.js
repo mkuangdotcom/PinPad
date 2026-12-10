@@ -1,3 +1,4 @@
+import { AREA_COLORS } from "../../lib/travelTime";
 import { rideShape } from "./ride-shape";
 import maplibregl from "maplibre-gl";
 import { districtLabels, landmarks, shelter } from "./places.js";
@@ -63,6 +64,14 @@ export class CityMap {
   }
   setup() {
     const m = this.native;
+    m.addSource("commute-area", { type: "geojson", data: empty(), tolerance: 0 });
+    m.addLayer({
+      id: "commute-area-fill", type: "fill", source: "commute-area",
+      filter: ["<=", ["get", "m"], 30],
+      paint: { "fill-opacity": 0.22, "fill-antialias": false,
+        "fill-color": ["interpolate", ["linear"], ["get", "m"], 15, AREA_COLORS.green, 40, AREA_COLORS.amber,
+          65, AREA_COLORS.red, 90, AREA_COLORS.deepRed] },
+    }, m.getLayer("buildings-0") ? "buildings-0" : "region-labels");
     const districts = districtLabels.map(([name, lng, lat]) =>
       point([lng, lat], { name }),
     );
@@ -332,7 +341,7 @@ export class CityMap {
       service: modeName(mode) + " · " + codes,
     };
   }
-  setTrip(home, dest, journey, routing, walks = [], accessOnly = null) {
+  setTrip(home, dest, journey, routing, walks = [], accessOnly = null, morning = null) {
     this.route = [];
     const stops = [];
     const nodes = this.rail.graph.nodes;
@@ -356,7 +365,22 @@ export class CityMap {
       const station = nodes[accessOnly.stationId];
       walkTo(station, accessOnly);
       if (!accessOnly.entrance) stops.push(point(project(station), { color: "#bc552d" }));
-    } else if (home && journey) {
+    } else if (home && morning?.example) {
+      // Timetable legs have verified boarding/alighting stops, not street or track geometry.
+      const { example, stops: locations } = morning;
+      let last = project(home);
+      for (const leg of example.legs) {
+        const from = locations[leg.from], to = locations[leg.to];
+        const a = project(from), b = project(to);
+        if (last[0] !== a[0] || last[1] !== a[1]) add("walk", [last, a], "#566b5c");
+        const service = this.rail.lines.find(l => l.shortName === leg.line);
+        const color = service ? lineColor(service) : "#287268";
+        add("estimated-ride", [a, b], color);
+        stops.push(point(a, { color, name: from.name }), point(b, { color, name: to.name }));
+        last = b;
+      }
+      add("walk", [last, project(dest)], "#566b5c");
+    } else if (home && journey && !morning) {
       let id = journey.boardStationId;
       if (!id) add("walk", [project(home), project(dest)], "#566b5c");
       else {
