@@ -408,7 +408,7 @@ export default function Atlas({ homes, cutoff }) {
               {place && !timedPlace && <p className="morning-status" role="status">{morningFailed
                 ? <>Morning times are unavailable. <button onClick={retryMorning}>Retry</button></> : "Loading morning times…"}</p>}
               {place && timedPlace && <p className="morning-status">
-                Median travel times · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(snapshot.times.serviceDate))}{missingMorning > 0 && ` · ${missingMorning} unverified`}
+                Median travel times · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(snapshot.times.serviceDate))}{missingMorning > 0 && ` · ${missingMorning} with unverified street access`}
               </p>}
               <div id="rows" className="rows" aria-label="Matching rentals">
                 {sorted.map(({ home, trip, access, morning }) => (

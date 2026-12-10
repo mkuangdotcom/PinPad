@@ -383,7 +383,7 @@ try {
   await travelLimit.fill("30");
   await inspectTrip("Kapas Suite", "29m 26s");
   assert.match(await page.locator(".tripTotal").innerText(), /8 of 12 within 30 min/);
-  assert.match(await page.locator(".legs").innerText(), /KJL/);
+  assert.match(await page.locator(".legs").innerText(), /LRT Kelana Jaya Line/);
   await page.waitForFunction(() => window.tripMapData.journey?.some(f => f.properties.kind === "estimated-ride"));
   await browse.click();
   await page.getByRole("button", { name: "Close listing preview" }).click();
@@ -473,6 +473,11 @@ try {
   assert(await page.locator(".morning").evaluate(el => el.scrollWidth <= el.clientWidth));
   await page.getByRole("link", { name: "← Rental atlas" }).click();
   await page.getByRole("button", { name: "Map data" }).waitFor();
+  await page.goto(url + "/?line=KGL&morning=klcc&departure=07:50");
+  await cards.first().waitFor();
+  const homesBox = await page.locator("#rows").boundingBox(), controlsBox = await page.locator(".setup").boundingBox();
+  assert(homesBox.x >= controlsBox.x + controlsBox.width - 1 && homesBox.height >= 80);
+  assert(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.deepEqual(errors, []);
   console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
 } finally {

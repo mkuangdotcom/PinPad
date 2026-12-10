@@ -138,7 +138,7 @@ function tripRows(data, home, trip, destination) {
 }
 const formatMetres = (metres) => Math.round(metres).toLocaleString("en-MY") + " m";
 
-function MorningJourney({ morning, stops, destination, limit }) {
+function MorningJourney({ morning, stops, lines, destination, limit }) {
   const e = morning.example;
   const rows = [];
   if (e) {
@@ -147,7 +147,9 @@ function MorningJourney({ morning, stops, destination, limit }) {
     for (const leg of e.legs) {
       if (leg.transferSeconds) rows.push(["walk", "Walk to the next stop", leg.transferSeconds]);
       rows.push(["clock", "Wait at " + tidy(stops[leg.from].name), leg.boardTime - clock - leg.transferSeconds]);
-      rows.push(["route", leg.line + " · " + tidy(stops[leg.from].name) + " → " + tidy(stops[leg.to].name), leg.rideSeconds]);
+      const service = lines.find(line => line.shortName === leg.line);
+      const ride = service?.category === "bus" || service?.category === "feeder" ? "Bus " + leg.line : service?.name ?? leg.line;
+      rows.push(["route", ride + " · " + tidy(stops[leg.from].name) + " → " + tidy(stops[leg.to].name), leg.rideSeconds]);
       clock = leg.boardTime + leg.rideSeconds;
     }
     if (e.finalWalk) rows.push(["walk", "Walk to " + destination.name, e.finalWalk]);
@@ -212,7 +214,7 @@ export function TripSheet({
             </button>
           </div>
         )}
-        {morning ? <MorningJourney morning={morning} stops={morningStops} destination={destination} limit={limit} /> : <>
+        {morning ? <MorningJourney morning={morning} stops={morningStops} lines={data.network.lines} destination={destination} limit={limit} /> : <>
         <div className="tripTotal">
           <strong className="ticketMinutes">{minutes(trip.totalMin)}</strong>
           <p>
