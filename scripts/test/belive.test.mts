@@ -51,7 +51,7 @@ test("imports advertised available rooms with building precision and their origi
     kind: "listing", name: "Test Residence · Studio", area: "Fictional District", type: "Studio",
     price: 1080.5, lng: 101.73001, lat: 3.17001,
     source: { name: "BeLive", url: `https://www.belive.asia${offerPath}` },
-    priceBasis: "Advertised starting monthly price, including charges. Rent varies with the tenancy term.",
+    priceBasis: "Advertised starting monthly price. Rent varies with the tenancy term.",
     locationPrecision: "development",
   });
 });

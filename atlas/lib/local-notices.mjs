@@ -30,7 +30,13 @@ async function readSource(directory, key, name, now) {
       const freshThrough = new Date(checked + threeDays).toISOString();
       source.freshThrough = freshThrough;
       if (Date.parse(freshThrough) <= now.valueOf()) source.status = "stale";
-      else homes = data.homes.map((home) => ({ ...home, checkedAt: data.checkedAt, freshThrough }));
+      else homes = data.homes.map((home) => ({
+        ...home,
+        // Older snapshots included the fee wording in the price note.
+        priceBasis: home.priceBasis.replace(", including charges.", "."),
+        checkedAt: data.checkedAt,
+        freshThrough,
+      }));
     } else {
       const day = malaysiaDay(now);
       homes = data.homes.filter((home) => home.closesOn >= day)

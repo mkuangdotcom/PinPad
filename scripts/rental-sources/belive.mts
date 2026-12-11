@@ -17,7 +17,7 @@ const buildings = [
 const offerPath = /^\/booking(?:-v2)?\/[A-Za-z0-9_-]+$/;
 const pickerPrefix = "Book now: choose a ";
 const unavailable = /^(?:Free from .+|Not available|Unavailable|Booked|Join waitlist)$/i;
-const priceBasis = "Advertised starting monthly price, including charges. Rent varies with the tenancy term.";
+const priceBasis = "Advertised starting monthly price. Rent varies with the tenancy term.";
 
 type Building = {
   "@type"?: string;

@@ -591,7 +591,7 @@ try {
   await browseAll.waitFor();
   assert.equal(await datasetPicker.inputValue(), "local");
   assert.deepEqual(await cards.allTextContents(), [localRoom.name]);
-  assert.equal(await page.locator(".rowSource").innerText(), "BeLive · Charges included");
+  assert.equal(await page.locator(".rowSource").innerText(), "BeLive");
   const roomPin = page.getByRole("button", { name: /^Fictional private room · From RM 980/ });
   await roomPin.click();
   assert.match(await preview.innerText(), /From RM 980/);

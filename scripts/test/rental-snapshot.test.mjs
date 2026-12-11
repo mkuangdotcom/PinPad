@@ -36,7 +36,8 @@ test("expired or absent notices are compatible with a valid empty result", () =>
 });
 
 const market = {
-  ...programme, id: "belive-test", name: "Example room", kind: "listing", priceBasis: "Advertised from",
+  ...programme, id: "belive-test", name: "Example room", kind: "listing",
+  priceBasis: "Advertised starting monthly price, including charges. Rent varies with the tenancy term.",
   source: { name: "BeLive", url: "https://www.belive.asia/booking-v2/fictional-room" },
 };
 
@@ -63,6 +64,7 @@ test("local market rooms expire independently of council closing dates", async (
   await writeFile(join(dir, "sepang.json"), JSON.stringify(wrap(listing)));
   const all = await readLocalNotices(dir, new Date("2026-12-11T17:11:00Z"));
   assert.deepEqual(all.homes.map((home) => home.source.name), ["BeLive", "MPSepang"]);
+  assert.equal(all.homes[0].priceBasis, "Advertised starting monthly price. Rent varies with the tenancy term.");
   assert.equal(all.sources[0].freshThrough, all.homes[0].freshThrough);
   assert.equal(all.homes[0].freshThrough, "2026-12-14T17:10:00.000Z");
   assert.equal(all.homes[0].checkedAt, wrap().checkedAt);

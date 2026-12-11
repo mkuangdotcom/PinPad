@@ -561,7 +561,6 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                         <span className="rowSource">
                           {home.source.name}
                           {home.kind === "programme" && " · Programme rent"}
-                          {home.source.name === "BeLive" && " · Charges included"}
                           {home.closesOn && (
                             <> · Bids close <SourceCheckDate checkedAt={home.closesOn} showTimezone={false} /></>
                           )}
