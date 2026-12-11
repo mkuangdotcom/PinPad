@@ -6,7 +6,7 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { Listing } from "../../lib/types";
 import { parseIBilikListingPage } from "../adapters/ibilik";
-import { parseMudahAds } from "../adapters/mudah";
+import { matchesMudahDirectory, mudahDirectoryUrl, parseMudahAds, parseMudahDirectory } from "../adapters/mudah-directory";
 import { parseSpeedHomeProperties } from "../adapters/speedhome";
 import { DETAIL_REFRESH_HOURS, SCRAPE_WRITE_BATCH_SIZE, SCRAPE_WRITE_MAX_DELAY_MS } from "../config";
 import { scrapeSource } from "../lib/scrape-source";
@@ -346,6 +346,70 @@ test("browser parsers accept explicit empty payloads and reject missing or malfo
   assert.throws(() => parseSpeedHomeProperties(null), SourceError);
   assert.throws(() => parseSpeedHomeProperties('{"props":{"pageProps":{"propertyList":{}}}}'), SourceError);
   assert.throws(() => parseSpeedHomeProperties("not JSON"), SourceError);
+});
+
+const roomDirectory = "kuala-lumpur/rooms-for-rent";
+const originalCard = (id: string) => `https://www.mudah.my/fictional-room-${id}.htm`;
+function directoryMarkup(count: number, cards: string, directory = roomDirectory) {
+  const itemList = { "@type": "ItemList", url: "https://www.mudah.my/" + directory, numberOfItems: count,
+    itemListElement: Array.from({ length: count }, () => ({ item: { "@type": "Offer" } })) };
+  return `<script type="application/ld+json">${JSON.stringify([itemList])}</script>${cards}`;
+}
+function rentCard(id: string, amount: string, neighbourhood: string) {
+  return `<a data-type="adlist_ad" data-listid="${id}" href="${originalCard(id)}">
+    <div><span><span>${amount}</span><span>per month</span></span></div>
+    <p>Fictional room</p><div><img src="/icon/location.svg"><p>Example building, ${neighbourhood}, Kuala Lumpur</p></div>
+  </a>`;
+}
+
+test("Mudah reads rent, neighbourhood, original link and photo from the same public ad", () => {
+  const photo = "https://img.rnudah.com/example/fictional.jpg";
+  const image = `<a data-type="adlist_ad" data-listid="102" href="${originalCard("102")}"><img src="${photo}"></a>`;
+  const featured = rentCard("108", "RM 5,000", "Kepong").replace("adlist_ad", "featured_ad");
+  const html = directoryMarkup(2, image + featured + rentCard("101", "RM 750", "Setapak")
+    + rentCard("102", "RM 1,250.50", "Kepong"));
+  const result = parseMudahDirectory(html, roomDirectory);
+  assert.deepEqual(result.map((ad) => [ad?.listId, ad?.subject, ad?.monthlyRent, ad?.subareaName, ad?.adviewUrl, ad?.image]), [
+    [101, "Fictional room", 750, "Setapak", originalCard("101"), undefined],
+    [102, "Fictional room", 1250.5, "Kepong", originalCard("102"), photo],
+  ]);
+  assert.equal(result[1]?.regionName, "Kuala Lumpur");
+  assert.equal(result[1]?.propertyTypeName, "Room");
+  assert.equal(result[1]?.fromDirectoryCard, true);
+});
+
+test("Mudah distinguishes empty results from an incomplete or unrelated rental directory", () => {
+  const empty = directoryMarkup(0, "");
+  assert.deepEqual(parseMudahDirectory(empty, roomDirectory), []);
+  assert.deepEqual(parseMudahDirectory(empty.replace('https://', 'https://www.mudah.myhttps://'), roomDirectory), []);
+  assert.throws(() => parseMudahDirectory(empty.replace(roomDirectory, "kuala-lumpur/for-rent"), roomDirectory), SourceError);
+  assert.deepEqual(parseMudahDirectory(empty.replace(roomDirectory, "cars") + empty, roomDirectory), []);
+  assert.throws(() => parseMudahDirectory("<html></html>", roomDirectory), SourceError);
+  assert.throws(() => parseMudahDirectory(directoryMarkup(0, rentCard("101", "RM 500", "Setapak")), roomDirectory), SourceError);
+  const apartmentArea = "selangor/apartment-condominium-for-rent";
+  const valid = rentCard("101", "RM 900", "Sentul");
+  const bad = rentCard("102", "RM 800", "Setapak");
+  for (const invalid of [
+    bad.replace("per month", "per week"), bad.replace("RM 800", "Call for rent"),
+    bad.replace("Setapak, Kuala Lumpur", ""), bad.replace(originalCard("102"), originalCard("103")),
+    bad.replace("www.mudah.my", "example.test"), "",
+  ]) {
+    const rows = parseMudahDirectory(directoryMarkup(2, valid + invalid, apartmentArea), apartmentArea);
+    assert.equal(rows[0]?.propertyTypeName, "Apartment / Condominium");
+    assert.equal(rows[1], null);
+  }
+  const old = '<script id="__NEXT_DATA__">{"props":{"pageProps":{"initialStore":{"ads":[]}}}}</script>';
+  assert.deepEqual(parseMudahDirectory(old, roomDirectory), []);
+});
+
+test("Mudah maps the retired apartment URL and verifies paging and search filters after navigation", () => {
+  const next = mudahDirectoryUrl("selangor/apartments-condos-for-rent", 2);
+  assert.equal(next.href, "https://www.mudah.my/selangor/apartment-condominium-for-rent?o=2");
+  assert.equal(matchesMudahDirectory(next, new URL("https://www.mudah.my/selangor/for-rent?o=2")), false);
+  const filter = mudahDirectoryUrl(roomDirectory + "?roommate_gender_id=2", 2);
+  assert(matchesMudahDirectory(filter, new URL("https://www.mudah.my/" + roomDirectory + "?o=2&roommate_gender_id=2")));
+  assert.equal(matchesMudahDirectory(filter, mudahDirectoryUrl(roomDirectory, 2)), false);
+  assert.equal(matchesMudahDirectory(filter, mudahDirectoryUrl(roomDirectory + "?roommate_gender_id=2", 1)), false);
 });
 
 test("file upsert honors operator availability and favorites changed during a scrape", async () => {

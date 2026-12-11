@@ -73,6 +73,14 @@ mudah.my and SpeedHome load through headless Chromium — run
 `npx playwright install chromium` once before scraping locally.
 Scraper areas, page caps, and rate limits live in `scripts/config.ts`.
 
+For a private Mudah refresh, run `npm run scrape -- --source=mudah --skip-walk`.
+Add `--dry-run` to check counts without saving listings. The reader covers the KL
+and Selangor room and apartment directories. Each result links to its original ad.
+Mudah gives a neighbourhood for the listings, so the map marks their pins as
+approximate. A walk from an area pin is only a neighbourhood estimate. See the
+[Malaysia rental source survey](docs/data/malaysia-rental-platforms.md) for the
+original targets, tested coverage and links to each publisher.
+
 Scrapes save usable listings and report a nonzero exit status for source or
 storage failures, even when some results were saved. The source indexes cover
 a limited set of listings, so absence from a scan leaves the stored listing as

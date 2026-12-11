@@ -1,53 +1,25 @@
-/**
- * mudah.my rooms-for-rent adapter. Mudah 403s plain HTTP, so list pages are
- * loaded through headless Chromium (Playwright, dynamically imported).
- *
- * Everything we need lives in the list page's __NEXT_DATA__ (40 ads/page), so
- * fetchDetail normally makes NO network request — it reads the cached list
- * entry. The one exception: ads whose phone is absent from both the list JSON
- * and the body text get a single detail-page fetch (capped per run), because
- * detail pages DO publish the structured phone that the site's UI hides
- * behind a click-to-reveal. The trade-off: mudah publishes no coordinates, so
- * pins are the listing's subarea centroid (geocoded once per area via
- * Nominatim, cached for the run) plus a small deterministic jitter; listings
- * are flagged approximate in notes.
+/** Mudah rental directories publish a monthly price and a neighbourhood for each ad.
+ * Map pins estimate the advertised area. Current cards link to the original ad.
  */
 import type { Gender, RoomType } from "../../lib/types";
-import { parseNextData, SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
+import { SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
+import { mudahDirectoryUrl, matchesMudahDirectory, parseMudahDirectory, type MudahAd } from "./mudah-directory";
 import { REQUEST_DELAY_MS, USER_AGENT, MUDAH_MAX_KM_FROM_CENTER } from "../config";
 import { haversineMeters } from "../../lib/geo";
 import { extractGender, extractMinTerm } from "../lib/extract";
 import { normalizePhoneMY, phoneFromText } from "../../lib/contact";
 
-const BASE = "https://www.mudah.my";
+export { parseMudahAds } from "./mudah-directory";
+
 const GEO_CENTER = { lat: 3.14, lng: 101.69 }; // KL city — bounds the conurbation
 const JITTER_DEG = 0.0022; // ~±250 m, so area-centroid pins don't stack
-
-interface MudahAd {
-  listId: number;
-  subject: string;
-  monthlyRent?: number;
-  priceLabel?: string;
-  subareaName?: string;
-  regionName?: string;
-  locationLabel?: string;
-  adviewUrl: string;
-  image?: string;
-  extraImages?: string[];
-  propertyTypeName?: string;
-  imageBase?: string;
-  phone?: string;
-  phoneHidden?: boolean;
-  name?: string;
-  /** description text — present on apartments-condos ads, which lack `phone` */
-  body?: string;
-}
 
 /* ------------------------- playwright session ------------------------- */
 
 type PWPage = {
   goto(url: string, opts: object): Promise<{ status(): number } | null>;
   waitForTimeout(ms: number): Promise<void>;
+  url(): string;
   evaluate<T>(fn: () => T): Promise<T>;
 };
 let pagePromise: Promise<PWPage> | null = null;
@@ -150,27 +122,6 @@ const adCache = new Map<string, MudahAd>();
 // filter (roommate_gender_id=1|2) — ads on those pages are known restricted.
 const genderById = new Map<string, Gender>();
 
-export function parseMudahAds(raw: string | null, area: string): (MudahAd | null)[] {
-  type Entry = { attributes?: MudahAd; links?: { imageBaseurl?: string } };
-  const data = parseNextData(raw) as {
-    props?: {
-      pageProps?: { initialStore?: { ads?: unknown } };
-      initialState?: { adListing?: { byID?: Record<string, Entry> } };
-    };
-  } | null;
-  // The two verticals have different schemas, including when they return zero ads.
-  const rooms = data?.props?.pageProps?.initialStore?.ads;
-  const byId = data?.props?.initialState?.adListing?.byID;
-  const isRooms = area.split("?")[0].endsWith("/rooms-for-rent");
-  const list: (Entry | null)[] | null = isRooms
-    ? Array.isArray(rooms) ? rooms : null
-    : byId && typeof byId === "object" && !Array.isArray(byId) ? Object.values(byId) : null;
-  if (!list) throw new SourceError("unrecognized Mudah listing payload");
-  return list.map((ad) =>
-    ad?.attributes ? { ...ad.attributes, imageBase: ad.links?.imageBaseurl } : null
-  );
-}
-
 export const mudah: SourceAdapter = {
   name: "mudah",
   alwaysRefreshDetails: true,
@@ -178,13 +129,15 @@ export const mudah: SourceAdapter = {
   async listPage(area, page) {
     const p = await getPage();
     await politePause();
-    const sep = area.includes("?") ? "&" : "?";
-    const url = `${BASE}/${area}${page > 1 ? `${sep}o=${page}` : ""}`;
-    const resp = await p.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+    const url = mudahDirectoryUrl(area, page);
+    const resp = await p.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45000 });
     if (!resp || resp.status() !== 200) throw new SourceError(`HTTP ${resp?.status() ?? "no response"}`);
+    if (!matchesMudahDirectory(url, new URL(p.url()))) throw new SourceError("unexpected Mudah results page");
     await p.waitForTimeout(1200);
-    const raw = await p.evaluate(() => document.getElementById("__NEXT_DATA__")?.textContent ?? null);
-    const ads = parseMudahAds(raw, area);
+    const html = await p.evaluate(() => Array.from(document.querySelectorAll(
+      'script#__NEXT_DATA__, script[type="application/ld+json"], a[data-type="adlist_ad"]',
+    ), (element) => element.outerHTML).join("\n"));
+    const ads = parseMudahDirectory(html, area);
     const areaGender: Gender | null = area.includes("roommate_gender_id=2")
       ? "female"
       : area.includes("roommate_gender_id=1")
@@ -199,13 +152,13 @@ export const mudah: SourceAdapter = {
       }
       const sourceId = String(ad.listId);
       if (!adCache.has(sourceId)) adCache.set(sourceId, ad);
-      if (areaGender) genderById.set(sourceId, areaGender);
+      if (areaGender && !ad.fromDirectoryCard) genderById.set(sourceId, areaGender);
       links.push({ url: ad.adviewUrl, sourceId });
     }
     return { links, itemCount: ads.length, malformedCount };
   },
 
-  // Parses the ad captured from the list page; only phone-less ads cost a request.
+  // Current directory cards need no individual ad requests.
   async fetchDetail(url, sourceId, prev) {
     const ad = adCache.get(sourceId);
     if (!ad) return null;
@@ -234,7 +187,7 @@ export const mudah: SourceAdapter = {
       (ad.phoneHidden ? null : normalizePhoneMY(ad.phone)) ??
       phoneFromText(ad.body) ??
       prev?.phone ??
-      (await phoneFromDetailPage(url));
+      (ad.fromDirectoryCard ? null : await phoneFromDetailPage(url));
 
     const now = new Date().toISOString();
     return {
