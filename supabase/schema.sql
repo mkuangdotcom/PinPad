@@ -76,3 +76,67 @@ alter table listings enable row level security;
 alter table price_history enable row level security;
 alter table walk_cache enable row level security;
 alter table outreach enable row level security;
+
+-- A failed history entry must roll back the price change in the same request.
+-- Only the private scraper calls this function. It runs with the caller's privileges.
+begin;
+create or replace function public.save_scraped_listings(batch jsonb)
+returns table (created integer, updated integer)
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  item public.listings;
+  previous public.listings;
+begin
+  created := 0;
+  updated := 0;
+  -- Acquire locks in the same order across overlapping refreshes.
+  for item in
+    select * from jsonb_populate_recordset(null::public.listings, batch)
+    order by source, source_id, last_seen
+  loop
+    insert into public.listings (
+      id, source, source_id, url, title, price_rm, room_type, property_name, area,
+      address, lat, lng, photos, furnished, available_from, gender, min_term_months,
+      phone, contact_name, notes, first_seen, last_seen
+    ) values (
+      item.id, item.source, item.source_id, item.url, item.title, item.price_rm,
+      item.room_type, item.property_name, item.area, item.address, item.lat, item.lng,
+      item.photos, item.furnished, item.available_from, item.gender, item.min_term_months,
+      item.phone, item.contact_name, item.notes, item.first_seen, item.last_seen
+    ) on conflict (source, source_id) do nothing;
+
+    if found then
+      created := created + 1;
+      insert into public.price_history(listing_id, price_rm, seen_at)
+      values (item.id, item.price_rm, item.first_seen);
+    else
+      -- Compare with the actual price under lock. Concurrent retries record it once.
+      select * into strict previous from public.listings
+      where source = item.source and source_id = item.source_id for update;
+      updated := updated + 1;
+      if item.last_seen < previous.last_seen then continue; end if;
+
+      update public.listings set
+        url = item.url, title = item.title, price_rm = item.price_rm,
+        room_type = item.room_type, property_name = item.property_name, area = item.area,
+        address = item.address, lat = item.lat, lng = item.lng, photos = item.photos,
+        furnished = item.furnished, available_from = item.available_from, gender = item.gender,
+        min_term_months = item.min_term_months, phone = coalesce(item.phone, previous.phone),
+        contact_name = coalesce(item.contact_name, previous.contact_name),
+        notes = item.notes, last_seen = item.last_seen
+      where id = previous.id;
+      if previous.price_rm is distinct from item.price_rm then
+        insert into public.price_history(listing_id, price_rm, seen_at)
+        values (previous.id, item.price_rm, item.last_seen);
+      end if;
+    end if;
+  end loop;
+  return next;
+end;
+$$;
+
+revoke all on function public.save_scraped_listings(jsonb) from public, anon, authenticated;
+grant execute on function public.save_scraped_listings(jsonb) to service_role;
+notify pgrst, 'reload schema';
+commit;

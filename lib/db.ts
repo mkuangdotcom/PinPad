@@ -54,62 +54,101 @@ function writeJson(name: string, value: unknown) {
   }
 }
 
+// One atomic replacement commits the current listings and their price changes together.
+const LISTINGS_STORE_FILE = "listings-store.json";
+interface ListingsStore {
+  listings: Listing[];
+  priceHistory: PricePoint[];
+}
+
+function readListingsStore() {
+  const store = readJson<ListingsStore | undefined>(LISTINGS_STORE_FILE, undefined);
+  if (store !== undefined && (!Array.isArray(store?.listings) || !Array.isArray(store.priceHistory))) {
+    throw new Error("Invalid local listings store");
+  }
+  return store;
+}
+
+function loadListingsStore(): ListingsStore {
+  // An existing installation migrates on its first successful write.
+  return readListingsStore() ?? {
+    listings: readJson<Listing[]>("listings.json", []),
+    priceHistory: readJson<PricePoint[]>("price-history.json", []),
+  };
+}
+
+async function updateListingsStore<T>(update: (store: ListingsStore) => T): Promise<T> {
+  const { lock } = await import("proper-lockfile");
+  mkdirSync(DATA_DIR, { recursive: true });
+  const release = await lock(f(LISTINGS_STORE_FILE), {
+    realpath: false,
+    retries: { retries: 50, minTimeout: 50, maxTimeout: 250 },
+  });
+  try {
+    const store = loadListingsStore();
+    const result = update(store);
+    writeJson(LISTINGS_STORE_FILE, store);
+    return result;
+  } finally {
+    await release();
+  }
+}
+
 const fileDb: Db = {
   async listListings() {
-    return readJson<Listing[]>("listings.json", []);
+    return readListingsStore()?.listings ?? readJson<Listing[]>("listings.json", []);
   },
 
   async upsertListings(rows) {
-    const all = readJson<Listing[]>("listings.json", []);
-    const byKey = new Map(all.map((l) => [`${l.source}|${l.sourceId}`, l]));
-    const pricePoints: PricePoint[] = [];
-    let created = 0,
-      updated = 0;
-    for (const row of rows) {
-      const key = `${row.source}|${row.sourceId}`;
-      const existing = byKey.get(key);
-      if (existing) {
-        if (existing.priceRm !== row.priceRm) {
-          pricePoints.push({ listingId: existing.id, priceRm: row.priceRm, seenAt: row.lastSeen });
+    return updateListingsStore((store) => {
+      const byKey = new Map(store.listings.map((l) => [`${l.source}|${l.sourceId}`, l]));
+      let created = 0,
+        updated = 0;
+      for (const row of rows) {
+        const key = `${row.source}|${row.sourceId}`;
+        const existing = byKey.get(key);
+        if (existing) {
+          updated++;
+          if (Date.parse(row.lastSeen) < Date.parse(existing.lastSeen)) continue;
+          if (existing.priceRm !== row.priceRm) {
+            store.priceHistory.push({ listingId: existing.id, priceRm: row.priceRm, seenAt: row.lastSeen });
+          }
+          Object.assign(existing, row, {
+            id: existing.id,
+            firstSeen: existing.firstSeen,
+            isActive: existing.isActive ?? true,
+            isFav: existing.isFav,
+            // a scrape that couldn't see the contact must not erase one we have
+            phone: row.phone ?? existing.phone ?? null,
+            contactName: row.contactName ?? existing.contactName ?? null,
+          });
+        } else {
+          byKey.set(key, { ...row, isActive: true, isFav: false });
+          store.priceHistory.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
+          created++;
         }
-        Object.assign(existing, row, {
-          id: existing.id,
-          firstSeen: existing.firstSeen,
-          isActive: existing.isActive ?? true,
-          isFav: existing.isFav,
-          // a scrape that couldn't see the contact must not erase one we have
-          phone: row.phone ?? existing.phone ?? null,
-          contactName: row.contactName ?? existing.contactName ?? null,
-        });
-        updated++;
-      } else {
-        byKey.set(key, { ...row, isActive: true, isFav: false });
-        pricePoints.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
-        created++;
       }
-    }
-    writeJson("listings.json", [...byKey.values()]);
-    if (pricePoints.length) await fileDb.addPricePoints(pricePoints);
-    return { created, updated };
+      store.listings = [...byKey.values()];
+      return { created, updated };
+    });
   },
 
   async createListing(row) {
-    const all = readJson<Listing[]>("listings.json", []);
-    all.push(row);
-    writeJson("listings.json", all);
+    await updateListingsStore((store) => { store.listings.push(row); });
   },
 
   async updateListing(id, patch) {
-    const all = readJson<Listing[]>("listings.json", []);
-    const idx = all.findIndex((l) => l.id === id);
-    if (idx === -1) throw new Error(`listing ${id} not found`);
-    all[idx] = { ...all[idx], ...patch, id };
-    writeJson("listings.json", all);
+    await updateListingsStore((store) => {
+      const idx = store.listings.findIndex((l) => l.id === id);
+      if (idx === -1) throw new Error(`listing ${id} not found`);
+      store.listings[idx] = { ...store.listings[idx], ...patch, id };
+    });
   },
 
   async deleteListing(id) {
-    const all = readJson<Listing[]>("listings.json", []);
-    writeJson("listings.json", all.filter((l) => l.id !== id));
+    await updateListingsStore((store) => {
+      store.listings = store.listings.filter((l) => l.id !== id);
+    });
   },
 
   async getWalkCache() {
@@ -129,13 +168,11 @@ const fileDb: Db = {
   },
 
   async addPricePoints(points) {
-    const all = readJson<PricePoint[]>("price-history.json", []);
-    all.push(...points);
-    writeJson("price-history.json", all);
+    await updateListingsStore((store) => { store.priceHistory.push(...points); });
   },
 
   async listPriceHistory() {
-    return readJson<PricePoint[]>("price-history.json", []);
+    return readListingsStore()?.priceHistory ?? readJson<PricePoint[]>("price-history.json", []);
   },
 
   async listOutreach() {
@@ -227,8 +264,7 @@ const pageOrder = {
 async function selectAll(
   client: SupabaseClient,
   table: keyof typeof pageOrder,
-  columns: string,
-  sourceIds?: string[]
+  columns: string
 ): Promise<Record<string, unknown>[]> {
   const page = 1000;
   const out: Record<string, unknown>[] = [];
@@ -236,7 +272,6 @@ async function selectAll(
   do {
     const from = out.length;
     let query = client.from(table).select(columns, from === 0 ? { count: "exact" } : {});
-    if (sourceIds) query = query.in("source_id", sourceIds);
     for (const column of pageOrder[table]) query = query.order(column);
     const { data, count, error } = await query.range(from, from + page - 1);
     if (error) throw error;
@@ -256,53 +291,11 @@ function makeSupabaseDb(client: SupabaseClient): Db {
 
     async upsertListings(rows) {
       if (!rows.length) return { created: 0, updated: 0 };
-      // Read only the batch's keys to compare prices and preserve existing metadata.
-      const existing = (await selectAll(
-        client,
-        "listings",
-        "id, source, source_id, price_rm, first_seen, phone, contact_name",
-        rows.map((row) => row.sourceId)
-      )) as {
-        id: string;
-        source: string;
-        source_id: string;
-        price_rm: number;
-        first_seen: string;
-        phone: string | null;
-        contact_name: string | null;
-      }[];
-      const byKey = new Map(existing.map((r) => [`${r.source}|${r.source_id}`, r]));
-      const pricePoints: PricePoint[] = [];
-      let created = 0,
-        updated = 0;
-      const payload = rows.map((row) => {
-        // Omit these columns on every row so conflict updates leave them to
-        // the operator and inserts use the schema defaults.
-        const details = { ...row, isActive: undefined, isFav: undefined };
-        const prev = byKey.get(`${row.source}|${row.sourceId}`);
-        if (prev) {
-          updated++;
-          if (prev.price_rm !== row.priceRm) {
-            pricePoints.push({ listingId: prev.id, priceRm: row.priceRm, seenAt: row.lastSeen });
-          }
-          return listingToRow({
-            ...details,
-            id: prev.id,
-            firstSeen: prev.first_seen,
-            phone: row.phone ?? prev.phone ?? null,
-            contactName: row.contactName ?? prev.contact_name ?? null,
-          });
-        }
-        created++;
-        pricePoints.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
-        return listingToRow(details);
-      });
-      const { error } = await client
-        .from("listings")
-        .upsert(payload, { onConflict: "source,source_id" });
+      const { data, error } = await client
+        .rpc("save_scraped_listings", { batch: rows.map(listingToRow) })
+        .single<{ created: number; updated: number }>();
       if (error) throw error;
-      if (pricePoints.length) await this.addPricePoints(pricePoints);
-      return { created, updated };
+      return data;
     },
 
     async createListing(row) {

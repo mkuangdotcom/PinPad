@@ -69,7 +69,7 @@ jobs:
         run: npm run scrape -- --source="$SCRAPE_SOURCES" --max-pages="${SCRAPE_MAX_PAGES:-2}"
 
       - name: Report skipped source
-        if: ${{ !inputs.storage_check_only && steps.probe.outputs.sources == 'mudah' }}
+        if: ${{ !cancelled() && !inputs.storage_check_only && steps.probe.outputs.sources == 'mudah' }}
         run: |
           echo "::error::Refresh incomplete. iBilik was unreachable. See the Mudah result above."
           exit 1

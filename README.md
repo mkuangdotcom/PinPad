@@ -73,6 +73,14 @@ With no env vars set, data lives in `.data/*.json` (gitignored) — fine for
 local-only use. Set `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` and both the app and
 the scraper switch to Supabase, which is what the deployed site uses.
 
+Before the next Supabase scrape, apply the updated [schema](supabase/schema.sql)
+in the SQL editor. It adds a private function that saves each batch of rentals
+and their price changes together. A failed batch can be retried.
+
+Local installs read their existing `listings.json` and `price-history.json`.
+The first successful write saves both in `.data/listings-store.json`. The
+originals contain the data as it stood at migration.
+
 ## Deploying (one-time, ~15 minutes)
 
 1. **Supabase**: create a free project at supabase.com → SQL editor → paste and run

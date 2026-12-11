@@ -224,7 +224,7 @@ test("a failed write returns failure without claiming records were saved", async
   const originalWrite = run.store.upsertListings;
   run.store.upsertListings = async (rows) => {
     await originalWrite(rows);
-    throw new Error("fictional price-history write failure");
+    throw new Error("fictional lost acknowledgement");
   };
   assert.equal(await run.run({ maxPages: 1 }), "failed");
   assert.deepEqual(run.rows.get(previous.id), previous);

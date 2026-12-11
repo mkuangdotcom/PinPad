@@ -44,9 +44,12 @@ export async function scrapeSource(
       saved += batch.length;
       log.log(`  storage: ${batch.length} listings saved (${saved} total)`);
       return true;
-    } catch {
+    } catch (error) {
       storageFailed = true;
-      log.error("  storage write failed. Some updates may have been saved.");
+      log.error(`  storage write failed. Earlier batches saved ${saved} listings. Retry to confirm this batch.`);
+      if (error && typeof error === "object" && "code" in error && error.code === "PGRST202") {
+        log.error("  Apply supabase/schema.sql and check that the listings function is available.");
+      }
       return false;
     }
   }

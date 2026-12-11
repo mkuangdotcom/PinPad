@@ -42,3 +42,9 @@ In GitHub Actions, open **Scrape listings**, choose **Run workflow**, and select
 request to the listings table. A successful check confirms the configured endpoint
 and key can read that table. If DNS lookup fails, verify the project is active
 and compare its current project URL with the repository’s `SUPABASE_URL` secret.
+
+The scraper uses `save_scraped_listings` from [the database schema](supabase/schema.sql)
+to save a rent and its history in one transaction. On a disposable local database
+with the Supabase roles and schema installed, run
+`psql -v ON_ERROR_STOP=1 -f scripts/test/supabase-prices.sql` to check rollback,
+retries and manual visibility changes. The test rolls back its fictional records.

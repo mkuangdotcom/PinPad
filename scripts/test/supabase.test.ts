@@ -24,11 +24,12 @@ function storedRental(id: string) {
   };
 }
 
-test("a capped Supabase response preserves stored identity and admin changes during a refresh", async () => {
+test("the Supabase client reads every capped page and sends a batch in one database call", async () => {
   const rows = [storedRental("first"), storedRental("second")];
   const offsets: number[] = [];
   const orderBy: (string | null)[] = [];
-  const writes: Record<string, unknown>[] = [];
+  const batches: unknown[] = [];
+  let rejectWrite = false;
   const server = createServer(async (req, res) => {
     const url = new URL(req.url!, "http://localhost");
     res.setHeader("Content-Type", "application/json");
@@ -37,30 +38,19 @@ test("a capped Supabase response preserves stored identity and admin changes dur
       const start = Number(url.searchParams.get("offset") ?? 0);
       offsets.push(start);
       orderBy.push(url.searchParams.get("order"));
-      const ids = url.searchParams.get("source_id");
-      const matching = rows.filter(row => !ids || ids.includes(row.source_id));
+      const matching = rows;
       const page = matching.slice(start, start + 1);
       const total = req.headers.prefer?.includes("count=exact") ? matching.length : "*";
       res.setHeader("Content-Range", (page.length ? start + "-" + start : "*") + "/" + total);
       res.end(JSON.stringify(page));
       return;
     }
-    if (req.method === "POST") {
-      if (url.pathname === "/rest/v1/listings") {
-        let body = "";
-        for await (const chunk of req) body += chunk;
-        // The admin hides and stars the home after the lookup and before the upsert.
-        rows[1].is_active = false;
-        rows[1].is_fav = true;
-        const updates = JSON.parse(body);
-        for (const update of updates) {
-          writes.push(update);
-          const previous = rows.find(row => row.source_id === update.source_id);
-          if (previous) Object.assign(previous, update);
-          else rows.push({ ...storedRental(update.id), ...update });
-        }
-      }
-      res.writeHead(201).end();
+    if (req.method === "POST" && url.pathname === "/rest/v1/rpc/save_scraped_listings") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      batches.push(JSON.parse(body).batch);
+      if (rejectWrite) res.writeHead(400).end('{"code":"23514","message":"fixture rejected price"}');
+      else res.end('{"created":1,"updated":2}');
       return;
     }
     res.writeHead(400).end('{"message":"unexpected test request"}');
@@ -81,18 +71,17 @@ test("a capped Supabase response preserves stored identity and admin changes dur
       ...existing[1], id: "adapter-id", priceRm: 900, firstSeen: "2026-02-01T00:00:00.000Z",
       isActive: true, isFav: false,
     };
-    await db.upsertListings([existing[0], refreshed, { ...refreshed, id: "new", sourceId: "new" }]);
-    assert.deepEqual(offsets, [0, 1, 0, 1]);
+    const input = [existing[0], refreshed, { ...refreshed, id: "new", sourceId: "new" }];
+    assert.deepEqual(await db.upsertListings(input), { created: 1, updated: 2 });
+    assert.deepEqual(offsets, [0, 1]);
     assert.ok(orderBy.every(order => order === "id.asc"));
-    assert.equal(rows[1].id, "second");
-    assert.equal(rows[1].first_seen, old);
-    assert.equal(rows[1].price_rm, 900);
-    assert.equal(rows[1].is_active, false);
-    assert.equal(rows[1].is_fav, true);
-    assert.equal(rows[2].is_active, true);
-    assert.equal(rows[2].is_fav, false);
-    assert.equal(writes.length, 3);
-    assert.ok(writes.every(row => !("is_active" in row || "is_fav" in row)));
+    assert.equal(batches.length, 1);
+    assert.deepEqual((batches[0] as { source_id: string }[]).map(row => row.source_id),
+      ["first", "second", "new"]);
+    rejectWrite = true;
+    await assert.rejects(db.upsertListings(input), { code: "23514" });
+    assert.deepEqual(await db.upsertListings([]), { created: 0, updated: 0 });
+    assert.equal(batches.length, 2);
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
   }
