@@ -77,7 +77,9 @@ For a private Mudah refresh, run `npm run scrape -- --source=mudah --skip-walk`.
 Add `--dry-run` to check counts without saving listings. The reader covers the KL
 and Selangor room and apartment directories. Each result links to its original ad.
 Mudah gives a neighbourhood for the listings, so the map marks their pins as
-approximate. A walk from an area pin is only a neighbourhood estimate. See the
+approximate. A walk from an area pin is only a neighbourhood estimate. City-only
+labels cannot establish a pin. Previously saved ads with the known incorrect
+Bukit Jalil position remain readable with the location marked unverified. See the
 [Malaysia rental source survey](docs/data/malaysia-rental-platforms.md) for the
 original targets, tested coverage and links to each publisher.
 

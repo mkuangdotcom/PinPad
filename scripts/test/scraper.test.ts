@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { Listing } from "../../lib/types";
+import { hasUnverifiedMudahPin, isCityOnlyMudahArea, offsetMudahPin } from "../../lib/mudah-location";
 import { parseIBilikListingPage } from "../adapters/ibilik";
 import { matchesMudahDirectory, mudahDirectoryUrl, parseMudahAds, parseMudahDirectory } from "../adapters/mudah-directory";
 import { parseSpeedHomeProperties } from "../adapters/speedhome";
@@ -361,6 +362,18 @@ function rentCard(id: string, amount: string, neighbourhood: string) {
     <p>Fictional room</p><div><img src="/icon/location.svg"><p>Example building, ${neighbourhood}, Kuala Lumpur</p></div>
   </a>`;
 }
+
+test("Mudah city-only labels and legacy stadium-area pins cannot establish a station walk", () => {
+  assert(isCityOnlyMudahArea(" KL City "));
+  assert(isCityOnlyMudahArea("Kuala Lumpur"));
+  assert.equal(isCityOnlyMudahArea("Kuala Lumpur City Centre"), false);
+  const sourceId = "101";
+  const pin = offsetMudahPin({ lat: 3.0526957, lng: 101.6925096 }, sourceId);
+  const old = { source: "mudah" as const, sourceId, area: "KL City", ...pin, notes: "Pin is approximate (KL City area)." };
+  assert(hasUnverifiedMudahPin(old));
+  assert.equal(hasUnverifiedMudahPin({ ...old, lat: 3.1424, lng: 101.7202 }), false);
+  assert.equal(hasUnverifiedMudahPin({ ...old, source: "manual" }), false);
+});
 
 test("Mudah reads rent, neighbourhood, original link and photo from the same public ad", () => {
   const photo = "https://img.rnudah.com/example/fictional.jpg";

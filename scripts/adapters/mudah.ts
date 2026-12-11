@@ -5,6 +5,7 @@ import type { Gender, RoomType } from "../../lib/types";
 import { SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
 import { mudahDirectoryUrl, matchesMudahDirectory, parseMudahDirectory, type MudahAd } from "./mudah-directory";
 import { REQUEST_DELAY_MS, USER_AGENT, MUDAH_MAX_KM_FROM_CENTER } from "../config";
+import { isCityOnlyMudahArea, offsetMudahPin } from "../../lib/mudah-location";
 import { haversineMeters } from "../../lib/geo";
 import { extractGender, extractMinTerm } from "../lib/extract";
 import { normalizePhoneMY, phoneFromText } from "../../lib/contact";
@@ -12,7 +13,6 @@ import { normalizePhoneMY, phoneFromText } from "../../lib/contact";
 export { parseMudahAds } from "./mudah-directory";
 
 const GEO_CENTER = { lat: 3.14, lng: 101.69 }; // KL city — bounds the conurbation
-const JITTER_DEG = 0.0022; // ~±250 m, so area-centroid pins don't stack
 
 /* ------------------------- playwright session ------------------------- */
 
@@ -70,15 +70,6 @@ async function geocodeArea(query: string): Promise<{ lat: number; lng: number } 
     geoCache.set(query, null);
     return null;
   }
-}
-
-/** Deterministic per-listing offset so stacked centroid pins spread out. */
-function jitter(sourceId: string): { dLat: number; dLng: number } {
-  let h = 2166136261;
-  for (const c of sourceId) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  const a = ((h >>> 0) % 1000) / 1000;
-  const b = (((h >>> 10) >>> 0) % 1000) / 1000;
-  return { dLat: (a - 0.5) * 2 * JITTER_DEG, dLng: (b - 0.5) * 2 * JITTER_DEG };
 }
 
 /* ------------------------- detail-page phone --------------------------- */
@@ -167,13 +158,13 @@ export const mudah: SourceAdapter = {
     if (!Number.isFinite(priceRm) || priceRm <= 0) return null;
 
     const areaName = ad.subareaName || ad.locationLabel || ad.regionName;
-    if (!areaName) return null;
+    if (!areaName || isCityOnlyMudahArea(areaName)) return null;
     const centroid = await geocodeArea(`${areaName}, ${ad.regionName ?? "Kuala Lumpur"}, Malaysia`);
     if (!centroid) return null;
     if (haversineMeters(centroid.lat, centroid.lng, GEO_CENTER.lat, GEO_CENTER.lng) > MUDAH_MAX_KM_FROM_CENTER * 1000) {
       return "excluded"; // outside the commutable conurbation
     }
-    const { dLat, dLng } = jitter(sourceId);
+    const pin = offsetMudahPin(centroid, sourceId);
 
     const photos: string[] = [];
     const base = ad.imageBase ?? "https://img.rnudah.com/images";
@@ -201,8 +192,8 @@ export const mudah: SourceAdapter = {
       propertyName: null,
       area: areaName,
       address: ad.locationLabel ?? null,
-      lat: centroid.lat + dLat,
-      lng: centroid.lng + dLng,
+      lat: pin.lat,
+      lng: pin.lng,
       photos,
       furnished: null,
       availableFrom: null,

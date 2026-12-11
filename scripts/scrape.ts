@@ -19,6 +19,7 @@ import {
 import { ibilik } from "./adapters/ibilik";
 import { mudah } from "./adapters/mudah";
 import { speedhome } from "./adapters/speedhome";
+import { hasUnverifiedMudahPin } from "../lib/mudah-location";
 import { scrapeSource } from "./lib/scrape-source";
 import type { SourceAdapter } from "./lib/source";
 import type { Listing, WalkEntry } from "../lib/types";
@@ -117,7 +118,7 @@ async function computeWalkTimes(budget: number) {
   const graph = new RailGraph(graphData);
 
   const [listings, cache] = await Promise.all([db.listListings(), db.getWalkCache()]);
-  const pending = listings.filter((l) => l.isActive && !cache[l.id]?.some((e) => e.routed));
+  const pending = listings.filter((l) => l.isActive && !hasUnverifiedMudahPin(l) && !cache[l.id]?.some((e) => e.routed));
   console.log(`\n=== walk times: ${pending.length} listings need routing (budget ${budget}) ===`);
 
   let checked = 0;
