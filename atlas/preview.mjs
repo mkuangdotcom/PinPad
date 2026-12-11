@@ -54,11 +54,8 @@ const server = createServer(async (req, res) => {
       const directory = resolve(import.meta.dirname, "../.data/rental-sources");
       try {
         const data = await readLocalNotices(directory);
-        if (!data) res.writeHead(204).end();
-        else {
-          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" });
-          res.end(req.method === "HEAD" ? undefined : JSON.stringify(data));
-        }
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+        res.end(req.method === "HEAD" ? undefined : JSON.stringify(data));
       } catch {
         res.writeHead(503).end();
       }

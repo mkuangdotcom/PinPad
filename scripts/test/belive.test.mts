@@ -26,6 +26,14 @@ function page(rooms: string, addressLocality = "Fictional District") {
 
 const direct = `<a aria-label="Book now" href="${offerPath}"></a>`;
 const available = room("Studio", "Available now", direct);
+const pickerWords = "Single Bed room with Common Bathroom";
+const pickerCard = room("Single Bed", "Available now", `<button aria-label="Book now: choose a ${pickerWords}"></button>`);
+
+function pickerScripts(choices: { href: string; price: string; status: string; gender?: string }[], condo = "test-residence") {
+  const row = `25:${JSON.stringify(["$", "div", null, { children: ["$", "$L12", null, { condo, roomWords: pickerWords, choices }] }])}\n`;
+  return [row.slice(0, 45), row.slice(45)].map((chunk) =>
+    `<script>self.__next_f.push(${JSON.stringify([1, chunk])})</script>`).join("");
+}
 
 test("imports advertised available rooms with building precision and their original URL", () => {
   const rooms = available
@@ -54,6 +62,23 @@ test("rejects unknown monthly rent, link, status and incomplete building markup"
   assert.throws(() => parseBuilding(page(available.replace("Available now", "Something changed")), url), /availability/);
   assert.throws(() => parseBuilding(page(available, ""), url), /building data/);
   assert.throws(() => parseBuilding(page(""), url), /room cards/);
+});
+
+test("reads public room picker options with their own availability and advertised price", () => {
+  const html = page(pickerCard) + pickerScripts([
+    { href: `${offerPath}?check_in=2026-12-20`, price: "RM 780", status: "Free from 20 Dec" },
+    { href: `${offerPath}A`, price: "RM 880", status: "Available now", gender: "female" },
+    { href: `${offerPath}B`, price: "RM 980", status: "Available now" },
+  ]);
+  const homes = parseBuilding(html, url);
+  assert.deepEqual(homes.map(({ name, price, source }) => ({ name, price, href: source.url })), [
+    { name: "Test Residence · Single Bed (female-only unit)", price: 880, href: `https://www.belive.asia${offerPath}A` },
+    { name: "Test Residence · Single Bed", price: 980, href: `https://www.belive.asia${offerPath}B` },
+  ]);
+  const wrongBuilding = page(pickerCard) + pickerScripts([
+    { href: `${offerPath}A`, price: "RM 880", status: "Available now" },
+  ], "unrelated-residence");
+  assert.throws(() => parseBuilding(wrongBuilding, url), /Missing available BeLive room picker choices/);
 });
 
 test("updates snapshots atomically and preserves a prior snapshot on an incomplete refresh", async () => {

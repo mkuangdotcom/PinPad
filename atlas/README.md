@@ -39,6 +39,19 @@ The local viewer reads only the selected public facts in `.data/rental-sources/{
 
 In **Actions → Scrape listings → Run workflow**, choose **rental_sources**. Three independent jobs check BeLive, MPSepang and DBKL. The run summary reports the count and check time for each. The DBKL artifact contains the licensed catalogue. If the government archive temporarily cannot be reached, the run marks this artifact `cached` and preserves its original check date. A changed or unreadable workbook fails validation. On a private repository the run also saves the two small preview JSON files for three days. Download them into `.data/rental-sources/`, or run the local refresh to read the offers directly. To update the public catalogue, review the DBKL artifact and update the snapshot and cutoff date together in a PR. [GitHub workflow](../.github/workflows/scrape.yml)
 
+### What the public pages contain
+
+On 12 December 2026 (MYT) we checked the pages returned to an ordinary visitor. The importers keep the price, availability, original URL and map location when the publisher identifies them.
+
+| Publisher | What we observed | Atlas use |
+| --- | --- | --- |
+| BeLive | Building coordinates in structured JSON. Room cards show availability and a monthly starting price. Some cards open a room chooser. | Available offers with a verified original room link. [Page evidence and supported buildings](../docs/data/belive.md) |
+| MPSepang | A table of 12 properties. Three entries specified residential use, a distinct unit, a minimum monthly bid and a common application deadline. | The local viewer links to each unit in the shared official notice. [Original notice](https://epharta.mpsepang.gov.my/home/advertisement_premis) |
+| DBKL | A downloadable Excel sheet identifies rental-and-sale developments. | Four mapped programmes. Rate and vacancy context are documented separately. [Catalogue evidence](../docs/data/dbkl-housing.md) |
+| Mudah | The KL rooms page returned HTTP 200 with 40 offers in its structured data. The initial response did not include the older `__NEXT_DATA__` script expected by the private adapter. | Technical observation only. Mudah specifies written permission for reproducing its content on another site. [Directory](https://www.mudah.my/kuala-lumpur/rooms-for-rent) · [Publisher terms](https://www.mudah.my/about/terms-of-service/) |
+| iBilik | The KL directory returned HTTP 200 with 16 distinct room-ad links in the HTML response. | Technical observation only. The publisher limits copying and storage to its permitted uses. [Directory](https://www.ibilik.com/locations/malaysia/kuala-lumpur/room-rentals) · [Publisher terms](https://www.ibilik.com/term) |
+| SPEEDHOME | A standard request to the KL directory returned HTTP 403. | The current page structure could not be verified from that response. [Directory](https://speedhome.com/rent/kuala-lumpur) |
+
 ## Rebuild the transit network
 
 Pick a Malaysia service date covered by all three downloads. From the repository root:

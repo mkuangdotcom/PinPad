@@ -75,11 +75,13 @@ function queryDataset(query, hasLocalSnapshot) {
   return hasLocalSnapshot ? "local" : "sourced";
 }
 
-function localSourceStatus(sources, homes) {
+function localSourceStatus(sources, homes, now) {
   return sources.map((source) => {
     const count = homes.filter(({ source: publisher }) => publisher.name === source.name).length;
-    const allExpired = source.status === "available" && source.count > 0 && count === 0;
-    const status = allExpired ? (source.name === "BeLive" ? "stale" : "closed") : source.status;
+    let status = source.status;
+    if (source.freshThrough && Date.parse(source.freshThrough) <= now) status = "stale";
+    else if (status === "available" && source.count > 0 && count === 0)
+      status = source.name === "BeLive" ? "stale" : "closed";
     return { ...source, count, status };
   });
 }
@@ -119,7 +121,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
   const datasetLabel = showingListings ? "Rental listings" : "Housing programmes";
   const datasetCheckedAt = showingListings ? localSnapshot?.checkedAt : checkedAt;
   const localHomes = useMemo(() => openLocalHomes(localSnapshot, now), [localSnapshot, now]);
-  const localSources = localSourceStatus(localSnapshot?.sources ?? [], localHomes);
+  const localSources = localSourceStatus(localSnapshot?.sources ?? [], localHomes, now);
   const unavailableSources = localSources.filter(({ status }) => status !== "available" && status !== "closed");
   const homes = showingSample ? sampleHomes : showingListings ? localHomes : sourcedHomes;
   const datasetPicker = useRef(null);
@@ -161,7 +163,8 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
     const updateTime = () => setNow(Date.now());
     const day = malaysiaDay(new Date(now));
     const midnight = Date.parse(`${day}T00:00:00+08:00`) + 86_400_000;
-    const freshnessCutoffs = localSnapshot.homes.map((home) => Date.parse(home.freshThrough));
+    const freshnessCutoffs = [...localSnapshot.homes, ...(localSnapshot.sources ?? [])]
+      .map((record) => Date.parse(record.freshThrough));
     const nextUpdate = Math.min(midnight, ...freshnessCutoffs.filter((cutoff) => cutoff > now));
     const timer = window.setTimeout(updateTime, Math.max(0, nextUpdate - Date.now()));
     window.addEventListener("focus", updateTime);
@@ -569,6 +572,9 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                 {data && !showingSample && !homes.length ? (
                   <div className="empty">
                     <strong>{showingListings ? "No current rental listings" : "No housing programmes in this snapshot"}</strong>
+                    {showingListings && localSources.length > 0 && localSources.every((source) => source.status === "missing") && (
+                      <p>Run <code>npm run rentals:refresh</code> and reload to see local listings.</p>
+                    )}
                   </div>
                 ) : data && !results.length && (
                   <div className="empty">

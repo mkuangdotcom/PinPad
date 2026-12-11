@@ -47,7 +47,9 @@ test("local market rooms expire independently of council closing dates", async (
   const { readLocalNotices } = await import("../../atlas/lib/local-notices.mjs");
   const dir = await mkdtemp(join(tmpdir(), "rental-sources-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  assert.equal(await readLocalNotices(dir), null);
+  const missing = await readLocalNotices(dir);
+  assert.equal(missing.checkedAt, null);
+  assert.deepEqual(missing.sources.map((source) => source.status), ["missing", "missing"]);
   const now = new Date("2026-12-11T17:11:00Z");
   await writeFile(join(dir, "sepang.last-failure.json"), JSON.stringify({ attemptedAt: "2026-12-11T17:09:00Z" }));
   const failure = await readLocalNotices(dir, now);
@@ -61,6 +63,7 @@ test("local market rooms expire independently of council closing dates", async (
   await writeFile(join(dir, "sepang.json"), JSON.stringify(wrap(listing)));
   const all = await readLocalNotices(dir, new Date("2026-12-11T17:11:00Z"));
   assert.deepEqual(all.homes.map((home) => home.source.name), ["BeLive", "MPSepang"]);
+  assert.equal(all.sources[0].freshThrough, all.homes[0].freshThrough);
   assert.equal(all.homes[0].freshThrough, "2026-12-14T17:10:00.000Z");
   assert.equal(all.homes[0].checkedAt, wrap().checkedAt);
   assert.deepEqual(all.sources.map((s) => s.status), ["available", "available"]);

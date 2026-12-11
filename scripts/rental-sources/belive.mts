@@ -4,13 +4,19 @@ import { dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
-import { load } from "cheerio";
+import { load, type CheerioAPI } from "cheerio";
 import { validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
 import { REQUEST_DELAY_MS } from "../config";
 
 const origin = "https://www.belive.asia";
-const buildings = ["/our-rooms/malaysia/neu-suites"];
+const buildings = [
+  "/our-rooms/malaysia/neu-suites",
+  "/our-rooms/semarak/platinum-splendor",
+  "/our-rooms/ampang/astoria-ampang",
+];
 const offerPath = /^\/booking(?:-v2)?\/[A-Za-z0-9_-]+$/;
+const pickerPrefix = "Book now: choose a ";
+const unavailable = /^(?:Free from .+|Not available|Unavailable|Booked|Join waitlist)$/i;
 const priceBasis = "Advertised starting monthly price, including charges. Rent varies with the tenancy term.";
 
 type Building = {
@@ -35,6 +41,52 @@ type Home = {
   locationPrecision: "development";
 };
 
+type Choice = { href: string; price: string; status: string; gender?: string };
+
+function readRoomPickers($: CheerioAPI, condo: string) {
+  const pickers = new Map<string, Choice[]>();
+
+  function visit(value: unknown) {
+    if (value === null || typeof value !== "object") return;
+    const props = value as Record<string, unknown>;
+    if (props.condo === condo && typeof props.roomWords === "string" && Array.isArray(props.choices)) {
+      const choices = props.choices.map((choice: Partial<Choice> | null) => {
+        if (typeof choice?.href !== "string" || typeof choice.price !== "string" || typeof choice.status !== "string") {
+          throw new Error(`Invalid BeLive room picker choice for ${condo}`);
+        }
+        // These two labels are shown on the public room-choice buttons.
+        const gender = choice.gender === "female" || choice.gender === "male" ? choice.gender : undefined;
+        return { href: choice.href, price: choice.price, status: choice.status, gender };
+      });
+      const previous = pickers.get(props.roomWords);
+      if (previous && !isDeepStrictEqual(previous, choices)) throw new Error(`Conflicting BeLive room picker for ${condo}`);
+      pickers.set(props.roomWords, choices);
+      return;
+    }
+    Object.values(props).forEach(visit);
+  }
+
+  // The public room-picker buttons render these choices from the page's inline Next flight data.
+  const flight = $("script").toArray().flatMap((element) => {
+    const push = /^self\.__next_f\.push\((.+)\);?$/.exec($(element).text().trim());
+    if (!push) return [];
+    const chunk: unknown = JSON.parse(push[1]);
+    return Array.isArray(chunk) && chunk[0] === 1 && typeof chunk[1] === "string" ? [chunk[1]] : [];
+  }).join("");
+  for (const line of flight.split("\n")) {
+    const row = /^[\da-f]+:(\[.*)$/i.exec(line);
+    if (row && line.includes('"choices":[')) visit(JSON.parse(row[1]));
+  }
+  return pickers;
+}
+
+function monthlyRent(text: string, expected: RegExp, url: string) {
+  const match = expected.exec(text);
+  const price = match ? Number(match[1].replaceAll(",", "")) : NaN;
+  if (!Number.isFinite(price) || price <= 0) throw new Error(`Unrecognized BeLive monthly rent at ${url}`);
+  return price;
+}
+
 export function parseBuilding(html: string, url: string): Home[] {
   const $ = load(html);
   const building = $('script[type="application/ld+json"]').toArray()
@@ -55,7 +107,28 @@ export function parseBuilding(html: string, url: string): Home[] {
     throw new Error(`Missing BeLive room cards or monthly price basis at ${url}`);
   }
 
+  const condo = new URL(url).pathname.split("/").at(-1) ?? "";
+  const pickers = roomSection.find(`button[aria-label^="${pickerPrefix}"]`).length ? readRoomPickers($, condo) : undefined;
+  const location = { area, lng, lat };
   const homes: Home[] = [];
+  function addOffer(roomName: string, href: string, price: number) {
+    const offer = new URL(href, url);
+    if (offer.origin !== origin || !offerPath.test(offer.pathname) || offer.search || offer.hash) {
+      throw new Error(`Missing or unrecognized direct BeLive offer at ${url}`);
+    }
+    homes.push({
+      id: `belive-${createHash("sha256").update(offer.pathname).digest("hex").slice(0, 24)}`,
+      kind: "listing",
+      name: `${name} · ${roomName}`,
+      ...location,
+      type: /^Studio\b/i.test(roomName) ? "Studio" : "Room",
+      price,
+      source: { name: "BeLive", url: offer.href },
+      priceBasis,
+      locationPrecision: "development",
+    });
+  }
+
   for (const heading of headings) {
     const roomName = $(heading).text().trim();
     const card = $(heading).parentsUntil("#rooms").filter((_, element) => {
@@ -63,43 +136,39 @@ export function parseBuilding(html: string, url: string): Home[] {
       return candidate.find("h3").length === 1 && candidate.find("p").length === 1;
     }).first();
     const status = card.find("p > span").first().text().trim();
-    if (/^(?:Free from .+|Not available|Unavailable|Booked|Join waitlist)$/i.test(status)) continue;
+    if (unavailable.test(status)) continue;
     if (!roomName || status !== "Available now") {
       throw new Error(`Unrecognized BeLive room availability at ${url}`);
     }
 
-    const booking = card.find('a[aria-label="Book now"]');
-    const href = booking.attr("href");
-    if (!href && booking.length === 0 && card.find('button[aria-label="Book now"]').length === 1) {
+    const picker = card.find(`button[aria-label^="${pickerPrefix}"]`);
+    const roomWords = picker.attr("aria-label")?.slice(pickerPrefix.length);
+    if (picker.length === 1 && roomWords) {
+      const choices = pickers?.get(roomWords);
+      if (!choices?.some((choice) => choice.status === "Available now")) {
+        throw new Error(`Missing available BeLive room picker choices at ${url}`);
+      }
+      for (const choice of choices) {
+        if (unavailable.test(choice.status)) continue;
+        if (choice.status !== "Available now") throw new Error(`Unrecognized BeLive room availability at ${url}`);
+        const price = monthlyRent(choice.price, /^RM\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)$/i, url);
+        const label = choice.gender ? roomName + " (" + choice.gender + "-only unit)" : roomName;
+        addOffer(label, choice.href, price);
+      }
       continue;
     }
-    const offer = href && new URL(href, url);
-    if (booking.length !== 1 || !offer || offer.origin !== origin ||
-        !offerPath.test(offer.pathname) || offer.search || offer.hash) {
+
+    const booking = card.find('a[aria-label="Book now"]');
+    const href = booking.attr("href");
+    if (!href && booking.length === 0 && card.find('button[aria-label="Book now"]').length === 1) continue;
+    if (booking.length !== 1 || !href) {
       throw new Error(`Missing or unrecognized direct BeLive offer at ${url}`);
     }
 
     const amount = card.find("p > span > span").toArray()
       .map((part) => $(part).text().trim()).join(" ");
-    const match = /^from RM\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?\s*\/\s*month$/i.exec(amount);
-    const price = match ? Number(match[1].replaceAll(",", "") + (match[2] ?? "")) : NaN;
-    if (!Number.isFinite(price) || price <= 0) {
-      throw new Error(`Unrecognized BeLive monthly rent at ${url}`);
-    }
-
-    homes.push({
-      id: `belive-${createHash("sha256").update(offer.pathname).digest("hex").slice(0, 24)}`,
-      kind: "listing",
-      name: `${name} · ${roomName}`,
-      area,
-      type: /^Studio\b/i.test(roomName) ? "Studio" : "Room",
-      price,
-      lng,
-      lat,
-      source: { name: "BeLive", url: offer.href },
-      priceBasis,
-      locationPrecision: "development",
-    });
+    const price = monthlyRent(amount, /^from RM\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)\s*\/\s*month$/i, url);
+    addOffer(roomName, href, price);
   }
   return homes;
 }

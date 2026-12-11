@@ -28,6 +28,7 @@ async function readSource(directory, key, name, now) {
     source.status = "available";
     if (name === "BeLive") {
       const freshThrough = new Date(checked + threeDays).toISOString();
+      source.freshThrough = freshThrough;
       if (Date.parse(freshThrough) <= now.valueOf()) source.status = "stale";
       else homes = data.homes.map((home) => ({ ...home, checkedAt: data.checkedAt, freshThrough }));
     } else {
@@ -53,7 +54,6 @@ export async function readLocalNotices(directory, now = new Date()) {
     readSource(directory, "sepang", "MPSepang", now),
   ]);
   const sources = results.map((result) => result.source);
-  if (sources.every((source) => source.status === "missing")) return null;
   const dates = sources.filter((source) => source.checkedAt).map((source) => Date.parse(source.checkedAt));
   return {
     schemaVersion: 1,

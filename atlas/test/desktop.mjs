@@ -679,7 +679,7 @@ try {
   envelope = {
     ...success,
     homes: [],
-    sources: [{ name: "BeLive", status: "available", checkedAt: latestCheck, count: 0 }],
+    sources: [{ name: "BeLive", status: "available", checkedAt: localRoom.checkedAt, freshThrough: localRoom.freshThrough, count: 0 }],
   };
   for (const path of ["/", "/?dataset=local"]) {
     await page.goto(url + path);
@@ -688,6 +688,10 @@ try {
     await dataButton.click();
     await mapData.getByText(/BeLive · Checked · 0 listings/).waitFor();
   }
+
+  await page.clock.setFixedTime(localRoom.freshThrough);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await mapData.getByText(/BeLive · Snapshot expired · 0 listings/).waitFor();
 
   envelope = {
     ...success,
