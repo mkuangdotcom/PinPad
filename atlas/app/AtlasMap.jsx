@@ -1,13 +1,15 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
 import { CityMap, project } from "../lib/city-map";
 import { modeName, lineColor } from "../lib/map-style";
-import { initialDestination, money } from "../lib/model";
+import { initialDestination } from "../lib/model";
 import { shelter } from "../lib/places";
 import { Icon } from "./Icon";
+import { Modal } from "./Modal";
 
 import { TravelArea } from "./TravelArea";
 import { LineOptions, modes, captions } from "./LineOptions";
+import { rentalPrice } from "./RentalDetails";
 export default function AtlasMap({
   data,
   routing,
@@ -28,6 +30,8 @@ export default function AtlasMap({
 }) {
   const container = useRef(null);
   const layersButton = useRef(null);
+  const rentalGroupButton = useRef(null);
+  const syncRentalPins = useRef(null);
   const [map, setMap] = useState(null);
   const [failed, setFailed] = useState(false);
   const [covered, setCovered] = useState(false);
@@ -35,7 +39,21 @@ export default function AtlasMap({
   const [layersOpen, setLayersOpen] = useState(false);
   const [hidden, setHidden] = useState([]);
   const [stop, setStop] = useState(null);
+  const [openedGroup, setOpenedGroup] = useState(null);
   const [centre, setCentre] = useState([101.7086, 3.1554]);
+  const groups = useMemo(() => {
+    const locations = new Map();
+    for (const { home } of matches) {
+      const point = project(home);
+      const key = point.join(",");
+      const group = locations.get(key);
+      if (group) group.homes.push(home);
+      else locations.set(key, { point, homes: [home] });
+    }
+    return locations;
+  }, [matches]);
+  const group = groups.get(openedGroup);
+  if (openedGroup && (!group || group.homes.length < 2)) setOpenedGroup(null);
   const selectedLine = data.lines.get(filters.line);
   const picked = useEffectEvent(onPick);
   const chooseHome = useEffectEvent(onSelect);
@@ -141,49 +159,66 @@ export default function AtlasMap({
 
   useEffect(() => {
     if (!map) return;
-    const pins = matches.map(({ home }) => {
+    const pins = [...groups].map(([key, { point, homes }]) => {
+      const [home] = homes;
+      const grouped = homes.length > 1;
       const wrap = document.createElement("div"),
         button = document.createElement("button");
-      button.className =
-        "pin" + (home.id === selected?.home.id ? " selected" : "");
-      button.textContent = money(home.price);
-      button.setAttribute("aria-label", home.name + " · " + money(home.price));
-      button.setAttribute(
-        "aria-pressed",
-        String(home.id === selected?.home.id),
-      );
+      button.type = "button";
+      button.className = "pin";
+      button.textContent = grouped ? `${homes.length} rentals` : rentalPrice(home, true);
+      const label = grouped
+        ? `${homes.length} rentals at this pin · ${home.area}`
+        : [home.name, rentalPrice(home), home.priceBasis].filter(Boolean).join(" · ");
+      button.setAttribute("aria-label", label);
+      if (grouped || home.source) button.title = label;
+      if (grouped) button.setAttribute("aria-haspopup", "dialog");
       button.onclick = (e) => {
         e.stopPropagation();
-        chooseHome(home.id);
+        if (grouped) {
+          rentalGroupButton.current = button;
+          setStop(null);
+          setOpenedGroup(key);
+        } else {
+          chooseHome(home.id);
+        }
       };
       wrap.append(button);
       const marker = new Marker({ element: wrap })
-        .setLngLat(project(home))
+        .setLngLat(point)
         .addTo(map.native);
-      return { home, marker, button };
+      const width = grouped || home.kind === "listing" ? Math.max(77, button.offsetWidth + 12) : 77;
+      return { homes, point, marker, button, width, active: false };
     });
     function declutter() {
       const placed = [];
-      for (const { home, button } of [...pins].sort(
-        (a, b) =>
-          Number(b.home.id === selected?.home.id) -
-          Number(a.home.id === selected?.home.id),
-      )) {
-        const p = map.native.project(project(home));
+      for (const { point, button, width } of [...pins].sort((a, b) => Number(b.active) - Number(a.active))) {
+        const p = map.native.project(point);
         const dot = placed.some(
-          (q) => Math.abs(p.x - q.x) < 77 && Math.abs(p.y - q.y) < 30,
+          (q) => Math.abs(p.x - q.x) < (width + q.width) / 2 && Math.abs(p.y - q.y) < 30,
         );
         button.classList.toggle("dot", dot);
-        if (!dot) placed.push(p);
+        if (!dot) placed.push({ x: p.x, y: p.y, width });
       }
     }
-    declutter();
+    syncRentalPins.current = (selectedId) => {
+      for (const pin of pins) {
+        pin.active = pin.homes.some(({ id }) => id === selectedId);
+        pin.button.classList.toggle("selected", pin.active);
+        if (pin.homes.length === 1) pin.button.setAttribute("aria-pressed", String(pin.active));
+      }
+      declutter();
+    };
     map.native.on("move", declutter);
     return () => {
+      syncRentalPins.current = null;
       map.native.off("move", declutter);
       pins.forEach((p) => p.marker.remove());
     };
-  }, [map, matches, selected?.home.id]);
+  }, [map, groups]);
+  useEffect(() => {
+    syncRentalPins.current?.(selected?.home.id);
+  }, [map, groups, selected?.home.id]);
 
   const previousDest = useRef(initialDestination);
   useEffect(() => {
@@ -225,6 +260,12 @@ export default function AtlasMap({
   function closeLayers() {
     setLayersOpen(false);
     layersButton.current?.focus();
+  }
+  function closeRentalGroup() {
+    const trigger = rentalGroupButton.current;
+    trigger?.ownerDocument.getElementById("rentalPinDialog")?.close();
+    trigger?.focus();
+    setOpenedGroup(null);
   }
   return (
     <section
@@ -395,6 +436,32 @@ export default function AtlasMap({
         </div>
       )}
       {children}
+      {group?.homes.length > 1 && (
+        <Modal id="rentalPinDialog" titleId="rentalPinTitle" onClose={closeRentalGroup}>
+          <div className="dlgHead">
+            <h2 id="rentalPinTitle">{group.homes.length} rentals at this pin</h2>
+            <button type="button" className="iconButton" aria-label="Close rentals at this pin" onClick={closeRentalGroup}>
+              <Icon name="x" />
+            </button>
+          </div>
+          <ul className="rentalPinChoices">
+            {group.homes.map((home) => (
+              <li key={home.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeRentalGroup();
+                    onSelect(home.id);
+                  }}
+                >
+                  <strong>{home.name}</strong>
+                  <span>{rentalPrice(home)} / mo</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
       <div className="mapTools">
         <button
           id="threeD"

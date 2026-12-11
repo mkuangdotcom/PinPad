@@ -1,0 +1,96 @@
+// The static export accepts only the credited project catalogue. Current vacancy
+// notices have their own local preview path and are never imported by the build.
+const commonFields = [
+  "id", "name", "area", "type", "price", "lng", "lat",
+  "source", "kind", "priceBasis", "locationPrecision",
+];
+
+function fieldsMatch(value, names) {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    && Object.keys(value).length === names.length && names.every((name) => Object.hasOwn(value, name));
+}
+
+function plainLabel(value) {
+  return typeof value === "string" && value.length <= 180 && value.trim().length > 0
+    && !/[<>\u0000-\u001f]/u.test(value);
+}
+
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function originalUrl(source, programme) {
+  if (!fieldsMatch(source, ["name", "url"]) || typeof source.url !== "string") return false;
+  let url;
+  try { url = new URL(source.url); } catch { return false; }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
+  if (programme) {
+    return source.name === "DBKL" && [
+      "archive.data.gov.my", "www.dbkl.gov.my", "ppkl.dbkl.gov.my", "eperumahan.dbkl.gov.my",
+    ].includes(url.hostname) && url.pathname !== "/";
+  }
+  if (source.name === "BeLive") {
+    return url.hostname === "www.belive.asia" && /^\/booking(?:-v2)?\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)
+      && !url.hash && !url.search;
+  }
+  return source.name === "MPSepang" && url.hostname === "epharta.mpsepang.gov.my"
+    && url.pathname === "/home/advertisement_premis" && !url.search;
+}
+
+// These are public images linked by the room card or council notice. Only the
+// local listing format accepts them; programme exports keep their own schema.
+export function isPublisherPhoto(publisher, value) {
+  if (typeof value !== "string" || !value.startsWith("https://") || value.length > 500 || /\s/.test(value)) return false;
+  if (publisher === "BeLive") {
+    return /^https:\/\/d22mswjtbctm8c\.cloudfront\.net\/Malaysia\/production\/(?:property|general)\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(value);
+  }
+  return publisher === "MPSepang" && /^https:\/\/epharta\.mpsepang\.gov\.my\/iklan\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$/i.test(value);
+}
+
+export function validateRentalSources(snapshot, kind) {
+  if (kind !== "programme" && kind !== "listing") throw Error("Unknown rental source");
+  const programme = kind === "programme";
+  if (!fieldsMatch(snapshot, ["schemaVersion", "checkedAt", "homes"])
+    || snapshot.schemaVersion !== 1 || !Array.isArray(snapshot.homes)
+    || (programme && !snapshot.homes.length)
+    || typeof snapshot.checkedAt !== "string"
+    || !/^\d{4}-\d{2}-\d{2}T\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(snapshot.checkedAt)
+    || !validDate(snapshot.checkedAt.slice(0, 10)) || !Number.isFinite(Date.parse(snapshot.checkedAt))) {
+    throw Error("Invalid rental source snapshot");
+  }
+  const ids = new Set();
+
+  for (const home of snapshot.homes) {
+    const council = !programme && home?.source?.name === "MPSepang";
+    const expected = [...commonFields];
+    if (council) expected.push("closesOn");
+    if (!programme && home && Object.hasOwn(home, "photos")) {
+      expected.push("photos", "photoScope");
+      const validScope = council ? home.photoScope === "notice" : ["room-type", "building"].includes(home.photoScope);
+      if (!validScope || !Array.isArray(home.photos) || !home.photos.length || home.photos.length > 8
+        || new Set(home.photos).size !== home.photos.length || !home.photos.every((url) => isPublisherPhoto(home.source?.name, url))) {
+        throw Error("Invalid rental source photos");
+      }
+    }
+    const idPattern = programme ? /^dbkl-[a-z0-9-]+$/ : council ? /^sepang-[a-z0-9-]+$/ : /^belive-[a-z0-9-]+$/;
+    if (!fieldsMatch(home, expected) || home.kind !== kind || typeof home.id !== "string"
+      || !idPattern.test(home.id)
+      || ids.has(home.id) || home.locationPrecision !== "development"
+      || ![home.name, home.area, home.type, home.priceBasis].every(plainLabel)
+      || ![home.price, home.lng, home.lat].every(Number.isFinite) || home.price <= 0
+      || home.lng < 101.34 || home.lng > 101.98 || home.lat < 2.69 || home.lat > 3.4
+      || !originalUrl(home.source, programme) || (council && !validDate(home.closesOn))) {
+      throw Error("Invalid rental source record");
+    }
+    ids.add(home.id);
+  }
+  return snapshot;
+}
+
+export function malaysiaDay(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(date);
+}

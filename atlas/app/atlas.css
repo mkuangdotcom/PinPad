@@ -140,8 +140,16 @@ p {
 .city svg {
   width: 15px;
 }
-.sample {
+.rentalDataset {
   margin-left: auto;
+  color: #55645d;
+  background: var(--paper);
+  border: 1px solid #c9d0c4;
+  border-radius: 7px;
+  padding: 6px;
+  font-size: 12px;
+}
+.sample {
   gap: 8px;
   font-size: 12px;
   color: #55645d;
@@ -494,6 +502,23 @@ h1 {
   padding: 6px 14px 6px 0;
   max-width: 95px;
 }
+.browseAll {
+  flex: none;
+  padding: 5px 0;
+  color: var(--teal);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.listSummary:has(.localSourceSummary) {
+  flex-wrap: wrap;
+}
+.localSourceSummary {
+  flex-basis: 100%;
+  color: #80532b;
+  line-height: 1.4;
+}
 .rows {
   overflow-y: auto;
   min-height: 0;
@@ -530,7 +555,7 @@ h1 {
   background: #faf0e6;
   border-color: #e8b99d;
 }
-.row img {
+.row .rentalThumbnail {
   width: 66px;
   height: 65px;
   object-fit: cover;
@@ -575,6 +600,25 @@ h1 {
   font-size: 12px;
   font-weight: 550;
   color: #52645b;
+}
+.rowSource {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.homePlaceholder {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #f4f4ee;
+  color: var(--muted);
+}
+.homePlaceholder svg {
+  width: 20px;
+  height: 20px;
 }
 .sideFoot {
   min-height: 32px;
@@ -1011,7 +1055,7 @@ h1 {
   padding: 0 14px 11px;
   gap: 10px;
 }
-.ticketMain img {
+.ticketMain .rentalThumbnail {
   width: 65px;
   height: 64px;
   border-radius: 7px;
@@ -1034,6 +1078,31 @@ h1 {
   font-weight: 400;
   color: var(--muted);
   font-size: 10px;
+}
+.rentalSource {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.rentalSource p + p {
+  margin-top: 3px;
+}
+.rentalSource a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--teal);
+  font-weight: 650;
+  text-underline-offset: 2px;
+}
+.rentalSource svg {
+  width: 12px;
+  height: 12px;
+}
+.ticket .rentalSource {
+  padding: 0 14px 10px;
+  font-size: 11px;
 }
 .dotBlock {
   align-self: stretch;
@@ -1170,6 +1239,18 @@ button#ticketReopen {
 }
 .sheetInner {
   padding: 17px 22px;
+}
+.sheetIdentity {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sheetHomeIcon {
+  width: 40px;
+  height: 40px;
+}
+.sheetInner .rentalSource {
+  margin: 7px 0 12px;
 }
 .sheetTitle {
   font-size: 30px;
@@ -1334,6 +1415,99 @@ dialog p {
   color: #59675e;
   margin: 9px 0 15px;
 }
+#allRentalsDialog {
+  width: min(500px, calc(100% - 24px));
+  max-height: calc(100dvh - 28px);
+}
+#rentalPinDialog {
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 16px;
+}
+#rentalPinDialog::backdrop {
+  background: #20302328;
+  backdrop-filter: none;
+}
+#rentalPinDialog h2 {
+  font-size: 16px;
+}
+.rentalPinChoices,
+.localSourceChecks {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.rentalPinChoices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 12px;
+  text-align: left;
+}
+.rentalPinChoices button:hover {
+  background: #f4f4ee;
+}
+.rentalPinChoices button span {
+  color: var(--muted);
+  text-align: right;
+}
+.localSourceChecks {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.rentalCatalogue {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.rentalCatalogue li {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.rentalCatalogue li:last-child {
+  padding-bottom: 0;
+}
+.catalogueSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.catalogueSummary .rentalThumbnail {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.photoCredit {
+  margin: 6px 16px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rentalCatalogue h3 {
+  font-size: 15px;
+}
+.rentalCatalogue .catalogueArea {
+  margin: 2px 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rentalCatalogue small {
+  font-weight: 400;
+}
+.rentalCatalogue .rentalSource {
+  margin-top: 5px;
+}
+.rentalCatalogue .rentalSource p {
+  font-size: inherit;
+  line-height: inherit;
+  margin: 3px 0 0;
+}
 #linkForm label {
   font-size: 12px;
   display: block;
@@ -1409,7 +1583,7 @@ dialog p {
   :root {
     --sidebar: 380px;
   }
-  .row img {
+  .row .rentalThumbnail {
     width: 77px;
     height: 71px;
   }
@@ -1439,7 +1613,7 @@ dialog p {
   .row {
     gap: 9px;
   }
-  .row img {
+  .row .rentalThumbnail {
     width: 56px;
     height: 60px;
   }
@@ -1463,7 +1637,7 @@ dialog p {
   .ticketMain {
     gap: 8px;
   }
-  .ticketMain img {
+  .ticketMain .rentalThumbnail {
     width: 54px;
     height: 60px;
   }
@@ -1502,7 +1676,7 @@ dialog p {
   .mapTitle {
     display: none;
   }
-  .row img {
+  .row .rentalThumbnail {
     width: 46px;
     height: 51px;
   }
@@ -1518,7 +1692,7 @@ dialog p {
   .ticket {
     width: min(300px, calc(100vw - var(--sidebar) - 78px));
   }
-  .ticketMain img,
+  .ticketMain .rentalThumbnail,
   .ticketTop {
     display: none;
   }
@@ -1582,7 +1756,11 @@ dialog p {
   .rowMeta {
     flex-wrap: wrap;
   }
-  .row img {
+  .row:has(.rowSource) .rowRent {
+    display: block;
+    white-space: normal;
+  }
+  .row .rentalThumbnail {
     width: 36px;
     height: 45px;
   }
@@ -1710,7 +1888,7 @@ dialog p {
 .rowMeta {
   margin-top: 6px;
 }
-.row img {
+.row .rentalThumbnail {
   width: 63px;
   height: 68px;
 }
@@ -2020,7 +2198,7 @@ dialog p {
     padding-left: 15px;
     padding-right: 15px;
   }
-  .row img {
+  .row .rentalThumbnail {
     width: 53px;
   }
   .mapTools {
@@ -2043,7 +2221,7 @@ dialog p {
   .listHead {
     padding: 5px 7px;
   }
-  .row img {
+  .row .rentalThumbnail {
     width: 35px;
   }
   .mapPill {

@@ -1,5 +1,17 @@
 # Stay — KL rentals by rail commute
 
+## Try the rental map
+
+From a fresh clone, install Node.js 22 or newer with npm, then run this in the repository folder.
+
+```sh
+npm run demo
+```
+
+Open the local URL printed in the terminal. The command installs the locked dependencies on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
+
+## Private workspace
+
 Personal, private map for hunting rooms and units in Kuala Lumpur. Every listing is
 plotted against the full KL rail network with a computed door-to-door commute to the
 destination (default: First Avenue, Bandar Utama — drag the yellow pin or search an
@@ -40,7 +52,7 @@ OSRM, Nominatim.
 
 ## Public atlas
 
-Pinpad is the account-free rental atlas, with its own static build and a fictional public snapshot. See the [Pinpad setup and desktop walkthrough](atlas/README.md).
+Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads available BeLive rooms and Sepang council apartment notices without signing in. Each result links to the operator’s offer or the council’s dated notice. See the [current sources and local preview](atlas/README.md#current-rental-notices).
 
 ## Commands
 
