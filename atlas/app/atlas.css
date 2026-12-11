@@ -98,7 +98,6 @@ p {
 }
 .identity,
 .city,
-.views,
 .sample,
 .destActions,
 .timeHead,
@@ -107,8 +106,6 @@ p {
 .sort,
 .rowMeta,
 .rowRent,
-.rowTime,
-.mapHead,
 .mapFoot,
 .legend,
 .dlgHead,
@@ -129,12 +126,9 @@ p {
 }
 .identity strong {
   font-size: 28px;
-  letter-spacing: -1.65px;
+  letter-spacing: -1.15px;
   line-height: 1;
   font-weight: 750;
-}
-.identity strong span {
-  font-weight: 470;
 }
 .city {
   border-left: 1px solid var(--line);
@@ -145,35 +139,6 @@ p {
 }
 .city svg {
   width: 15px;
-}
-.views {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  gap: 2px;
-  border: 1px solid #e3e4dc;
-  border-radius: 10px;
-  background: #f0f1eb;
-  padding: 3px;
-}
-.views button {
-  padding: 8px 14px;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #636c67;
-  font-weight: 550;
-  font-size: 13px;
-}
-.views button[aria-pressed="true"] {
-  box-shadow: 0 1px 4px #162a201b;
-  background: #fffefa;
-  color: #25342f;
-}
-.views svg {
-  width: 15px;
-  height: 15px;
 }
 .sample {
   margin-left: auto;
@@ -270,7 +235,6 @@ h1 {
 .mapTitle small,
 .ticketTop,
 .dotTitle,
-.sheetOver,
 .tripKicker {
   font-family: var(--mono);
   font-size: 10px;
@@ -282,11 +246,22 @@ h1 {
   color: #677164;
 }
 .destActions {
-  gap: 9px;
-  margin-top: 11px;
-  color: #596960;
+  gap: 6px;
+  margin-top: 8px;
+  color: #466653;
 }
-.destActions button,
+.destActions button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+}
+.destActions button:hover,
+.destActions button[aria-pressed="true"] {
+  background: #e8efe5;
+}
 .pickDlg {
   display: flex;
   align-items: center;
@@ -296,12 +271,8 @@ h1 {
   padding: 2px 0;
 }
 .destActions svg {
-  width: 14px;
-  height: 14px;
-}
-.destActions b {
-  font-weight: 400;
-  color: #a2aba0;
+  width: 19px;
+  height: 19px;
 }
 .timeHead {
   justify-content: space-between;
@@ -585,6 +556,7 @@ h1 {
   justify-content: space-between;
   margin-top: 8px;
   gap: 4px;
+  font-variant-numeric: tabular-nums;
 }
 .rowRent {
   font-size: 13px;
@@ -598,20 +570,11 @@ h1 {
   font-size: 10px;
 }
 .rowTime {
-  gap: 4px;
+  margin-inline-start: auto;
   white-space: nowrap;
-  font: 10px var(--mono);
-  color: #285c50;
-  background: #eaf0e7;
-  padding: 3px 5px;
-  border-radius: 4px;
-}
-.rowTime svg {
-  width: 12px;
-  height: 12px;
-}
-.row.chosen .rowTime {
-  background: #fff9f0;
+  font-size: 12px;
+  font-weight: 550;
+  color: #52645b;
 }
 .sideFoot {
   min-height: 32px;
@@ -671,14 +634,17 @@ h1 {
   pointer-events: none;
 }
 .mapHead {
-  justify-content: space-between;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(48%);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: start;
   position: absolute;
-  top: 22px;
-  left: 24px;
-  right: 22px;
+  inset: 22px 22px 36px 24px;
   pointer-events: none;
-  gap: 15px;
+  gap: 10px;
+}
+.mapHead:has(.atlasLayers) {
+  z-index: 3;
 }
 .mapTitle {
   padding: 3px 13px 5px 12px;
@@ -699,6 +665,7 @@ h1 {
   letter-spacing: -0.9px;
 }
 .coverGroup {
+  grid-area: 1 / 2;
   display: flex;
   align-items: flex-end;
   flex-direction: column;
@@ -1019,8 +986,7 @@ h1 {
   gap: 6px;
   align-items: center;
 }
-.ticketTop span:before,
-.sheetOver:before {
+.ticketTop span:before {
   content: "";
   width: 6px;
   height: 6px;
@@ -1157,16 +1123,53 @@ button#ticketReopen {
   object-fit: cover;
   display: block;
 }
+.sheetPhotoTrack {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.sheetSlide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.sheetPhotoDots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 3px;
+}
+.sheetPhotoDots button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 26px;
+  padding: 0;
+  color: #657668;
+  border-radius: 50%;
+}
+.sheetPhotoDots button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.sheetPhotoDots button[aria-current="true"]::before {
+  border-width: 4px;
+  color: #304e40;
+}
+@media (pointer: coarse) {
+  .sheetPhotoDots button {
+    width: 24px;
+  }
+}
 .sheetInner {
   padding: 17px 22px;
-}
-.sheetOver {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  color: var(--accent);
-  font-size: 9px;
-  margin-bottom: 7px;
 }
 .sheetTitle {
   font-size: 30px;
@@ -1487,15 +1490,6 @@ dialog p {
   .identity {
     gap: 6px;
   }
-  .views {
-    position: static;
-    transform: none;
-    margin-left: auto;
-  }
-  .views button {
-    padding: 7px 8px;
-    font-size: 11px;
-  }
   .sample {
     font-size: 10px;
   }
@@ -1507,9 +1501,6 @@ dialog p {
   }
   .mapTitle {
     display: none;
-  }
-  .mapHead {
-    justify-content: flex-end;
   }
   .row img {
     width: 46px;
@@ -1549,12 +1540,6 @@ dialog p {
   .setup {
     padding: 15px;
   }
-  .destActions {
-    gap: 5px;
-  }
-  .destActions button {
-    font-size: 11px;
-  }
 }
 @media (max-width: 565px) {
   main {
@@ -1591,23 +1576,8 @@ dialog p {
   .flagTile {
     display: none;
   }
-  .destActions {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .destActions b {
-    display: none;
-  }
   .timeHead {
     margin-top: 10px;
-  }
-  .bar .sample {
-    font-size: 0;
-    gap: 0;
-  }
-  .sample b {
-    width: 9px;
-    height: 9px;
   }
   .rowMeta {
     flex-wrap: wrap;
@@ -1626,7 +1596,7 @@ dialog p {
     font-size: 9px;
   }
   .sheetPhoto {
-    display: none;
+    height: clamp(96px, 17vh, 140px);
   }
   .ticket {
     width: 230px;
@@ -1640,6 +1610,7 @@ dialog p {
     bottom: 36px;
   }
   .mapHead {
+    left: 8px;
     right: 8px;
     top: 8px;
   }
@@ -1775,6 +1746,7 @@ dialog p {
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
+  min-width: 0;
 }
 .mapPill {
   box-shadow: var(--shadow);
@@ -1875,12 +1847,13 @@ dialog p {
   margin: 13px 0 6px;
 }
 #locateLine,
+.layerSelect select,
 #filterDialog select,
 #filterDialog input {
   border: 1px solid #c7cfc2;
-  background: #fffefa;
-  border-radius: 7px;
-  padding: 8px;
+  background: #f5f7f0;
+  border-radius: 8px;
+  padding: 9px 10px;
   min-width: 0;
   width: 100%;
   color: var(--ink);
@@ -2076,9 +2049,6 @@ dialog p {
   .mapPill {
     font-size: 10px;
   }
-  .mapHead {
-    justify-content: space-between;
-  }
   .editWord {
     display: none;
   }
@@ -2159,17 +2129,26 @@ dialog p {
   width: 13px;
 }
 #destDialog {
-  width: min(576px, calc(100vw - 32px));
-  max-height: calc(100dvh - 64px);
+  --search-gutter: clamp(12px, 4vw, 22px);
+  width: min(540px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
   padding: 0;
   border-radius: 16px;
   overflow: auto;
   position: fixed;
-  inset: clamp(44px, 19vh, 165px) 0 auto;
-  margin: 0 auto;
+  inset: 0;
+  margin: auto;
   box-shadow:
     0 18px 70px #233c302b,
     0 2px 6px #2637291a;
+}
+#destDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#destDialog > :not(#destinationResults) {
+  flex: none;
 }
 #destDialog::backdrop {
   background: #24342c35;
@@ -2180,16 +2159,13 @@ dialog p {
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  padding: 16px 21px 0;
+  padding: 16px var(--search-gutter) 12px;
 }
 .destinationHeader h2 {
-  font:
-    560 13px/1.3 Archivo,
-    sans-serif;
-  color: #596b5e;
-  letter-spacing: 0.05px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.35px;
 }
-.escapeKey,
 .destShortcut,
 .destinationFooter kbd {
   font: 10px/1.4 var(--mono);
@@ -2197,9 +2173,6 @@ dialog p {
   border: 1px solid #d6ddd0;
   background: #f5f6ef;
   border-radius: 5px;
-}
-.escapeKey {
-  padding: 2px 6px;
 }
 .destShortcut {
   margin-left: auto;
@@ -2213,23 +2186,30 @@ dialog p {
 .destinationField {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 16px 22px 9px;
+  gap: 10px;
+  margin-inline: var(--search-gutter);
+  padding: 10px 12px;
+  border: 1px solid #c7cfc2;
+  border-radius: 10px;
+  background: #f5f7f0;
+}
+.destinationField:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
 }
 .destinationField svg {
-  width: 23px;
-  height: 23px;
+  width: 18px;
+  height: 18px;
   color: #436453;
 }
 .destinationField input {
-  width: 100%;
+  flex: 1;
   min-width: 0;
+  padding: 0;
   background: transparent;
   border: 0;
-  font:
-    440 clamp(18px, 2vw, 24px) / 1.3 Archivo,
-    sans-serif;
-  letter-spacing: -0.55px;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--ink);
   outline: none;
 }
@@ -2237,13 +2217,13 @@ dialog p {
   outline: none;
 }
 .destinationField input::placeholder {
-  color: #7b857a;
+  color: #62706b;
 }
 #searchHelp {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #657467;
   margin: 0;
-  padding: 0 22px 17px;
+  padding: 9px var(--search-gutter) 14px;
   line-height: 1.5;
 }
 #destinationResults {
@@ -2251,8 +2231,9 @@ dialog p {
   padding: 6px;
   margin: 0;
   border-top: 1px solid var(--line);
-  max-height: min(350px, 46vh);
+  min-height: min(54px, 24dvh);
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 #destinationResults li {
@@ -2272,6 +2253,7 @@ dialog p {
   box-shadow: inset 0 0 0 1px #d1ddce;
 }
 .resultIcon {
+  flex: none;
   display: grid;
   place-items: center;
   width: 30px;
@@ -2284,6 +2266,7 @@ dialog p {
   display: grid;
   gap: 4px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .resultText strong {
   font-size: 14px;
@@ -2304,7 +2287,7 @@ li[aria-selected="true"] .resultReturn {
 }
 #searchMessage {
   margin: 0;
-  padding: 13px 22px 15px;
+  padding: 13px var(--search-gutter) 15px;
   border-top: 1px solid var(--line);
   color: #5d695c;
   font-size: 13px;
@@ -2315,8 +2298,9 @@ li[aria-selected="true"] .resultReturn {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 10px var(--search-gutter);
 }
 .destinationFooter button,
 .destinationFooter span {
@@ -2360,25 +2344,8 @@ li[aria-selected="true"] .resultReturn {
   .destShortcut {
     display: none;
   }
-  #destDialog {
-    top: 8vh;
-  }
-  .destinationField {
-    padding: 13px 16px;
-  }
-  .destinationHeader {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  #searchHelp {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
   .searchHint {
     display: none;
-  }
-  .destinationFooter {
-    padding: 9px 12px;
   }
   .destinationFooter span {
     font-size: 9px;
@@ -2386,14 +2353,16 @@ li[aria-selected="true"] .resultReturn {
 }
 
 .quickLine {
+  position: relative;
   display: flex;
   align-items: center;
+  flex: 1;
   gap: 5px;
   min-width: 0;
   max-width: 66%;
   border: 1px solid #ccdacd;
   border-radius: 6px;
-  padding: 0 5px;
+  padding: 0 7px;
   background: #f4f7ee;
   color: #345b47;
 }
@@ -2403,17 +2372,19 @@ li[aria-selected="true"] .resultReturn {
   flex-shrink: 0;
 }
 .quickLine svg:last-child {
+  position: absolute;
+  right: 7px;
   width: 10px;
   pointer-events: none;
-  margin-left: -15px;
 }
 .quickLine select {
-  max-width: 100%;
+  flex: 1;
+  width: 100%;
   min-width: 0;
   border: 0;
   appearance: none;
   background: transparent;
-  padding: 5px 15px 5px 0;
+  padding: 6px 16px 6px 0;
   color: inherit;
   font-size: 11.5px;
   font-weight: 550;
@@ -2437,9 +2408,11 @@ li[aria-selected="true"] .resultReturn {
   display: flex;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
   pointer-events: auto;
 }
 #fitLine {
+  flex-shrink: 0;
   width: 27px;
   height: 27px;
   display: grid;
@@ -2454,11 +2427,14 @@ li[aria-selected="true"] .resultReturn {
   height: 13px;
 }
 #lineFocus {
+  min-width: 0;
   max-width: 237px;
   min-height: 27px;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 565px) {
   .quickLine {
+    flex-basis: 100%;
     max-width: 100%;
   }
   .listSummary {
@@ -2474,9 +2450,6 @@ li[aria-selected="true"] .resultReturn {
   #browse:has(#resultScope:not([hidden])) .setup {
     grid-row: span 4;
   }
-}
-.destActions #searchDest {
-  color: #466653;
 }
 /* Controls over the native MapLibre canvas. */
 #base .maplibregl-canvas {
@@ -2508,28 +2481,76 @@ li[aria-selected="true"] .resultReturn {
   top: 190px;
 }
 .atlasLayers {
-  max-height: 50vh;
+  grid-area: 2 / 1 / 3 / -1;
+  width: min(278px, 100%);
+  max-height: 100%;
   overflow: auto;
+  overscroll-behavior: contain;
   pointer-events: auto;
+  cursor: default;
   background: var(--paper);
   box-shadow: var(--shadow);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px;
-  width: 230px;
+  border: 1px solid #c7cfc2;
+  border-radius: 12px;
+  padding: 13px;
 }
-.atlasLayers label {
+.atlasLayers .panelHead {
+  margin-bottom: 10px;
+}
+.atlasLayers .panelHead button {
+  padding: 6px;
+}
+.layerOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.layerOptions label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  padding: 4px 0;
+  gap: 6px;
+  padding: 6px;
+  min-height: 32px;
+  border-radius: 6px;
+  background: #f4f6ef;
+  font-size: 12px;
+  cursor: pointer;
 }
-.atlasLayers label:last-child {
+.layerOptions input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.layerLine {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
 }
-.atlasLayers select {
+.layerSelect {
+  position: relative;
+}
+.layerSelect select {
+  appearance: none;
   max-width: 100%;
+  padding-inline-end: 30px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+}
+.layerSelect svg {
+  position: absolute;
+  inset-inline-end: 11px;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 .mapOffline {
   position: absolute;

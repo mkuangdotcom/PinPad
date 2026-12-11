@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   defaults,
   initialDestination,
-  isBusRide,
   loadAtlas,
   MAX_TRAVEL_TIME,
   matchingHomes,
@@ -35,10 +34,8 @@ const AtlasMap = dynamic(() => import("./AtlasMap"), {
 function Brand() {
   return (
     <div className="identity">
-      <Image src="/mark.svg" width={36} height={36} alt="" />
-      <strong>
-        Stay<span>KL</span>
-      </strong>
+      <Image src="/pinpad.svg" width={36} height={36} alt="" />
+      <strong>Pinpad</strong>
     </div>
   );
 }
@@ -58,6 +55,9 @@ export default function Atlas({ homes, cutoff }) {
   const [showArea, setShowArea] = useState(true);
   const [picking, setPicking] = useState(false);
   const limitSlider = useRef(null);
+  const selectedRow = useRef(null);
+  const browseButton = useRef(null);
+  const wasShowingSheet = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
     loadAtlas(homes, controller.signal)
@@ -115,6 +115,14 @@ export default function Atlas({ homes, cutoff }) {
     [results, sort],
   );
   const selected = results.find((r) => r.home.id === selectedId);
+  if (sheet && !selected) setSheet(false);
+  const showingSheet = sheet && !!selected;
+  useEffect(() => {
+    if (showingSheet) browseButton.current?.focus();
+    else if (wasShowingSheet.current) (selectedRow.current ?? limitSlider.current)?.focus();
+    wasShowingSheet.current = showingSheet;
+  }, [showingSheet]);
+
   const travelProgress = (limit - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN;
   const travelBars = useMemo(() => {
     const counts = Array(TRAVEL_TIME_SPAN + 1).fill(0);
@@ -169,8 +177,9 @@ export default function Atlas({ homes, cutoff }) {
     setFilters((previous) => ({ ...previous, line }));
     setAccessOnly(false);
   }
-  function showSheet() {
-    if (!selected && results.length) select(sorted[0].home.id);
+  function showSheet(id) {
+    select(id);
+    setPicking(false);
     setSheet(true);
   }
   const filterCount =
@@ -187,26 +196,6 @@ export default function Atlas({ homes, cutoff }) {
           <Icon name="globe" />
           Kuala Lumpur
         </span>
-        <nav className="views" aria-label="Atlas views">
-          <button
-            aria-pressed={!sheet || !selected}
-            onClick={() => {
-              setSheet(false);
-              setAccessOnly(false);
-            }}
-          >
-            <Icon name="map" />
-            Rental atlas
-          </button>
-          <button
-            aria-pressed={sheet && !!selected}
-            disabled={!results.length}
-            onClick={showSheet}
-          >
-            <Icon name="route" />
-            Trip sheet
-          </button>
-        </nav>
         <button className="sample" onClick={() => setModal("data")}>
           <b />
           Map data <Icon name="info" />
@@ -214,12 +203,13 @@ export default function Atlas({ homes, cutoff }) {
       </header>
       <main>
         <aside id="sidebar" aria-label="Rental browser">
-          {sheet && selected ? (
+          {showingSheet ? (
             <TripSheet
               data={data}
               result={selected}
               destination={destination}
               accessOnly={accessOnly}
+              browseButton={browseButton}
               onAccess={() => setAccessOnly(!accessOnly)}
               onBrowse={() => {
                 setSheet(false);
@@ -244,18 +234,26 @@ export default function Atlas({ homes, cutoff }) {
                   </span>
                 </button>
                 <div className="destActions">
-                  <button disabled={!data} onClick={startPick}>
+                  <button
+                    disabled={!data}
+                    aria-label="Pick on map"
+                    title="Pick on map"
+                    aria-pressed={picking}
+                    onClick={picking ? () => setPicking(false) : startPick}
+                  >
                     <Icon name="cross" />
-                    Pick on map
                   </button>
-                  <b>·</b>
-                  <button disabled={!data} onClick={search}>
+                  <button
+                    disabled={!data}
+                    aria-label="Search or paste"
+                    title="Search or paste"
+                    onClick={search}
+                  >
                     <Icon name="search" />
-                    Search or paste
                   </button>
                 </div>
                 <div className="timeHead">
-                  <label htmlFor="limit">Commute limit</label>
+                  <label htmlFor="limit">Commute time</label>
                   <output htmlFor="limit" aria-hidden="true">
                     {limit} min
                   </output>
@@ -383,13 +381,14 @@ export default function Atlas({ homes, cutoff }) {
                 {sorted.map(({ home, trip, access }) => (
                   <button
                     key={home.id}
+                    ref={selectedId === home.id ? selectedRow : null}
                     className={
                       "row " + (selectedId === home.id ? "chosen" : "")
                     }
-                    aria-pressed={selectedId === home.id}
-                    onClick={() => select(home.id)}
+                    aria-current={selectedId === home.id ? "true" : undefined}
+                    onClick={() => showSheet(home.id)}
                   >
-                    <Photo home={home} />
+                    <Photo src={home.photo} />
                     <span className="rowBody">
                       <strong className="rowTitle">{home.name}</strong>
                       <span className="rowArea">
@@ -407,20 +406,6 @@ export default function Atlas({ homes, cutoff }) {
                           {money(home.price)} <small>/ mo</small>
                         </span>
                         <span className="rowTime">
-                          <Icon
-                            name={
-                              trip.boardStationId
-                                ? isBusRide(
-                                    data.lines.get(
-                                      data.graph.nodes[trip.boardStationId]
-                                        .route,
-                                    ),
-                                  )
-                                  ? "bus"
-                                  : "train"
-                                : "walk"
-                            }
-                          />
                           {minutes(trip.totalMin)} min
                         </span>
                       </span>
@@ -481,7 +466,7 @@ export default function Atlas({ homes, cutoff }) {
             selected={selected}
             destination={destination}
             filters={filters}
-            accessOnly={sheet && accessOnly}
+            accessOnly={showingSheet && accessOnly}
             picking={picking}
             onPick={chooseDestination}
             onCancelPick={() => setPicking(false)}
@@ -489,11 +474,11 @@ export default function Atlas({ homes, cutoff }) {
             onSelect={select}
             onLine={chooseLine}
           >
-            {selected && !sheet && (
+            {selected && !showingSheet && (
               <TripPreview
                 result={selected}
                 lines={data.lines}
-                onTrip={showSheet}
+                onTrip={() => showSheet(selected.home.id)}
                 onClose={() => select(null)}
               />
             )}

@@ -3,10 +3,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./atlas.css";
 
 export const metadata: Metadata = {
-  title: "StayKL · Rental atlas",
+  title: "Pinpad · Kuala Lumpur rentals",
   description:
     "Explore Kuala Lumpur rentals by their walk to transit and commute to your destination.",
-  icons: { icon: "/mark.svg" },
+  icons: { icon: { url: "/pinpad.svg", type: "image/svg+xml", sizes: "any" } },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

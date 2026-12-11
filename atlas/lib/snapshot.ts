@@ -1,6 +1,6 @@
 import raw from "../data/homes.json";
 
-export type Home = (typeof raw.homes)[number];
+export type Home = (typeof raw.homes)[number] & { photos?: string[] };
 const homeFields = [
   "id",
   "name",
@@ -19,6 +19,10 @@ function exactFields(object: object, fields: string[]) {
   );
 }
 
+function isRoomPhoto(value: unknown) {
+  return typeof value === "string" && /^assets\/rooms\/[a-z0-9-]+\.jpg$/.test(value);
+}
+
 // This is the only listing input to the static build. Reject unexpected
 // fields before Next serializes a fixture into HTML or a client payload.
 export function readPublicSnapshot() {
@@ -31,9 +35,11 @@ export function readPublicSnapshot() {
     throw new Error("Unsupported public listing snapshot");
   }
   const ids = new Set<string>();
-  for (const home of raw.homes) {
+  const homes: Home[] = raw.homes;
+  for (const home of homes) {
+    const hasPhotos = Object.hasOwn(home, "photos");
     if (
-      !exactFields(home, homeFields) ||
+      !exactFields(home, hasPhotos ? [...homeFields, "photos"] : homeFields) ||
       !/^[a-z0-9-]+$/.test(home.id) ||
       ids.has(home.id) ||
       ![home.lng, home.lat, home.price].every(Number.isFinite) ||
@@ -41,11 +47,12 @@ export function readPublicSnapshot() {
       ![home.name, home.area, home.type].every(
         (value) => typeof value === "string" && value.trim(),
       ) ||
-      !/^assets\/rooms\/[a-z0-9-]+\.jpg$/.test(home.photo)
+      !isRoomPhoto(home.photo) ||
+      (hasPhotos && (!Array.isArray(home.photos) || !home.photos.every(isRoomPhoto)))
     ) {
       throw new Error("Invalid public home");
     }
     ids.add(home.id);
   }
-  return raw;
+  return { ...raw, homes };
 }

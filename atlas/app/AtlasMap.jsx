@@ -27,6 +27,7 @@ export default function AtlasMap({
   children,
 }) {
   const container = useRef(null);
+  const layersButton = useRef(null);
   const [map, setMap] = useState(null);
   const [failed, setFailed] = useState(false);
   const [covered, setCovered] = useState(false);
@@ -221,6 +222,10 @@ export default function AtlasMap({
     else
       map.fit([...matches.map((r) => project(r.home)), project(destination)]);
   }
+  function closeLayers() {
+    setLayersOpen(false);
+    layersButton.current?.focus();
+  }
   return (
     <section
       id="map"
@@ -230,14 +235,14 @@ export default function AtlasMap({
         if (
           picking &&
           e.key === "Enter" &&
-          e.target.tagName !== "BUTTON" &&
+          container.current?.contains(e.target) &&
           map
         ) {
           e.preventDefault();
           onPick({ ...map.native.getCenter(), name: "Pinned location" });
         }
         if (e.key === "Escape") {
-          setLayersOpen(false);
+          if (layersOpen) closeLayers();
           setStop(null);
           if (picking) onCancelPick();
         }
@@ -260,7 +265,9 @@ export default function AtlasMap({
           </div>
           <button
             className="mapPill"
+            ref={layersButton}
             aria-expanded={layersOpen}
+            aria-controls="transitLayers"
             onClick={() => setLayersOpen(!layersOpen)}
           >
             <Icon name="layers" />
@@ -279,6 +286,7 @@ export default function AtlasMap({
                 <Icon name="x" />
               </button>
               <button
+                id="fitLine"
                 aria-label="Fit entire selected line"
                 onClick={() => map?.locateLine(filters.line)}
               >
@@ -286,17 +294,20 @@ export default function AtlasMap({
               </button>
             </div>
           )}
-          {layersOpen && (
-            <div className="atlasLayers">
-              <div className="panelHead">
-                <h2>Transit layers</h2>
-                <button
-                  aria-label="Close transit layers"
-                  onClick={() => setLayersOpen(false)}
-                >
-                  <Icon name="x" />
-                </button>
-              </div>
+        </div>
+        {layersOpen && (
+          <div id="transitLayers" className="atlasLayers">
+            <div className="panelHead">
+              <h2>Transit layers</h2>
+              <button
+                className="iconButton"
+                aria-label="Close transit layers"
+                onClick={closeLayers}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+            <div className="layerOptions">
               {modes.map((mode) => (
                 <label key={mode}>
                   <input
@@ -316,21 +327,24 @@ export default function AtlasMap({
                   {captions[mode] || mode}
                 </label>
               ))}
-              <label>
-                Filter by line
+            </div>
+            <label className="layerLine">
+              Filter by line
+              <span className="layerSelect">
                 <select
                   value={filters.line}
                   onChange={(e) => {
                     onLine(e.target.value);
-                    setLayersOpen(false);
+                    closeLayers();
                   }}
                 >
                   <LineOptions lines={data.network.lines} />
                 </select>
-              </label>
-            </div>
-          )}
-        </div>
+                <Icon name="down" />
+              </span>
+            </label>
+          </div>
+        )}
         <div className="coverGroup">
           <button
             id="covered"

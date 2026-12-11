@@ -40,7 +40,7 @@ OSRM, Nominatim.
 
 ## Public atlas
 
-The account-free rental atlas has its own static build and a fictional public snapshot. See the [public atlas setup and desktop walkthrough](atlas/README.md).
+Pinpad is the account-free rental atlas, with its own static build and a fictional public snapshot. See the [Pinpad setup and desktop walkthrough](atlas/README.md).
 
 ## Commands
 
