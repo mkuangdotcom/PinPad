@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
 import { CityMap, project } from "../lib/city-map";
 import { modeName, lineColor } from "../lib/map-style";
-import { money } from "../lib/model";
+import { initialDestination, money } from "../lib/model";
 import { shelter } from "../lib/places";
 import { Icon } from "./Icon";
 
@@ -11,7 +11,8 @@ import { LineOptions, modes, captions } from "./LineOptions";
 export default function AtlasMap({
   data,
   routing,
-  limit, morningId, frame, morningStops, showArea,
+  limit,
+  showArea,
   matches,
   selected,
   destination,
@@ -26,7 +27,6 @@ export default function AtlasMap({
   children,
 }) {
   const container = useRef(null);
-  const previousDest = useRef(destination);
   const [map, setMap] = useState(null);
   const [failed, setFailed] = useState(false);
   const [covered, setCovered] = useState(false);
@@ -34,6 +34,7 @@ export default function AtlasMap({
   const [layersOpen, setLayersOpen] = useState(false);
   const [hidden, setHidden] = useState([]);
   const [stop, setStop] = useState(null);
+  const [centre, setCentre] = useState([101.7086, 3.1554]);
   const selectedLine = data.lines.get(filters.line);
   const picked = useEffectEvent(onPick);
   const chooseHome = useEffectEvent(onSelect);
@@ -53,11 +54,12 @@ export default function AtlasMap({
       city = new CityMap(container.current, data.coverage, data.network);
       await city.ready;
       if (!active) return;
-      const point = project(previousDest.current);
-      if (!city.native.getBounds().contains(point)) city.native.jumpTo({ center: point });
       setMap(city);
       city.native.on("click", (e) => clicked(city, e));
       city.native.on("movestart", () => setStop(null));
+      city.native.on("moveend", () =>
+        setCentre(city.native.getCenter().toArray()),
+      );
     }
     initialize().catch(() => {
       if (active) setFailed(true);
@@ -108,9 +110,8 @@ export default function AtlasMap({
       routing.routing,
       data.walks.get(selected?.home.id) || [],
       accessOnly ? selected?.access : null,
-      selected?.morning ? { example: selected.morning.example, stops: morningStops } : null,
     );
-  }, [map, selected, destination, routing, data, accessOnly, morningStops]);
+  }, [map, selected, destination, routing, data, accessOnly]);
 
   const revealSelection = useEffectEvent((city) => {
     if (!selected) return;
@@ -186,16 +187,17 @@ export default function AtlasMap({
     };
   }, [map, matches, selected?.home.id]);
 
+  const previousDest = useRef(initialDestination);
   useEffect(() => {
     if (!map) return;
-    if (previousDest.current.lat !== destination.lat || previousDest.current.lng !== destination.lng)
+    if (previousDest.current !== destination)
       map.native.easeTo({ center: project(destination), duration: 0 });
     previousDest.current = destination;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "destination";
     button.setAttribute("aria-label", "Change destination, " + destination.name);
-    const marker = new Marker({ element: button, draggable: true, anchor: "center" })
+    const marker = new Marker({ element: button, draggable: true, anchor: "bottom" })
       .setLngLat(project(destination))
       .addTo(map.native);
     let moved = false;
@@ -248,6 +250,12 @@ export default function AtlasMap({
       )}
       <div className="mapHead">
         <div className="mapLocation">
+          <div className="mapTitle">
+            <small>
+              {centre[1].toFixed(3)}° N · {centre[0].toFixed(3)}° E
+            </small>
+            <strong>Kuala Lumpur</strong>
+          </div>
           <button
             className="mapPill"
             aria-expanded={layersOpen}
@@ -331,6 +339,7 @@ export default function AtlasMap({
             <Icon name="umbrella" />
             Covered Walks <span className="switch" />
           </button>
+          <TravelArea map={map} graph={data.graph} routing={routing.routing} limit={limit} enabled={showArea} />
           {covered && (
             <div id="coverNote">
               Sample KLCC paths · Other coverage unknown{" "}
@@ -339,8 +348,6 @@ export default function AtlasMap({
               </button>
             </div>
           )}
-          <TravelArea enabled={showArea} map={map} graph={data.graph} routing={routing.routing} morningId={morningId}
-            frame={frame} limit={limit} serviceDate={data.network.provenance.serviceDate} />
         </div>
       </div>
       {picking && (

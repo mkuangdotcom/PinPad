@@ -1,7 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   defaults,
@@ -15,10 +14,8 @@ import {
   routeHomes,
   walkLimit,
 } from "../lib/model";
-import { MorningControls, useMorningSnapshot } from "./MorningControls";
-import { atCurrentPins, timesForDeparture, departureLabel, durationText } from "../lib/morning";
-import { morningPlaces } from "../lib/morning-places";
 import { AREA_COLORS } from "../../lib/travelTime";
+import { DEFAULT_OFFICE } from "../../lib/office";
 import { inArea } from "../lib/bounds";
 import { Icon } from "./Icon";
 import { LineOptions } from "./LineOptions";
@@ -53,27 +50,13 @@ export default function Atlas({ homes, cutoff }) {
   const [filters, setFilters] = useState(defaults),
     [limit, setLimit] = useState(30),
     [sort, setSort] = useState("featured");
-  const [quickDestination, setDestination] = useState(initialDestination),
+  const [destination, setDestination] = useState(initialDestination),
     [selectedId, setSelected] = useState(null);
   const [sheet, setSheet] = useState(false),
     [accessOnly, setAccessOnly] = useState(false),
     [modal, setModal] = useState("");
   const [showArea, setShowArea] = useState(true);
   const [picking, setPicking] = useState(false);
-  const [morningId, setMorningId] = useState(null);
-  const [frame, setFrame] = useState(0);
-  const place = morningPlaces.find(p => p.id === morningId);
-  const destination = place ?? quickDestination;
-  const { snapshot, failed: morningFailed, retry: retryMorning } = useMorningSnapshot(!!place, data?.network.provenance.serviceDate);
-  const timedPlace = useMemo(() => {
-    const measured = snapshot?.times.destinations.find(p => p.id === morningId);
-    return measured ? atCurrentPins(measured, homes) : null;
-  }, [snapshot, morningId, homes]);
-  const morningTimes = useMemo(() => {
-    if (!morningId) return undefined;
-    return timedPlace ? timesForDeparture(timedPlace, snapshot.trips.destinations[morningId], frame) : new Map();
-  }, [morningId, timedPlace, snapshot, frame]);
-  const missingMorning = timedPlace ? homes.length - timedPlace.homes.filter(h => h.pilot.status === "modelled").length : 0;
   const limitSlider = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -81,19 +64,13 @@ export default function Atlas({ homes, cutoff }) {
       .then((next) => {
         if (controller.signal.aborted) return;
         const query = new URLSearchParams(location.search);
-        const quickPlace = morningPlaces.find(p => p.id === query.get("place"));
-        if (quickPlace) setDestination(quickPlace);
+        if (query.get("place") === "bandar-utama")
+          setDestination({ ...DEFAULT_OFFICE, name: "Bandar Utama · First Avenue" });
         const requestedLimit = Number(query.get("limit"));
         if (Number.isInteger(requestedLimit) && requestedLimit >= MIN_TRAVEL_TIME && requestedLimit <= MAX_TRAVEL_TIME)
           setLimit(requestedLimit);
         if (next.lines.has(query.get("line")))
           setFilters({ ...defaults, line: query.get("line") });
-        const morning = morningPlaces.find(p => p.id === query.get("morning"));
-        if (morning) {
-          setMorningId(morning.id);
-          const index = Array.from({ length: 31 }, (_, i) => departureLabel("07:30", i)).indexOf(query.get("departure"));
-          setFrame(index + 1);
-        }
         if (query.get("search") === "1") setModal("search");
         setData(next);
       })
@@ -119,11 +96,11 @@ export default function Atlas({ homes, cutoff }) {
     [data, homes, destination],
   );
   const eligible = useMemo(
-    () => (data ? matchingHomes(data, routing, homes, filters, MAX_TRAVEL_TIME, morningTimes) : []),
-    [data, routing, homes, filters, morningTimes],
+    () => (data ? matchingHomes(data, routing, homes, filters, MAX_TRAVEL_TIME) : []),
+    [data, routing, homes, filters],
   );
   const results = useMemo(
-    () => eligible.filter(r => r.travelMinutes <= limit),
+    () => eligible.filter(({ trip }) => trip.totalMin <= limit),
     [eligible, limit],
   );
   const sorted = useMemo(
@@ -133,7 +110,7 @@ export default function Atlas({ homes, cutoff }) {
         : [...results].sort((a, b) =>
             sort === "price"
               ? a.home.price - b.home.price
-              : a.travelMinutes - b.travelMinutes,
+              : a.trip.totalMin - b.trip.totalMin,
           ),
     [results, sort],
   );
@@ -141,9 +118,9 @@ export default function Atlas({ homes, cutoff }) {
   const travelProgress = (limit - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN;
   const travelBars = useMemo(() => {
     const counts = Array(TRAVEL_TIME_SPAN + 1).fill(0);
-    for (const { travelMinutes } of eligible) {
+    for (const { trip } of eligible) {
       // Use the first whole-minute limit that admits the trip.
-      const minute = Math.max(MIN_TRAVEL_TIME, Math.ceil(travelMinutes));
+      const minute = Math.max(MIN_TRAVEL_TIME, Math.ceil(trip.totalMin));
       counts[minute - MIN_TRAVEL_TIME]++;
     }
     const peak = Math.max(1, ...counts);
@@ -164,25 +141,17 @@ export default function Atlas({ homes, cutoff }) {
   const canAdjustFilters =
     nextLimit === undefined &&
     routing &&
-    (morningTimes ? morningTimes.size > 0 : [...routing.trips.values()].some((trip) => trip && trip.totalMin <= MAX_TRAVEL_TIME));
+    [...routing.trips.values()].some((trip) => trip && trip.totalMin <= MAX_TRAVEL_TIME);
   const centre = useMemo(
     () => [destination.lng, destination.lat],
     [destination],
   );
   function chooseDestination(point) {
     if (!inArea(point)) return;
-    const known = morningPlaces.find(p => p.lng === point.lng && p.lat === point.lat);
-    setMorningId(place && known ? known.id : null);
     setDestination({ name: point.name, lng: point.lng, lat: point.lat });
     setModal("");
     setPicking(false);
     setAccessOnly(false);
-  }
-  function chooseMorning(id) {
-    setMorningId(id);
-    setSheet(false);
-    setAccessOnly(false);
-    setPicking(false);
   }
   function select(id) {
     setSelected(id);
@@ -251,8 +220,6 @@ export default function Atlas({ homes, cutoff }) {
               result={selected}
               destination={destination}
               accessOnly={accessOnly}
-              morningStops={snapshot?.trips.stops}
-              limit={limit}
               onAccess={() => setAccessOnly(!accessOnly)}
               onBrowse={() => {
                 setSheet(false);
@@ -264,12 +231,6 @@ export default function Atlas({ homes, cutoff }) {
             <div id="browse">
               <section className="setup">
                 <h1>Your commute</h1>
-                <div className="commute-modes" role="group" aria-label="Commute calculation">
-                  <button aria-pressed={!place} onClick={() => { if (place) { setDestination(place); chooseMorning(null); } }}>Quick estimate</button>
-                  <button aria-pressed={!!place} onClick={() => !place && chooseMorning(morningPlaces.find(p =>
-                    p.lng === quickDestination.lng && p.lat === quickDestination.lat)?.id ?? "klcc")}>Morning timetable</button>
-                </div>
-                {place ? <MorningControls place={place} frame={frame} onPlace={chooseMorning} onFrame={setFrame} snapshot={snapshot} /> : <>
                 <button className="where" onClick={search} disabled={!data}>
                   <span className="destTarget" aria-hidden>
                     <Icon name="pin" />
@@ -293,7 +254,6 @@ export default function Atlas({ homes, cutoff }) {
                     Search or paste
                   </button>
                 </div>
-                </>}
                 <div className="timeHead">
                   <label htmlFor="limit">Commute limit</label>
                   <output htmlFor="limit" aria-hidden="true">
@@ -419,13 +379,8 @@ export default function Atlas({ homes, cutoff }) {
                   )}
                 </>
               )}
-              {place && !timedPlace && <p className="morning-status" role="status">{morningFailed
-                ? <>Morning times are unavailable. <button onClick={retryMorning}>Retry</button></> : "Loading morning times…"}</p>}
-              {place && timedPlace && <p className="morning-status">
-                Median travel times · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(snapshot.times.serviceDate))}{missingMorning > 0 && ` · ${missingMorning} without a verified estimate`}
-              </p>}
               <div id="rows" className="rows" aria-label="Matching rentals">
-                {sorted.map(({ home, trip, access, morning }) => (
+                {sorted.map(({ home, trip, access }) => (
                   <button
                     key={home.id}
                     className={
@@ -452,15 +407,27 @@ export default function Atlas({ homes, cutoff }) {
                           {money(home.price)} <small>/ mo</small>
                         </span>
                         <span className="rowTime">
-                          <Icon name={morning ? "clock" : !trip?.boardStationId ? "walk" :
-                            isBusRide(data.lines.get(data.graph.nodes[trip.boardStationId]?.route)) ? "bus" : "train"} />
-                          {morning ? durationText(morning.medianSeconds) : minutes(trip.totalMin) + " min"}
+                          <Icon
+                            name={
+                              trip.boardStationId
+                                ? isBusRide(
+                                    data.lines.get(
+                                      data.graph.nodes[trip.boardStationId]
+                                        .route,
+                                    ),
+                                  )
+                                  ? "bus"
+                                  : "train"
+                                : "walk"
+                            }
+                          />
+                          {minutes(trip.totalMin)} min
                         </span>
                       </span>
                     </span>
                   </button>
                 ))}
-                {data && (!place || timedPlace) && !results.length && (
+                {data && !results.length && (
                   <div className="empty">
                     <strong>No rentals in reach</strong>
                     {nextLimit === undefined ? (
@@ -507,12 +474,9 @@ export default function Atlas({ homes, cutoff }) {
         {data ? (
           <AtlasMap
             showArea={showArea}
+            limit={limit}
             data={data}
             routing={routing}
-            limit={limit}
-            morningId={morningId}
-            frame={frame}
-            morningStops={snapshot?.trips.stops}
             matches={results}
             selected={selected}
             destination={destination}
@@ -528,7 +492,6 @@ export default function Atlas({ homes, cutoff }) {
             {selected && !sheet && (
               <TripPreview
                 result={selected}
-                limit={limit}
                 lines={data.lines}
                 onTrip={showSheet}
                 onClose={() => select(null)}
@@ -553,7 +516,7 @@ export default function Atlas({ homes, cutoff }) {
           filters={filters}
           lines={data.network.lines}
           types={[...new Set(homes.map((h) => h.type))]}
-          count={(f) => matchingHomes(data, routing, homes, f, limit, morningTimes).length}
+          count={(f) => matchingHomes(data, routing, homes, f, limit).length}
           onApply={(f) => {
             setFilters(f);
             setModal("");
@@ -587,19 +550,18 @@ export default function Atlas({ homes, cutoff }) {
             {data?.network.provenance?.serviceDate && (
               <>Prasarana service date {data.network.provenance.serviceDate} (MYT). </>
             )}
-            Quick estimates use representative rides and estimated waits. Morning times use scheduled services and 12 possible timetables for frequency-based routes. Dashed
+            Journeys use representative rides and estimated waits. Dashed
             transit segments connect stops where the route shape is uncertain.
           </p>
           <p>
-            <strong>Commute area.</strong> Green, yellow and red show increasingly long journeys. The slider reveals estimated areas within your limit. Each rental uses its own starting walk. Morning shading covers mapped streets in central KL.
+            <strong>Commute area.</strong> The light shading shows where the estimated
+            journey fits your limit. Green marks shorter trips, through yellow to red
+            for longer trips. Each rental uses its own starting walk.
           </p>
           <p>
             <strong>Walking.</strong> Station access uses routed footpaths where
-            available. Quick estimates use distance for the final walk. Morning times use mapped streets at both ends. Covered Walks
+            available. Destination walks use a distance estimate. Covered Walks
             illustrates selected KLCC segments. Shelter elsewhere is unknown.
-          </p>
-          <p>
-            <Link href="/morning" prefetch={false}>Compare morning timetable commutes</Link>
           </p>
           <p>
             <a href="/credits.html">Map, transit and asset credits</a>

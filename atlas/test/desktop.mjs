@@ -344,8 +344,8 @@ try {
   assert.match(await firstLeg.innerText(), /extra time inside the station/);
   await assertEntranceOnMap("bayu", false);
 
-  // The two modes send real polygons to the map. A budget change only edits
-  // the layer cutoff; a departure change replaces the underlying estimates.
+  // The public atlas always opens the rental map, including old timetable links.
+  const areaToggle = page.getByRole("switch", { name: "Commute area", exact: true });
   async function waitForArea(minute, visible = true) {
     await page.waitForFunction(({ minute, visible }) => {
       const { fill, cells } = window.travelArea;
@@ -354,172 +354,54 @@ try {
     }, { minute, visible });
     return page.evaluate(() => window.travelArea);
   }
-  function cellsWithin(cells, minute) { return cells.slice(0, minute + 1).reduce((a, b) => a + b, 0); }
-  await page.goto(url + "/?morning=klcc&departure=07:49");
-  const workplace = page.getByRole("combobox", { name: "Morning workplace" });
-  const departure = page.getByRole("combobox", { name: "Leave home at" });
-  const areaToggle = page.getByRole("switch", { name: "Commute area" });
-  await workplace.waitFor();
-  const firstArea = await waitForArea(30);
-  assert.equal(cellsWithin(firstArea.cells, 30), 341);
-  assert.deepEqual(firstArea.fill.paint["fill-color"].slice(3),
-    [15, "#22a06b", 40, "#e7a100", 65, "#d64550", 90, "#7f1d2b"]);
-  assert.equal(firstArea.fill.paint["fill-opacity"], 0.22);
-  const durationRows = await cards.allTextContents();
-  assert.equal(durationRows.length, 12);
-  assert(!durationRows.includes("Kapas Suite"));
-  await assertMatches(durationRows);
-  await departure.selectOption({ label: "07:50 MYT" });
-  await page.waitForFunction(() => window.travelArea.cells.slice(0, 31).reduce((a,b) => a+b, 0) === 342);
-  const at750 = await waitForArea(30);
-  const within30 = await cards.allTextContents();
-  assert.equal(within30.length, 13);
-  assert(within30.includes("Kapas Suite"));
-  await assertMatches(within30);
-  await travelLimit.fill("29");
-  await waitForArea(29);
-  assert(!(await cards.allTextContents()).includes("Kapas Suite"));
-  await assertMatches(await cards.allTextContents());
-  await travelLimit.fill("30");
-  await inspectTrip("Kapas Suite", "29m 26s");
-  assert.match(await page.locator(".tripTotal").innerText(), /8 of 12 within 30 min/);
-  assert.match(await page.locator(".legs").innerText(), /LRT Kelana Jaya Line/);
-  await page.waitForFunction(() => window.tripMapData.journey?.some(f => f.properties.kind === "estimated-ride"));
-  await browse.click();
-  await page.getByRole("button", { name: "Close listing preview" }).click();
-
-  // A mouse drag from the thumb exercises the same continuous control as a renter.
-  const sliderBox = await travelLimit.boundingBox();
-  await page.mouse.move(sliderBox.x + 8 + (sliderBox.width - 16) * (30 - 15) / (90 - 15), sliderBox.y + sliderBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(sliderBox.x + sliderBox.width, sliderBox.y + sliderBox.height / 2, { steps: 9 });
-  await page.mouse.up();
-  const wide = await waitForArea(90);
-  assert.equal(wide.updates, at750.updates);
-  assert(cellsWithin(wide.cells, 90) > cellsWithin(wide.cells, 30));
-  assert(wide.cells[40] > 0 && wide.cells[65] > 0);
-  const allHomes = await cards.allTextContents();
-  await areaToggle.focus();
-  await areaToggle.press("Space");
-  await waitForArea(90, false);
-  assert.equal(await areaToggle.isChecked(), false);
-  await assertMatches(allHomes);
-  await travelLimit.fill("30");
-  await waitForArea(30, false);
-  await assertMatches(within30);
-  await areaToggle.click();
+  await page.goto(url + "/?morning=klcc&departure=07:50");
   await waitForArea(30);
-  await assertMatches(within30);
-  await linePicker.selectOption("KGL");
-  await inspectTrip("Bayu Apartment", "Entrance A");
-  await showStationWalk.click();
-  await assertEntranceOnMap("bayu", true);
-  await browse.click();
-  await linePicker.selectOption("");
-  await travelLimit.fill("30");
-  await workplace.selectOption("kl-sentral");
-  await departure.selectOption("0");
-  await page.waitForFunction(() => document.getElementById("count").innerText === "12");
-  await assertMatches(await cards.allTextContents());
-  await workplace.selectOption("bandar-utama");
-  await page.getByText("No rentals in reach", { exact: true }).waitFor();
-  await assertMatches([]);
-  await page.getByRole("button", { name: "Morning timetable", exact: true }).click();
-  assert.equal(await workplace.inputValue(), "bandar-utama");
-  await page.getByRole("button", { name: "Quick estimate", exact: true }).click();
-  assert.match(await destinationName.innerText(), /Bandar Utama/);
-  await search("3.151, 101.711");
-  await page.waitForFunction(() => window.travelArea.cells.reduce((a,b) => a+b, 0) > 4368);
-  await waitForArea(30);
-  await travelLimit.fill("15");
-  await waitForArea(15);
-  await assertMatches(await cards.allTextContents());
-
+  assert.equal(await page.getByRole("button", { name: /morning timetable|quick estimate/i }).count(), 0);
+  assert.equal(await page.getByText(/leave home at/i).count(), 0);
+  await page.getByRole("button", { name: "Map data" }).click();
+  assert.equal(await page.getByRole("link", { name: /timetable/i }).count(), 0);
+  await page.keyboard.press("Escape");
+  const pinStyle = await page.locator(".destination").evaluate(el => getComputedStyle(el, "::before").backgroundColor);
+  assert.equal(pinStyle, "rgb(201, 40, 56)");
+  assert.equal(await page.locator(".mapTitle strong").innerText(), "Kuala Lumpur");
   await page.goto(url + "/?place=bandar-utama&limit=60");
   await page.getByRole("button", { name: "Change destination, Bandar Utama · First Avenue" }).waitFor();
-  await waitForArea(60);
-  const bandarHomes = await cards.allTextContents();
-  assert.equal(bandarHomes.length, 15);
-  await areaToggle.click();
+  const first = await waitForArea(60);
+  assert.deepEqual(first.fill.paint["fill-color"].slice(3),
+    [15, "#22a06b", 40, "#e7a100", 65, "#d64550", 90, "#7f1d2b"]);
+  assert.equal(first.fill.paint["fill-opacity"], 0.22);
+  const homes = await cards.allTextContents();
+  assert.equal(homes.length, 15);
+  await areaToggle.focus();
+  await areaToggle.press("Space");
   await waitForArea(60, false);
-  await assertMatches(bandarHomes);
+  await assertMatches(homes);
   await travelLimit.fill("15");
   await waitForArea(15, false);
   await assertMatches([]);
   await areaToggle.click();
   await waitForArea(15);
+  await travelLimit.fill("90");
+  const wide = await waitForArea(90);
+  assert.equal(wide.updates, first.updates);
+  assert.equal(await cards.count(), 16);
+  await assertMatches(await cards.allTextContents());
+  await search("3.151, 101.711");
+  await page.waitForFunction(old => window.travelArea.updates > old && window.travelArea.cells.some(n => n), wide.updates);
+  await waitForArea(90);
 
-  for (const path of [
-    "/admin",
-    "/tracker",
-    "/api/listings",
-    "/api/outreach",
-    "/.env.local",
-  ]) {
+  for (const path of ["/morning", "/morning/", "/morning.html", "/assets/morning-commutes.json",
+    "/assets/morning-trips.json", "/assets/morning-inputs/sha256.json", "/assets/morning-area/grid.json",
+    "/admin", "/tracker", "/api/listings", "/api/outreach", "/.env.local"]) {
     const res = await page.request.get(url + path);
     assert.equal(res.status(), 404, path);
   }
-  await page.goto(url);
-  await page.getByRole("button", { name: "Map data" }).click();
-  await page.getByRole("link", { name: "Compare morning timetable commutes" }).click();
-  const commuteTo = page.getByRole("combobox", { name: "Commute to" });
-  await commuteTo.waitFor();
-  const nav = await page.locator(".morning-nav").boundingBox();
-  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-  assert(nav.y + nav.height <= title.y);
-  const kapasRow = page.getByRole("row", { name: /Kapas Suite/ });
-  assert.match(await kapasRow.innerText(), /156 of 372/);
-  assert.match(await page.getByRole("row", { name: /Seri Mansard/ }).innerText(), /Unknown/);
-  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("8");
-  assert.match(await kapasRow.innerText(), /of 12/);
-  await commuteTo.selectOption("kl-sentral");
-  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("all");
-  assert.match(await page.getByRole("row", { name: /Nila Studio/ }).innerText(), /2 of 372/);
-  await commuteTo.selectOption("klcc");
-  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("11");
-  const morningLimit = page.getByRole("slider", { name: "Commute limit" });
-  await morningLimit.press("Home");
-  for (let n = 5; n < 14; n++) await morningLimit.press("ArrowRight");
-  const suriRow = page.getByRole("row", { name: /Suri Corner/ });
-  assert.match(await suriRow.innerText(), /Over limit in pilot/);
-  assert.match(await suriRow.innerText(), /14m 02s/);
-  await morningLimit.press("End");
-  await page.getByRole("columnheader", { name: "Within 90 min" }).waitFor();
-  await commuteTo.selectOption("bandar-utama");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await commuteTo.waitFor();
-  assert.equal(await page.getByRole("rowheader").count(), 16);
-  assert(await page.locator(".morning").evaluate(el => el.scrollWidth <= el.clientWidth));
-  await page.getByRole("link", { name: "← Rental atlas" }).click();
-  await page.getByRole("button", { name: "Map data" }).waitFor();
-  await page.goto(url + "/?line=KGL&morning=klcc&departure=07:50");
+  await page.goto(url + "/?line=KGL");
   await cards.first().waitFor();
   const homesBox = await page.locator("#rows").boundingBox(), controlsBox = await page.locator(".setup").boundingBox();
   assert(homesBox.x >= controlsBox.x + controlsBox.width - 1 && homesBox.height >= 80);
   assert(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth));
-  // Simulate a home now located away from its measured morning origin.
-  await page.route("**/assets/morning-commutes.json", async route => {
-    const response = await route.fetch(), saved = await response.json();
-    for (const place of saved.destinations) place.homes.find(h => h.home === "kapas").origin[0] += 0.01;
-    await route.fulfill({ response, json: saved });
-  });
-  await page.goto(url + "/?morning=klcc&departure=07:50");
-  await page.getByText(/2 without a verified estimate/).waitFor();
-  await assertMatches(within30.filter(name => name !== "Kapas Suite"));
-  await page.unroute("**/assets/morning-commutes.json");
-  await page.route("**/assets/morning-trips.json", async route => {
-    const response = await route.fetch(), stale = await response.json();
-    stale.snapshotId = "earlier-build";
-    await route.fulfill({ response, json: stale });
-  });
-  await page.reload();
-  await page.getByText(/Morning times are unavailable/).waitFor();
-  assert.equal(await cards.count(), 0);
-  await page.unroute("**/assets/morning-trips.json");
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await cards.first().waitFor();
-  await assertMatches(within30);
   assert.deepEqual(errors, []);
   console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
 } finally {

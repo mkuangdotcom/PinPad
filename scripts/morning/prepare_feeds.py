@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "atlas/public/assets/morning-inputs"
+OUT = ROOT / "scripts/morning/fixtures"
 
 
 def normalize(source, destination, category):

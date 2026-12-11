@@ -1,6 +1,5 @@
 "use client";
 
-import { AREA_COLORS } from "../lib/travelTime";
 import { useEffect, useRef } from "react";
 import maplibregl, { Map as MLMap, Marker, MapMouseEvent } from "maplibre-gl";
 import type { RailData } from "@/lib/railGraph";
@@ -39,7 +38,9 @@ interface Props {
   onOfficeMove: (pos: { lat: number; lng: number }) => void;
 }
 
-const { green: GOOD, amber: MID, red: BAD } = AREA_COLORS;
+const GOOD = "#22a06b";
+const MID = "#e7a100";
+const BAD = "#d64550";
 const INACTIVE = "#9aa0a6";
 
 function listingsToGeoJSON(listings: ListingPoint[]): GeoJSON.FeatureCollection {
@@ -174,7 +175,7 @@ export function MapView({
               15, GOOD,
               40, MID,
               65, BAD,
-              90, AREA_COLORS.deepRed,
+              90, "#7f1d2b",
             ],
             "fill-opacity": 0.22,
             "fill-antialias": false,

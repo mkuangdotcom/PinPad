@@ -1,6 +1,6 @@
 import { tidy } from "./places.js";
 const font = ["Noto Sans Regular"];
-const base = "#f2f3f1";
+const base = "#efefe7";
 const feature = (geometry, properties = {}) => ({
   type: "Feature",
   geometry,
@@ -31,9 +31,10 @@ export function modeName(mode) {
 export function isBus(mode) {
   return mode === "bus" || mode === "feeder";
 }
-export const busOpacity = ["interpolate", ["linear"], ["zoom"], 11, 0.16, 14, 0.62];
 export function lineColor(l) {
-  return isBus(l.category) ? colors[l.category] : l.color;
+  return isBus(l.category)
+    ? colors[l.category]
+    : { PYL: "#c89612", MR: "#809e24", SA: "#b04a9c" }[l.id] || l.color;
 }
 const zWidth = (a, b, c) => [
   "interpolate",
@@ -71,19 +72,19 @@ export function basemap(coverage) {
       });
     }
     const match = (...k) => ["match", ["get", "class"], k, true, false];
-    layer("park", "fill", "park", { "fill-color": "#e2e5e1" });
+    layer("park", "fill", "park", { "fill-color": "#d1e0c5" });
     layer(
       "green",
       "fill",
       "landcover",
-      { "fill-color": "#e6e8e4" },
+      { "fill-color": "#d7e4cd" },
       { filter: match("grass", "wood", "farmland", "meadow") },
     );
     layer(
       "gardens",
       "fill",
       "landuse",
-      { "fill-color": "#e0e4e0" },
+      { "fill-color": "#d2e0c9" },
       {
         filter: match(
           "park",
@@ -96,12 +97,12 @@ export function basemap(coverage) {
         ),
       },
     );
-    layer("water", "fill", "water", { "fill-color": "#cedfe2" });
+    layer("water", "fill", "water", { "fill-color": "#b4d5d9" });
     layer("river", "line", "waterway", {
-      "line-color": "#bfd5d9",
+      "line-color": "#adced2",
       "line-width": zWidth(0.6, 2.2, 6),
     });
-    layer("footprints", "fill", "building", { "fill-color": "#e1e3e0" });
+    layer("footprints", "fill", "building", { "fill-color": "#dfe1d6" });
     const road = (name, filter, color, width) =>
       layer(
         name,
@@ -120,13 +121,13 @@ export function basemap(coverage) {
     road(
       "artery-casing",
       match("primary", "trunk", "motorway"),
-      "#deded6",
+      "#d0cdb9",
       zWidth(1, 6.7, 20),
     );
     road(
       "artery",
       match("primary", "trunk", "motorway"),
-      "#ffffff",
+      "#fff5d8",
       zWidth(0.65, 5.4, 17),
     );
   }
@@ -204,7 +205,7 @@ export function basemap(coverage) {
         "text-max-angle": 26,
       },
       paint: {
-        "text-color": "#8e9289",
+        "text-color": "#808778",
         "text-halo-color": "#f8f8f0",
         "text-halo-width": 1.6,
       },
@@ -225,14 +226,9 @@ export function basemap(coverage) {
       true,
       false,
     ],
-    layout: {
-      "text-font": font,
-      "text-size": ["match", ["get", "class"], "city", 20, "town", 15, 12],
-      "symbol-sort-key": ["coalesce", ["get", "rank"], 20],
-      "text-field": label,
-    },
+    layout: { "text-font": font, "text-size": 13, "text-field": label },
     paint: {
-      "text-color": "#333b38",
+      "text-color": "#59695e",
       "text-halo-color": "#f6f7ed",
       "text-halo-width": 2,
     },
@@ -320,7 +316,7 @@ export function transitLayers(map, network) {
         "case",
         "line",
         "tracks",
-        { "line-color": "#fffdf4", "line-width": zWidth(3, 7, 9) },
+        { "line-color": "#fffdf4", "line-width": zWidth(2.2, 5.8, 8.8) },
         { layout: stroke },
       );
     add(
@@ -329,8 +325,8 @@ export function transitLayers(map, network) {
       "tracks",
       {
         "line-color": ["get", "color"],
-        "line-width": bus ? zWidth(0.7, 1.65, 3) : zWidth(1.6, 4, 5),
-        "line-opacity": bus ? busOpacity : 1,
+        "line-width": bus ? zWidth(0.7, 1.65, 3) : zWidth(1.3, 3.65, 5),
+        "line-opacity": bus ? 0.66 : 0.95,
         ...(bus ? { "line-dasharray": [2, 2.6] } : {}),
       },
       { layout: stroke },
@@ -384,7 +380,7 @@ export function transitLayers(map, network) {
       id: labelId,
       type: "symbol",
       source: "stops",
-      minzoom: bus ? 16 : 12.05,
+      minzoom: bus ? 16 : 11.7,
       filter,
       layout: {
         "text-field": ["get", "name"],

@@ -17,11 +17,7 @@ The Kajang example shows five homes within a 15-minute station walk and a 30-min
 
 The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. **Show station walk** ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
 
-Drag **Commute limit** between 15 and 90 minutes. Pale shading shows which areas fit. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to see the rail map on its own. The slider still filters rental pins and the list. [Try First Avenue at 60 minutes](http://127.0.0.1:4181/?place=bandar-utama&limit=60)
-
-Choose **Morning timetable** to compare KLCC, KL Sentral and Bandar Utama. Set a departure minute or use the full 07:30–08:00 window. Homes qualify on their median door-to-door time in seconds. Select a home to see how many timetables fit and open its example trip. At KLCC with a 30-minute limit, Kapas Suite first appears when moving from 07:49 to 07:50. For an arbitrary pin use **Quick estimate**. New or relocated rentals can use quick estimates immediately. Run `npm run atlas:morning` to calculate morning times and example trips for their current coordinates. [Try KLCC at 07:50](http://127.0.0.1:4181/?morning=klcc&departure=07:50)
-
-The [morning commute comparison](http://127.0.0.1:4181/morning) covers 07:30–08:00 for three workplaces using the same dated sample. Change the departure minute and budget to compare the atlas estimate with the timetable. [Pilot method, sources and replay](../docs/morning-pilot/README.md)
+Drag **Commute limit** between 15 and 90 minutes. Pale shading shows which areas fit. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to hide the shading. The slider still filters rental pins and the list. [Try First Avenue at 60 minutes](http://127.0.0.1:4181/?place=bandar-utama&limit=60)
 
 ## Rebuild the transit network
 

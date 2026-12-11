@@ -4,7 +4,6 @@ import maplibregl from "maplibre-gl";
 import { districtLabels, landmarks, shelter } from "./places.js";
 import {
   basemap,
-  busOpacity,
   transitLayers,
   collection,
   point,
@@ -33,8 +32,8 @@ export class CityMap {
     this.native = new maplibregl.Map({
       container,
       style: basemap(coverage),
-      center: [101.663, 3.128],
-      zoom: 11.15,
+      center: [101.7086, 3.1554],
+      zoom: 14.38,
       minZoom: 9,
       maxZoom: 18.2,
       maxBounds: [
@@ -271,7 +270,11 @@ export class CityMap {
     for (const layer of this.layers) {
       const type = m.getLayer(layer.id).type;
       if (type === "line") {
-        const original = isBus(layer.mode) ? busOpacity : 1;
+        const original = layer.id.endsWith("-case")
+          ? 1
+          : isBus(layer.mode)
+            ? 0.66
+            : 0.95;
         m.setPaintProperty(
           layer.id,
           "line-opacity",
@@ -338,7 +341,7 @@ export class CityMap {
       service: modeName(mode) + " · " + codes,
     };
   }
-  setTrip(home, dest, journey, routing, walks = [], accessOnly = null, morning = null) {
+  setTrip(home, dest, journey, routing, walks = [], accessOnly = null) {
     this.route = [];
     const stops = [];
     const nodes = this.rail.graph.nodes;
@@ -362,22 +365,7 @@ export class CityMap {
       const station = nodes[accessOnly.stationId];
       walkTo(station, accessOnly);
       if (!accessOnly.entrance) stops.push(point(project(station), { color: "#bc552d" }));
-    } else if (home && morning?.example) {
-      // Timetable legs have verified boarding/alighting stops, not street or track geometry.
-      const { example, stops: locations } = morning;
-      let last = project(home);
-      for (const leg of example.legs) {
-        const from = locations[leg.from], to = locations[leg.to];
-        const a = project(from), b = project(to);
-        if (last[0] !== a[0] || last[1] !== a[1]) add("walk", [last, a], "#566b5c");
-        const service = this.rail.lines.find(l => l.shortName === leg.line);
-        const color = service ? lineColor(service) : "#287268";
-        add("estimated-ride", [a, b], color);
-        stops.push(point(a, { color, name: from.name }), point(b, { color, name: to.name }));
-        last = b;
-      }
-      add("walk", [last, project(dest)], "#566b5c");
-    } else if (home && journey && !morning) {
+    } else if (home && journey) {
       let id = journey.boardStationId;
       if (!id) add("walk", [project(home), project(dest)], "#566b5c");
       else {

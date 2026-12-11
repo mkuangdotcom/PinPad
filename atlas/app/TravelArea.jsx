@@ -1,65 +1,46 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { areaSeeds, gridFeatures } from "../../lib/travelTime";
-import { morningPlaces } from "../lib/morning-places";
 import { MAX_TRAVEL_TIME } from "../lib/model";
 
-async function loadMorningArea(id, signal, serviceDate) {
-  const base = "/assets/morning-area/";
-  const [meta, data] = await Promise.all([fetch(base + "grid.json", { signal }), fetch(base + id + ".bin", { signal })]);
-  if (!meta.ok || !data.ok) throw Error("Missing travel-time area");
-  const grid = await meta.json(), values = new Uint8Array(await data.arrayBuffer());
-  const measured = grid.destinations.find(p => p.id === id), workplace = morningPlaces.find(p => p.id === id);
-  if (grid.version !== 1 || grid.serviceDate !== serviceDate ||
-      !measured || measured.lng !== workplace.lng || measured.lat !== workplace.lat ||
-      values.length !== grid.cols * grid.rows * grid.frames) throw Error("Incompatible travel-time area");
-  return { grid, values };
-}
-
 const empty = { type: "FeatureCollection", features: [] };
-export function TravelArea({ map, graph, routing, morningId, frame, limit, serviceDate, enabled }) {
-  const [ready, setReady] = useState(null);
-  const [attempt, setAttempt] = useState(0);
-  const cache = useRef(new Map());
-  const key = morningId ?? routing;
-  useEffect(() => {
-    if (!map) return;
-    const controller = new AbortController();
-    let worker;
-    const finish = payload => { if (!controller.signal.aborted) setReady({ key, ...payload }); };
-    if (morningId) {
-      const cached = cache.current.get(morningId);
-      if (cached) finish(cached);
-      else loadMorningArea(morningId, controller.signal, serviceDate).then(area => {
-        if (!controller.signal.aborted) { cache.current.set(morningId, area); finish(area); }
-      }).catch(() => finish({ error: true }));
-    } else {
-      worker = new Worker(new URL("../lib/reach.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = e => { finish(e.data); worker.terminate(); };
-      worker.onerror = () => { finish({ error: true }); worker.terminate(); };
-      worker.postMessage({ seeds: areaSeeds(graph, routing, MAX_TRAVEL_TIME, true), maxMinutes: MAX_TRAVEL_TIME });
-    }
-    return () => { controller.abort(); worker?.terminate(); };
-  }, [map, graph, routing, key, morningId, attempt, serviceDate]);
 
-  const active = ready?.key === key ? ready : null;
+export function TravelArea({ map, graph, routing, limit, enabled }) {
+  const [finished, setFinished] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     if (!map) return;
     const source = map.native.getSource("commute-area");
-    if (!active?.grid) { source.setData(empty); return; }
-    const { grid, values } = active;
-    const count = grid.cols * grid.rows, start = morningId ? frame * count : 0;
-    source.setData(gridFeatures(grid, values.subarray(start, start + count)));
-  }, [map, active, morningId, frame]);
+    source.setData(empty);
+    let active = true;
+    const worker = new Worker(new URL("../lib/reach.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }) => {
+      if (!active) return;
+      source.setData(gridFeatures(data.grid, data.values));
+      setFinished({ routing, attempt, error: false });
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      if (active) setFinished({ routing, attempt, error: true });
+      worker.terminate();
+    };
+    worker.postMessage({ seeds: areaSeeds(graph, routing, MAX_TRAVEL_TIME, true), maxMinutes: MAX_TRAVEL_TIME });
+    return () => {
+      active = false;
+      worker.terminate();
+    };
+  }, [map, graph, routing, attempt]);
+
   useEffect(() => {
-    if (map) {
-      map.native.setFilter("commute-area-fill", ["<=", ["get", "m"], limit]);
-      map.native.setLayoutProperty("commute-area-fill", "visibility", enabled ? "visible" : "none");
-    }
+    if (!map) return;
+    map.native.setFilter("commute-area-fill", ["<=", ["get", "m"], limit]);
+    map.native.setLayoutProperty("commute-area-fill", "visibility", enabled ? "visible" : "none");
   }, [map, limit, enabled]);
 
-  if (!enabled || (active && !active.error)) return null;
+  const done = finished?.routing === routing && finished.attempt === attempt;
+  if (!enabled || (done && !finished.error)) return null;
   return <small className="areaStatus" role="status">
-    {active?.error
+    {done
       ? <button onClick={() => setAttempt(n => n + 1)}>Commute area unavailable · Retry</button>
       : "Drawing commute area…"}
   </small>;
