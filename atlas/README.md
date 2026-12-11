@@ -1,4 +1,4 @@
-# Public rental atlas
+# Pinpad
 
 The account-free desktop atlas is a separate Next.js static export. It opens to a 2D Kuala Lumpur transit map with 16 fictional homes. Its listing fixture was frozen on **9 December 2026 (MYT)**. The root Next app serves the private listing and outreach workspace.
 
@@ -13,11 +13,13 @@ npm run atlas:preview
 
 Open the [atlas](http://127.0.0.1:4181/), [Kajang example](http://127.0.0.1:4181/?line=KGL), or [keyboard destination picker](http://127.0.0.1:4181/?search=1). For hot reload run `npm run atlas:dev` on the same port, or set `STAYKL_ATLAS_PORT`. Both preview commands bind to loopback and handle the same Google Maps short-link endpoint. Ordinary searches, explicit pin links, map tiles and journeys use local data. Shortened Maps links need an internet connection.
 
-The Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Click Bayu Apartment and open **View trip** to compare its walk to a Kajang station with the fastest journey to the destination. Test different budgets in **Filters**. Covered Walks displays illustrative KLCC segments. The 3D switch uses available central KL and Sunway building footprints.
+The Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Select Bayu Apartment in the sidebar to open its trip sheet and compare its walk to a Kajang station with the fastest journey to the destination. Choose **Browse rentals** to return to the list. Test different budgets in **Filters**. Covered Walks displays illustrative KLCC segments. The 3D switch uses available central KL and Sunway building footprints.
+
+Open Jati Courtyard and swipe its photos or select a dot below them.
 
 The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. **Show station walk** ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
 
-Drag **Commute limit** between 15 and 90 minutes. Pale shading shows which areas fit. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to hide the shading. The slider still filters rental pins and the list. [Try First Avenue at 60 minutes](http://127.0.0.1:4181/?place=bandar-utama&limit=60)
+Drag **Commute time** between 15 and 90 minutes. Pale shading shows which areas fit. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to hide the shading. The slider still filters rental pins and the list. [Try First Avenue at 60 minutes](http://127.0.0.1:4181/?place=bandar-utama&limit=60)
 
 ## Rebuild the transit network
 
@@ -45,7 +47,7 @@ From the repository root, run `npm run atlas:rebuild-entrances`. The command rea
 
 ## Data and estimates
 
-- `data/homes.json` is the version 1 public listing contract. The build verifies its field allowlist in `lib/snapshot.ts`. Make changes to the public fixture deliberately. The public build has no database credentials or dependency on the scraper, tracker or private API.
+- `data/homes.json` is the version 1 public listing contract. The build verifies its field allowlist in `lib/snapshot.ts`. The `photo` field sets the cover image. An optional `photos` array adds bundled room images to the gallery. The public build has no database credentials or dependency on the scraper, tracker or private API.
 - `network.json` contains display lines, shapes and a routing graph. The rail feed supplies Sunway BRT. A `forward` edge records a bus pattern's scheduled stop order. The destination-based search traverses that edge backwards to find trips from homes to the pin. Rail `ride` edges are bidirectional.
 - The public app calls the shared `lib/railGraph.ts` engine once per confirmed destination. Rent, line and duration changes filter those results in memory. Home access walks are cached across pin changes. Each bus pattern within walking range is considered, including services sharing a stop. The trip sheet marks routed walks and estimates. Transit geometry is matched against both stops of each ride segment. A dashed segment indicates an approximate connection. The line filter measures a separate home-to-stop walk. Its line can differ from the fastest trip's boarding line. Journeys use representative patterns and estimated waits for the recorded service date.
 - `access.json` and `line-access.json` contain precomputed walks to stop coordinates, using path distance at 4.6 km/h. The atlas can reuse the walks when a refresh reindexes trips at the same stop. It compares those walks with distance estimates for uncached stops. If a home moves, regenerate its access data before reusing the fixture. The local place index and basemap have regional coverage with more detailed tiles around central KL and Sunway. [Map and transit credits](public/credits.html)

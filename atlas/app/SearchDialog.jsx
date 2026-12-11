@@ -149,11 +149,11 @@ export function SearchDialog({ network, centre, onSelect, onPick, onClose }) {
       <header className="destinationHeader">
         <h2 id="searchTitle">Commute destination</h2>
         <button
-          className="escapeKey"
+          className="iconButton"
           onClick={onClose}
           aria-label="Close destination search"
         >
-          esc
+          <Icon name="x" />
         </button>
       </header>
       <div className="destinationField">
@@ -170,7 +170,7 @@ export function SearchDialog({ network, centre, onSelect, onPick, onClose }) {
           aria-busy={busy}
           autoFocus
           autoComplete="off"
-          placeholder="Search places and stations"
+          placeholder="Place or station"
           value={query}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
@@ -188,7 +188,7 @@ export function SearchDialog({ network, centre, onSelect, onPick, onClose }) {
         />
       </div>
       <p id="searchHelp">
-        You can also paste a Google Maps link or a latitude/longitude pair.
+        You can also paste a Google Maps link or coordinates.
       </p>
       {(message || result.error) && (
         <p id="searchMessage" role="status">

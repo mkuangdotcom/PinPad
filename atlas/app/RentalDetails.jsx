@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { isBusRide, money, minutes } from "../lib/model";
 import { tidy } from "../lib/places";
@@ -14,16 +15,65 @@ export function accessTitle(access) {
 export function accessMinutes(access) {
   return (access.entrance ? access.min.toFixed(1) : minutes(access.min)) + " min est.";
 }
-export function Photo({ home, width = 72, height = 72, className = "" }) {
+export function Photo({ src, width = 72, height = 72, className = "", alt = "" }) {
   return (
     <Image
       unoptimized
       width={width}
       height={height}
       className={className}
-      src={"/" + home.photo}
-      alt=""
+      src={"/" + src}
+      alt={alt}
+      draggable={false}
     />
+  );
+}
+function RentalPhotos({ home }) {
+  const [active, setActive] = useState(0);
+  const track = useRef(null);
+  const photos = [...new Set([home.photo, ...(home.photos ?? [])])];
+
+  if (photos.length === 1) {
+    return <Photo className="sheetPhoto" src={home.photo} width={450} height={230} alt={home.name} />;
+  }
+
+  return (
+    <div role="group" aria-label="Rental photos">
+      <div
+        className="sheetPhotoTrack"
+        ref={track}
+        onScroll={(event) => {
+          const { scrollLeft, clientWidth } = event.currentTarget;
+          setActive(Math.round(scrollLeft / clientWidth));
+        }}
+      >
+        {photos.map((photo, index) => (
+          <div className="sheetSlide" key={photo} aria-hidden={index !== active}>
+            <Photo
+              className="sheetPhoto"
+              src={photo}
+              width={450}
+              height={230}
+              alt={`${home.name}, photo ${index + 1} of ${photos.length}`}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="sheetPhotoDots">
+        {photos.map((photo, index) => (
+          <button
+            key={photo}
+            type="button"
+            aria-label={`Photo ${index + 1} of ${photos.length}`}
+            aria-current={index === active ? "true" : undefined}
+            onClick={() => {
+              const gallery = track.current;
+              gallery.scrollTo({ left: index * gallery.clientWidth });
+            }}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 export function TripPreview({ result, lines, onTrip, onClose }) {
@@ -39,7 +89,7 @@ export function TripPreview({ result, lines, onTrip, onClose }) {
           </button>
         </div>
         <div className="ticketMain">
-          <Photo home={home} />
+          <Photo src={home.photo} />
           <div>
             <h3>{home.name}</h3>
             <p>
@@ -137,6 +187,7 @@ export function TripSheet({
   result,
   destination,
   accessOnly,
+  browseButton,
   onAccess,
   onBrowse,
   onSearch,
@@ -145,14 +196,13 @@ export function TripSheet({
   return (
     <div id="sheet">
       <div className="tripNav">
-        <button onClick={onBrowse}>
+        <button ref={browseButton} onClick={onBrowse}>
           <Icon name="back" />
           Browse rentals
         </button>
       </div>
-      <Photo className="sheetPhoto" home={home} width={450} height={230} />
+      <RentalPhotos key={home.id} home={home} />
       <div className="sheetInner">
-        <span className="sheetOver">SELECTED RENTAL</span>
         <h1 className="sheetTitle">{home.name}</h1>
         <div className="areaSpecs">
           {home.area} · {home.type}

@@ -71,7 +71,8 @@
       "price": 1050,
       "lng": 101.69477,
       "lat": 3.15059,
-      "photo": "assets/rooms/jati.jpg"
+      "photo": "assets/rooms/jati.jpg",
+      "photos": ["assets/rooms/sena.jpg"]
     },
     {
       "id": "sena",
