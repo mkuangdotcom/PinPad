@@ -27,6 +27,7 @@ import {
   rentalPrice,
   RentalThumbnail,
   SourceCheckDate,
+  UpdatedAt,
   TripPreview,
   TripSheet,
 } from "./RentalDetails";
@@ -38,7 +39,7 @@ const areaGradient = `linear-gradient(to right, ${AREA_COLORS.green}, ${AREA_COL
 const councilPortal = "https://epharta.mpsepang.gov.my/home/advertisement_premis";
 const beliveInventory = "https://www.belive.asia/our-rooms/near/near-klcc";
 const sourceStatuses = {
-  available: "Checked",
+  available: "Available",
   closed: "No open listings",
   failed: "Refresh failed",
   invalid: "Invalid snapshot",
@@ -707,12 +708,12 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
           ) : showingListings ? (
             <p>
               <strong>Rental listings.</strong>{" "}
-              {datasetCheckedAt && <>Last source check <SourceCheckDate checkedAt={datasetCheckedAt} />.{" "}</>}
+              {datasetCheckedAt && <><UpdatedAt checkedAt={datasetCheckedAt} />.{" "}</>}
               Development pins mark the estimated starting point for each commute.
             </p>
           ) : (
             <p>
-              <strong>Housing programmes.</strong> Sources checked <SourceCheckDate checkedAt={checkedAt} />.
+              <strong>Housing programmes.</strong> <UpdatedAt checkedAt={checkedAt} />.
               Programme rents are published rates with vacancy unknown. Development pins mark
               the estimated starting point for each commute.
             </p>
@@ -721,8 +722,8 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
             <ul className="localSourceChecks">
               {localSources.map(({ name, status, checkedAt: sourceCheckedAt, count }) => (
                 <li key={name}>
-                  <strong>{name}</strong>{" · "}{sourceStatuses[status]} · {count} {count === 1 ? "listing" : "listings"}
-                  {sourceCheckedAt && <> · <SourceCheckDate checkedAt={sourceCheckedAt} /></>}
+                  <strong>{name}</strong>{status !== "available" && " · " + sourceStatuses[status]} · {count} {count === 1 ? "listing" : "listings"}
+                  {sourceCheckedAt && <> · <UpdatedAt checkedAt={sourceCheckedAt} /></>}
                 </li>
               ))}
             </ul>

@@ -39,6 +39,16 @@ function originalUrl(source, programme) {
     && url.pathname === "/home/advertisement_premis" && !url.search;
 }
 
+// These are public images linked by the room card or council notice. Only the
+// local listing format accepts them; programme exports keep their own schema.
+export function isPublisherPhoto(publisher, value) {
+  if (typeof value !== "string" || !value.startsWith("https://") || value.length > 500 || /\s/.test(value)) return false;
+  if (publisher === "BeLive") {
+    return /^https:\/\/d22mswjtbctm8c\.cloudfront\.net\/Malaysia\/production\/(?:property|general)\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(value);
+  }
+  return publisher === "MPSepang" && /^https:\/\/epharta\.mpsepang\.gov\.my\/iklan\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$/i.test(value);
+}
+
 export function validateRentalSources(snapshot, kind) {
   if (kind !== "programme" && kind !== "listing") throw Error("Unknown rental source");
   const programme = kind === "programme";
@@ -54,7 +64,16 @@ export function validateRentalSources(snapshot, kind) {
 
   for (const home of snapshot.homes) {
     const council = !programme && home?.source?.name === "MPSepang";
-    const expected = council ? [...commonFields, "closesOn"] : commonFields;
+    const expected = [...commonFields];
+    if (council) expected.push("closesOn");
+    if (!programme && home && Object.hasOwn(home, "photos")) {
+      expected.push("photos", "photoScope");
+      const validScope = council ? home.photoScope === "notice" : ["room-type", "building"].includes(home.photoScope);
+      if (!validScope || !Array.isArray(home.photos) || !home.photos.length || home.photos.length > 8
+        || new Set(home.photos).size !== home.photos.length || !home.photos.every((url) => isPublisherPhoto(home.source?.name, url))) {
+        throw Error("Invalid rental source photos");
+      }
+    }
     const idPattern = programme ? /^dbkl-[a-z0-9-]+$/ : council ? /^sepang-[a-z0-9-]+$/ : /^belive-[a-z0-9-]+$/;
     if (!fieldsMatch(home, expected) || home.kind !== kind || typeof home.id !== "string"
       || !idPattern.test(home.id)

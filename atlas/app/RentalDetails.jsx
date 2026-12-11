@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { isBusRide, money, minutes } from "../lib/model";
@@ -16,26 +16,38 @@ export function accessTitle(access) {
 export function accessMinutes(access) {
   return (access.entrance ? access.min.toFixed(1) : minutes(access.min)) + " min est.";
 }
-function Photo({ src, width = 72, height = 72, className = "", alt = "" }) {
+const photoLabels = {
+  "room-type": "Room-type photo",
+  building: "Property photo",
+  notice: "Notice photo",
+};
+function Photo({ src, alternatives = [], width = 72, height = 72, className = "", alt = "", title }) {
+  const [failed, setFailed] = useState([]);
+  const image = [src, ...alternatives].find((url) => url && !failed.includes(url));
+  if (!image) return (
+    <span className={className + " homePlaceholder"} aria-hidden="true">
+      <Icon name="home" />
+    </span>
+  );
   return (
     <Image
       unoptimized
       width={width}
       height={height}
       className={className}
-      src={"/" + src}
+      src={image.startsWith("https://") ? image : "/" + image}
       alt={alt}
+      title={title}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed((previous) => previous.includes(image) ? previous : [...previous, image])}
       draggable={false}
     />
   );
 }
 export function RentalThumbnail({ home }) {
-  if (home.photo) return <Photo className="rentalThumbnail" src={home.photo} />;
-  return (
-    <span className="rentalThumbnail homePlaceholder" aria-hidden="true">
-      <Icon name="home" />
-    </span>
-  );
+  const title = photoLabels[home.photoScope];
+  return <Photo className="rentalThumbnail" src={home.photo} alternatives={home.photos}
+    alt={title ? title + " from " + home.source.name : ""} title={title} />;
 }
 
 const sourceDate = new Intl.DateTimeFormat("en-MY", {
@@ -49,6 +61,34 @@ export function SourceCheckDate({ checkedAt, showTimezone = true }) {
       {sourceDate.format(new Date(checkedAt))}{showTimezone && " (MYT)"}
     </time>
   );
+}
+
+function listenForMinuteChange(notify) {
+  const timer = window.setInterval(notify, 60_000);
+  window.addEventListener("focus", notify);
+  return () => {
+    window.clearInterval(timer);
+    window.removeEventListener("focus", notify);
+  };
+}
+const currentMinute = () => Math.floor(Date.now() / 60_000);
+const noMinute = () => null;
+
+export function UpdatedAt({ checkedAt }) {
+  const minute = useSyncExternalStore(listenForMinuteChange, currentMinute, noMinute);
+  const date = new Date(checkedAt);
+  const age = Math.max(0, minute - Math.floor(date.getTime() / 60_000));
+  let label = "Updated";
+  if (minute !== null) {
+    if (age < 1) label += " just now";
+    else if (age < 60) label += " " + age + " min ago";
+    else if (age < 1440) label += " " + Math.floor(age / 60) + " hr ago";
+    else {
+      const days = Math.floor(age / 1440);
+      label += " " + days + (days === 1 ? " day ago" : " days ago");
+    }
+  }
+  return <time dateTime={checkedAt} title={"Atlas refresh · " + sourceDate.format(date) + " (MYT)"}>{label}</time>;
 }
 
 export function rentalPrice(home, compact = false) {
@@ -68,7 +108,7 @@ function RentalSource({ home, checkedAt }) {
   return (
     <div className="rentalSource">
       <p>{details.filter(Boolean).join(" · ")}</p>
-      <p>{home.source.name} · Checked <SourceCheckDate checkedAt={home.checkedAt ?? checkedAt} /></p>
+      <p>{home.source.name} · <UpdatedAt checkedAt={home.checkedAt ?? checkedAt} /></p>
       {home.closesOn && <p>Bids close <SourceCheckDate checkedAt={home.closesOn} /></p>}
       <a href={home.source.url} target="_blank" rel="noopener noreferrer">
         {programme ? "View project source" : "View original listing"}
@@ -92,9 +132,14 @@ export function AllRentals({ label, homes, checkedAt, onClose }) {
         <ul className="rentalCatalogue">
           {homes.map((home) => (
             <li key={home.id}>
-              <h3>{home.name}</h3>
-              <p className="catalogueArea">{home.area} · {home.type}</p>
-              <strong>{rentalPrice(home)} <small>/ month</small></strong>
+              <div className="catalogueSummary">
+                {home.photos?.length > 0 && <RentalThumbnail home={home} />}
+                <div>
+                  <h3>{home.name}</h3>
+                  <p className="catalogueArea">{home.area} · {home.type}</p>
+                  <strong>{rentalPrice(home)} <small>/ month</small></strong>
+                </div>
+              </div>
               <RentalSource home={home} checkedAt={checkedAt} />
             </li>
           ))}
@@ -109,10 +154,11 @@ export function AllRentals({ label, homes, checkedAt, onClose }) {
 function RentalPhotos({ home }) {
   const [active, setActive] = useState(0);
   const track = useRef(null);
-  const photos = [...new Set([home.photo, ...(home.photos ?? [])])];
+  const photos = [...new Set([home.photo, ...(home.photos ?? [])].filter(Boolean))];
+  const subject = photoLabels[home.photoScope] ?? home.name;
 
   if (photos.length === 1) {
-    return <Photo className="sheetPhoto" src={home.photo} width={450} height={230} alt={home.name} />;
+    return <Photo className="sheetPhoto" src={photos[0]} width={450} height={230} alt={subject} />;
   }
 
   return (
@@ -132,7 +178,7 @@ function RentalPhotos({ home }) {
               src={photo}
               width={450}
               height={230}
-              alt={`${home.name}, photo ${index + 1} of ${photos.length}`}
+              alt={`${subject}, photo ${index + 1} of ${photos.length}`}
             />
           </div>
         ))}
@@ -281,10 +327,11 @@ export function TripSheet({
           Browse rentals
         </button>
       </div>
-      {home.photo && <RentalPhotos key={home.id} home={home} />}
+      {(home.photo || home.photos?.length > 0) && <RentalPhotos key={home.id} home={home} />}
+      {home.photoScope && <p className="photoCredit">{photoLabels[home.photoScope]} · {home.source.name}</p>}
       <div className="sheetInner">
         <div className={home.source ? "sheetIdentity" : undefined}>
-          {home.source && (
+          {home.source && !home.photos?.length && (
             <span className="sheetHomeIcon homePlaceholder" aria-hidden="true">
               <Icon name="home" />
             </span>

@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import * as tls from "node:tls";
 import { pathToFileURL } from "node:url";
 import { load } from "cheerio";
-import { malaysiaDay, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
+import { isPublisherPhoto, malaysiaDay, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
 
 const noticeUrl = "https://epharta.mpsepang.gov.my/home/advertisement_premis";
 const maxNoticeBytes = 1024 * 1024;
@@ -45,6 +45,8 @@ type SepangHome = typeof siantan & {
   priceBasis: "Minimum monthly bid";
   source: { name: "MPSepang"; url: string };
   closesOn: string;
+  photos?: string[];
+  photoScope?: "notice";
 };
 
 export function parseSepangNotice(html: string, checkedAt: Date) {
@@ -125,7 +127,11 @@ export function parseSepangNotice(html: string, checkedAt: Date) {
     const fragment = encodeURIComponent(title).replace(/[-()]/g, character =>
       `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
     );
+    const photos = [...new Set(cells.eq(1).find("img[src]").toArray()
+      .map((image) => URL.parse($(image).attr("src") ?? "", noticeUrl)?.href)
+      .filter((url): url is string => isPublisherPhoto("MPSepang", url)))].slice(0, 8);
     homes.push({
+      ...(photos.length ? { photos, photoScope: "notice" as const } : {}),
       ...siantan,
       name: `${siantan.name} · ${unit}`,
       id,

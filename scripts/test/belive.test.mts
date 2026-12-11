@@ -56,6 +56,17 @@ test("imports advertised available rooms with building precision and their origi
   });
 });
 
+test("keeps only photos from the matching room card and labels the property fallback", () => {
+  const cdn = "https://d22mswjtbctm8c.cloudfront.net/Malaysia/production/";
+  const gallery = '<img src="/_next/image?url=' + encodeURIComponent(cdn + "general/room-a.jpg") + '&amp;w=640&amp;q=75">';
+  const other = room("Second room", "Available now", direct.replace(offerPath, offerPath + "B"));
+  const html = page(available.replace("<h3>", gallery + '<img src="https://example.com/logo.jpg"><h3>') + other)
+    .replace('"@type":', '"image":["' + cdn + 'property/building.jpg"],"@type":');
+  const [first, second] = parseBuilding(html, url);
+  assert.deepEqual([first.photoScope, first.photos], ["room-type", [cdn + "general/room-a.jpg"]]);
+  assert.deepEqual([second.photoScope, second.photos], ["building", [cdn + "property/building.jpg"]]);
+});
+
 test("rejects unknown monthly rent, link, status and incomplete building markup", () => {
   assert.throws(() => parseBuilding(page(available.replace("1,080.50", "1,08.50")), url), /monthly rent/);
   assert.throws(() => parseBuilding(page(available.replace(offerPath, `https://example.org${offerPath}`)), url), /direct BeLive offer/);

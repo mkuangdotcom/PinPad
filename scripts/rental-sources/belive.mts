@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { load, type CheerioAPI } from "cheerio";
-import { validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
+import { isPublisherPhoto, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
 import { REQUEST_DELAY_MS } from "../config";
 
 const origin = "https://www.belive.asia";
@@ -25,6 +25,7 @@ type Building = {
   url?: string;
   address?: { addressLocality?: string; addressCountry?: string };
   geo?: { latitude?: number | string; longitude?: number | string };
+  image?: unknown;
 };
 
 type Home = {
@@ -39,6 +40,8 @@ type Home = {
   source: { name: "BeLive"; url: string };
   priceBasis: string;
   locationPrecision: "development";
+  photos?: string[];
+  photoScope?: "room-type" | "building";
 };
 
 type Choice = { href: string; price: string; status: string; gender?: string };
@@ -87,6 +90,15 @@ function monthlyRent(text: string, expected: RegExp, url: string) {
   return price;
 }
 
+function roomPhotoUrl(src?: string) {
+  if (!src) return null;
+  const image = URL.parse(src, origin);
+  const original = image?.origin === origin && image.pathname === "/_next/image"
+    ? image.searchParams.get("url")
+    : src;
+  return original && isPublisherPhoto("BeLive", original) ? original : null;
+}
+
 export function parseBuilding(html: string, url: string): Home[] {
   const $ = load(html);
   const building = $('script[type="application/ld+json"]').toArray()
@@ -111,7 +123,9 @@ export function parseBuilding(html: string, url: string): Home[] {
   const pickers = roomSection.find(`button[aria-label^="${pickerPrefix}"]`).length ? readRoomPickers($, condo) : undefined;
   const location = { area, lng, lat };
   const homes: Home[] = [];
-  function addOffer(roomName: string, href: string, price: number) {
+  const buildingImages: unknown[] = Array.isArray(building.image) ? building.image : [building.image];
+  const propertyPhoto = buildingImages.find((image): image is string => isPublisherPhoto("BeLive", image));
+  function addOffer(roomName: string, href: string, price: number, roomPhotos: string[]) {
     const offer = new URL(href, url);
     if (offer.origin !== origin || !offerPath.test(offer.pathname) || offer.search || offer.hash) {
       throw new Error(`Missing or unrecognized direct BeLive offer at ${url}`);
@@ -126,6 +140,8 @@ export function parseBuilding(html: string, url: string): Home[] {
       source: { name: "BeLive", url: offer.href },
       priceBasis,
       locationPrecision: "development",
+      ...(roomPhotos.length ? { photos: roomPhotos, photoScope: "room-type" as const }
+        : propertyPhoto ? { photos: [propertyPhoto], photoScope: "building" as const } : {}),
     });
   }
 
@@ -134,7 +150,10 @@ export function parseBuilding(html: string, url: string): Home[] {
     const card = $(heading).parentsUntil("#rooms").filter((_, element) => {
       const candidate = $(element);
       return candidate.find("h3").length === 1 && candidate.find("p").length === 1;
-    }).first();
+    }).last();
+    const roomPhotos = [...new Set(card.find("img[src]").toArray()
+      .map((image) => roomPhotoUrl($(image).attr("src")))
+      .filter((photo): photo is string => photo !== null))].slice(0, 8);
     const status = card.find("p > span").first().text().trim();
     if (unavailable.test(status)) continue;
     if (!roomName || status !== "Available now") {
@@ -153,7 +172,7 @@ export function parseBuilding(html: string, url: string): Home[] {
         if (choice.status !== "Available now") throw new Error(`Unrecognized BeLive room availability at ${url}`);
         const price = monthlyRent(choice.price, /^RM\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)$/i, url);
         const label = choice.gender ? roomName + " (" + choice.gender + "-only unit)" : roomName;
-        addOffer(label, choice.href, price);
+        addOffer(label, choice.href, price, roomPhotos);
       }
       continue;
     }
@@ -168,7 +187,7 @@ export function parseBuilding(html: string, url: string): Home[] {
     const amount = card.find("p > span > span").toArray()
       .map((part) => $(part).text().trim()).join(" ");
     const price = monthlyRent(amount, /^from RM\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)\s*\/\s*month$/i, url);
-    addOffer(roomName, href, price);
+    addOffer(roomName, href, price, roomPhotos);
   }
   return homes;
 }

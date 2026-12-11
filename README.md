@@ -38,6 +38,16 @@ One account gates the site: `ADMIN_USERNAME` + `SITE_PASSWORD`. Everything runs 
 free tiers: Vercel Hobby, Supabase free, data.gov.my GTFS, OpenFreeMap, FOSSGIS
 OSRM, Nominatim.
 
+## Try the rental map
+
+From a fresh clone, install Node.js 22 or newer with npm, then run this in the repository folder.
+
+```sh
+npm run demo
+```
+
+Open the local URL printed in the terminal. The command installs the locked dependencies on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
+
 ## Public atlas
 
 Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads available BeLive rooms and Sepang council apartment notices without signing in. Each result links to the operator’s offer or the council’s dated notice. See the [current sources and local preview](atlas/README.md#current-rental-notices).

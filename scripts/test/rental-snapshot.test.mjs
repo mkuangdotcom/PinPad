@@ -78,3 +78,18 @@ test("local market rooms expire independently of council closing dates", async (
   assert.throws(() => validateRentalSources(wrap({ ...market, photo: "invalid" }), "listing"));
   assert.throws(() => validateRentalSources(wrap({ ...market, source: { ...market.source, url: "https://www.belive.asia/user/profile" } }), "listing"));
 });
+
+
+test("limits local listing photos to the publisher and keeps programme exports media-free", () => {
+  const photo = "https://d22mswjtbctm8c.cloudfront.net/Malaysia/production/general/room-a.jpg";
+  const withPhoto = { ...market, photos: [photo], photoScope: "room-type" };
+  assert.equal(validateRentalSources(wrap(withPhoto), "listing").homes[0].photos[0], photo);
+  for (const bad of [
+    { ...withPhoto, photos: ["https://example.org/room.jpg"] },
+    { ...withPhoto, photos: [photo + "?token=private"] },
+    { ...withPhoto, photos: [photo, photo] },
+    { ...withPhoto, photoScope: "notice" },
+    { ...listing, photos: [photo], photoScope: "notice" },
+  ]) assert.throws(() => validateRentalSources(wrap(bad), "listing"));
+  assert.throws(() => validateRentalSources(wrap({ ...programme, photos: [photo], photoScope: "building" }), "programme"));
+});

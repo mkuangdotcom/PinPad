@@ -63,6 +63,14 @@ test("includes only available homes at the geolocated development and uses the o
   });
 });
 
+test("takes the notice photograph only from the residential row", () => {
+  const html = notice(vacancy().replace("Pangsapuri Siantan Putra Perdana</td>",
+    'Pangsapuri Siantan Putra Perdana<img src="/iklan/unit-a.png"><img src="https://example.com/logo.jpg"></td>'));
+  const [home] = parseSepangNotice(html, active).homes;
+  deepEqual(home.photos, ["https://epharta.mpsepang.gov.my/iklan/unit-a.png"]);
+  equal(home.photoScope, "notice");
+});
+
 test("opens and closes at midnight in Malaysia, including all of the closing date", () => {
   const html = notice(vacancy());
   for (const [time, count] of [

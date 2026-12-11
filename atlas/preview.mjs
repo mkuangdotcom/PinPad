@@ -5,7 +5,7 @@ import { readLocalNotices } from "./lib/local-notices.mjs";
 import { resolve, extname, sep } from "node:path";
 import { resolvePin } from "./worker.mjs";
 
-const port = Number(process.env.STAYKL_ATLAS_PORT || 4181);
+const port = Number(process.env.STAYKL_ATLAS_PORT || (process.argv.includes("--free-port") ? 0 : 4181));
 const root = resolve(import.meta.dirname, "out");
 const types = {
   ".js": "text/javascript",

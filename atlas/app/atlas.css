@@ -1472,6 +1472,23 @@ dialog p {
 .rentalCatalogue li:last-child {
   padding-bottom: 0;
 }
+.catalogueSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.catalogueSummary .rentalThumbnail {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.photoCredit {
+  margin: 6px 16px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .rentalCatalogue h3 {
   font-size: 15px;
 }

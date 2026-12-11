@@ -494,7 +494,8 @@ try {
       dateStyle: "medium",
       timeZone: "Asia/Kuala_Lumpur",
     }).format(new Date(await when.getAttribute("datetime")));
-    assert.equal(await when.innerText(), date + " (MYT)");
+    assert.match(await when.innerText(), /^Updated (?:just now|\d+ (?:min|hr|days?) ago)$/);
+    assert.equal(await when.getAttribute("title"), "Atlas refresh · " + date + " (MYT)");
     if ((await link.innerText()).startsWith("View project source")) {
       assert.match(text, /Vacancy unknown/);
     }
@@ -555,6 +556,8 @@ try {
   };
   const localRoom = {
     id: "belive-fictional-room",
+    photoScope: "room-type",
+    photos: ["https://d22mswjtbctm8c.cloudfront.net/Malaysia/production/general/fixture.jpg"],
     name: "Fictional private room",
     area: "KLCC",
     type: "Room",
@@ -580,6 +583,8 @@ try {
       { ...localRental, id: "sepang-fictional-expired", name: "Expired fictional unit", closesOn: "2026-12-11" },
     ],
   };
+  await page.route(localRoom.photos[0], (route) =>
+    route.fulfill({ path: "atlas/public/assets/rooms/cendana.jpg", contentType: "image/jpeg" }));
   await page.route(localEndpoint, (route) => route.fulfill({ json: envelope }));
   await page.clock.setFixedTime("2026-12-12T15:58:00Z");
   await page.goto(url + "/");
@@ -591,6 +596,10 @@ try {
   await roomPin.click();
   assert.match(await preview.innerText(), /From RM 980/);
   assert.equal((await readSource(preview)).url, localRoom.source.url);
+  const sourceImage = preview.getByRole("img", { name: "Room-type photo from BeLive" });
+  await sourceImage.evaluate((img) => img.decode());
+  assert.equal(await sourceImage.getAttribute("src"), localRoom.photos[0]);
+  assert.equal(await preview.locator(".rentalSource time").first().innerText(), "Updated 2 days ago");
   await preview.getByRole("button", { name: "Close listing preview" }).click();
   assert.equal(await browseAll.innerText(), "Browse all 4");
   await browseAll.click();
@@ -673,7 +682,7 @@ try {
   await page.getByRole("status").filter({ hasText: /MPSepang snapshot missing · 1 listing in this feed/ }).waitFor();
   assert.equal(await browseAll.innerText(), "Browse all 1");
   await dataButton.click();
-  await mapData.getByText(/BeLive · Checked · 1 listing/).waitFor();
+  await mapData.getByText(/BeLive · 1 listing · Updated/).waitFor();
   await mapData.getByText(/MPSepang · Snapshot missing · 0 listings/).waitFor();
 
   envelope = {
@@ -686,7 +695,7 @@ try {
     await page.getByText("No current rental listings").waitFor();
     assert.equal(await datasetPicker.inputValue(), "local");
     await dataButton.click();
-    await mapData.getByText(/BeLive · Checked · 0 listings/).waitFor();
+    await mapData.getByText(/BeLive · 0 listings · Updated/).waitFor();
   }
 
   await page.clock.setFixedTime(localRoom.freshThrough);

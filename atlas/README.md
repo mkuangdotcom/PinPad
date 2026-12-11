@@ -2,6 +2,10 @@
 
 The account-free desktop atlas is a separate Next.js static export. It opens to a 2D Kuala Lumpur transit map with four DBKL public housing developments, checked **12 December 2026 (MYT)**. The catalogue documents programme locations and rents. Vacancy information comes separately from current notices. The **Sample rentals** view retains 16 fictional homes from **9 December 2026 (MYT)**. The root Next app serves the private listing and outreach workspace.
 
+## Start from a fresh clone
+
+With Node.js 22 or newer, run `npm run demo` from the repository folder and open the URL printed in the terminal. The command installs dependencies, fetches live listings and builds the local atlas. The first run needs internet access. A later source failure is reported in the map, alongside any still-current offers. Set `STAYKL_ATLAS_PORT` if you need a fixed port.
+
 ## Local review
 
 From the repository root with Node 22 and dependencies installed:
@@ -35,7 +39,7 @@ Open the [local rental atlas](http://127.0.0.1:4181/?dataset=local) and choose *
 
 The December 2026 Sepang batch lists individual apartments in one development. Its monthly minimum bids, application deadlines in Malaysia time, and building-level pins are labelled. Read the original notice for eligibility and availability. Expired notices drop out after the closing day. A failed fetch preserves the last successful check, whose date stays visible. The local atlas reports unavailable sources even when the other publisher succeeds. [MPSepang residential and commercial notices](https://epharta.mpsepang.gov.my/home/advertisement_premis)
 
-The local viewer reads only the selected public facts in `.data/rental-sources/{belive,sepang}.json`. The official notice is one page per batch, so each outbound link points to the unit text on that page. Only mapped residential developments enter the viewer. Images, contact details and application records are excluded. The public static export contains the DBKL programme snapshot and links to the original providers. [DBKL inventory, scheme rates and map pin evidence](../docs/data/dbkl-housing.md)
+The local viewer reads only the selected public facts in `.data/rental-sources/{belive,sepang}.json`. The official notice is one page per batch, so each outbound link points to the unit text on that page. Only mapped residential developments enter the viewer. The local viewer loads the photo URLs supplied by the matching BeLive room type or council notice. A property photo is labelled when a room has no published photo. Contact details and application records are excluded. The public static export contains the DBKL programme snapshot and links to the original providers. [DBKL inventory, scheme rates and map pin evidence](../docs/data/dbkl-housing.md)
 
 In **Actions → Scrape listings → Run workflow**, choose **rental_sources**. Three independent jobs check BeLive, MPSepang and DBKL. The run summary reports the count and check time for each. The DBKL artifact contains the licensed catalogue. If the government archive temporarily cannot be reached, the run marks this artifact `cached` and preserves its original check date. A changed or unreadable workbook fails validation. On a private repository the run also saves the two small preview JSON files for three days. Download them into `.data/rental-sources/`, or run the local refresh to read the offers directly. To update the public catalogue, review the DBKL artifact and update the snapshot and cutoff date together in a PR. [GitHub workflow](../.github/workflows/scrape.yml)
 

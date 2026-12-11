@@ -6,6 +6,7 @@ import { validateRentalSources } from "./rental-sources.mjs";
 export type Home = Omit<(typeof raw.homes)[number], "photo"> & {
   photo?: string;
   photos?: string[];
+  photoScope?: "room-type" | "building" | "notice";
   source?: { name: string; url: string };
   kind?: "programme" | "listing";
   priceBasis?: string;
