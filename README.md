@@ -8,7 +8,9 @@ From a fresh clone, install Node.js 22 or newer with npm, then run this in the r
 npm run demo
 ```
 
-Open the local URL printed in the terminal. The command installs the locked dependencies on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
+Open the local URL printed in the terminal. The command installs the locked dependencies and Chromium on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
+
+On a fresh Linux machine, Chromium may need system libraries to open SpeedHome. If Playwright reports missing libraries, run `npx playwright install-deps chromium` from the repository after the first setup, then rerun `npm run demo`. [Playwright Linux setup](https://playwright.dev/docs/browsers#install-system-dependencies)
 
 ## Private workspace
 
@@ -52,7 +54,7 @@ OSRM, Nominatim.
 
 ## Public atlas
 
-Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads available BeLive rooms and Sepang council apartment notices without signing in. Each result links to the operator’s offer or the council’s dated notice. See the [current sources and local preview](atlas/README.md#current-rental-notices).
+Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads advertised SpeedHome rentals in Kuala Lumpur and Petaling Jaya, BeLive rooms and Sepang council apartment notices without signing in. Each result links to its original offer. Open **Map data** for each publisher’s count and refresh time. See the [current sources and local preview](atlas/README.md#current-rental-notices).
 
 ## Commands
 

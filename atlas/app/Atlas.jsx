@@ -15,7 +15,7 @@ import {
 import { malaysiaDay } from "../lib/rental-sources.mjs";
 import { AREA_COLORS } from "../../lib/travelTime";
 import { DEFAULT_OFFICE } from "../../lib/office";
-import { inArea } from "../lib/bounds";
+import { inArea } from "../lib/bounds.mjs";
 import { Icon } from "./Icon";
 import { LineOptions } from "./LineOptions";
 import { RentalFilters } from "./RentalFilters";
@@ -82,7 +82,7 @@ function localSourceStatus(sources, homes, now) {
     let status = source.status;
     if (source.freshThrough && Date.parse(source.freshThrough) <= now) status = "stale";
     else if (status === "available" && source.count > 0 && count === 0)
-      status = source.name === "BeLive" ? "stale" : "closed";
+      status = source.name === "MPSepang" ? "closed" : "stale";
     return { ...source, count, status };
   });
 }
@@ -708,7 +708,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
             <p>
               <strong>Rental listings.</strong>{" "}
               {datasetCheckedAt && <><UpdatedAt checkedAt={datasetCheckedAt} />.{" "}</>}
-              Development pins mark the estimated starting point for each commute.
+              Commutes start at the map pin supplied for each listing.
             </p>
           ) : (
             <p>
@@ -719,9 +719,10 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
           )}
           {showingListings && localSources.length > 0 && (
             <ul className="localSourceChecks">
-              {localSources.map(({ name, status, checkedAt: sourceCheckedAt, count }) => (
+              {localSources.map(({ name, status, checkedAt: sourceCheckedAt, count, lastCount }) => (
                 <li key={name}>
                   <strong>{name}</strong>{status !== "available" && " · " + sourceStatuses[status]} · {count} {count === 1 ? "listing" : "listings"}
+                  {Number.isInteger(lastCount) && lastCount !== count && ` · ${lastCount} at last refresh`}
                   {sourceCheckedAt && <> · <UpdatedAt checkedAt={sourceCheckedAt} /></>}
                 </li>
               ))}
@@ -730,6 +731,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
           {!showingSample && (
             <p>
               See current rental listings from{" "}
+              <a href="https://speedhome.com/rent/kuala-lumpur" target="_blank" rel="noopener noreferrer">SpeedHome</a>,{" "}
               <a href={beliveInventory} target="_blank" rel="noopener noreferrer">BeLive KLCC</a> or{" "}
               <a href={councilPortal} target="_blank" rel="noopener noreferrer">MPSepang</a>.
             </p>

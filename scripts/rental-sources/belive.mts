@@ -1,11 +1,11 @@
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { writeListingSnapshot } from "./write-snapshot.mjs";
+import { createHash } from "node:crypto";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { load, type CheerioAPI } from "cheerio";
-import { isPublisherPhoto, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
+import { isPublisherPhoto } from "../../atlas/lib/rental-sources.mjs";
 import { REQUEST_DELAY_MS } from "../config";
 
 const origin = "https://www.belive.asia";
@@ -209,16 +209,7 @@ export async function refreshBeLive(
     }
   }
   const snapshot = { schemaVersion: 1, checkedAt: new Date().toISOString(), homes: [...homes.values()] };
-  validateRentalSources(snapshot, "listing");
-  const target = resolve(output);
-  await mkdir(dirname(target), { recursive: true });
-  const temporary = `${target}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, `${JSON.stringify(snapshot, null, 2)}\n`, { mode: 0o600, flag: "wx" });
-    await rename(temporary, target);
-  } finally {
-    await rm(temporary, { force: true });
-  }
+  await writeListingSnapshot(output, snapshot);
   return snapshot;
 }
 
