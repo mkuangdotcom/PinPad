@@ -310,14 +310,11 @@ h1 {
   font-weight: 580;
 }
 .timeHead output {
-  font: 500 12px var(--mono);
-  padding: 3px 8px;
-  background: #e9eee5;
-  color: #33584d;
-  border-radius: 999px;
+  font: 500 15px var(--mono);
+  color: var(--teal);
 }
 .timeControl {
-  --thumb-size: 14px;
+  --thumb-size: 16px;
   position: relative;
 }
 .timeHistogram {
@@ -380,13 +377,9 @@ h1 {
   inset-inline: calc(var(--thumb-size) / 2);
   top: 50%;
   translate: 0 -50%;
-  height: 3px;
+  height: 4px;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--teal) var(--progress),
-    #dce3da var(--progress)
-  );
+  background: var(--area-gradient, linear-gradient(90deg, var(--teal) var(--progress), #dce3da var(--progress)));
   pointer-events: none;
 }
 #limit {
@@ -410,9 +403,9 @@ h1 {
   width: var(--thumb-size);
   height: var(--thumb-size);
   border-radius: 50%;
-  background: var(--paper);
-  border: 2px solid var(--teal);
-  box-shadow: 0 1px 3px #273b2a26;
+  background: #2c5e4d;
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 1.4px #425f53, 0 2px 4px #18291e35;
 }
 #limit:focus-visible::-webkit-slider-thumb {
   outline: 2px solid #21877b;
@@ -427,9 +420,9 @@ h1 {
   width: var(--thumb-size);
   height: var(--thumb-size);
   border-radius: 50%;
-  background: var(--paper);
-  border: 2px solid var(--teal);
-  box-shadow: 0 1px 3px #273b2a26;
+  background: #2c5e4d;
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 1.4px #425f53, 0 2px 4px #18291e35;
 }
 #limit:focus-visible::-moz-range-thumb {
   outline: 2px solid #21877b;
@@ -443,9 +436,21 @@ h1 {
   color: #69736d;
   font: 10px var(--mono);
 }
-.timeReference {
-  position: absolute;
-  translate: -50% 0;
+.areaSwitch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 30px;
+  margin-top: 12px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.areaSwitch:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 @media (forced-colors: active) {
   .timeHistogram span {
@@ -739,11 +744,31 @@ h1 {
   box-shadow: 0 1px 2px #0002;
   transition: transform 0.16s;
 }
-#covered[aria-checked="true"] .switch {
+[role="switch"][aria-checked="true"] .switch {
   background: #41856b;
 }
-#covered[aria-checked="true"] .switch:after {
+[role="switch"][aria-checked="true"] .switch:after {
   transform: translateX(12px);
+}
+@media (forced-colors: active) {
+  [role="switch"] .switch {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 1px solid ButtonText;
+  }
+  [role="switch"] .switch::after {
+    top: 2px;
+    left: 2px;
+    background: ButtonText;
+    box-shadow: none;
+  }
+  [role="switch"][aria-checked="true"] .switch {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  [role="switch"][aria-checked="true"] .switch::after {
+    background: HighlightText;
+  }
 }
 #coverNote {
   font-size: 11px;
@@ -2534,4 +2559,16 @@ li[aria-selected="true"] .resultReturn {
 .empty button {
   color: var(--teal);
   text-decoration: underline;
+}
+
+.areaStatus {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 11px;
+}
+.areaStatus button { color: var(--teal); text-decoration: underline; }
+@media (max-width: 565px) {
+  .areaSwitch { margin-top: 4px; font-size: 11px; }
 }

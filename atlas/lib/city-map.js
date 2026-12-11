@@ -1,3 +1,4 @@
+import { AREA_COLORS } from "../../lib/travelTime";
 import { rideShape } from "./ride-shape";
 import maplibregl from "maplibre-gl";
 import { districtLabels, landmarks, shelter } from "./places.js";
@@ -63,6 +64,14 @@ export class CityMap {
   }
   setup() {
     const m = this.native;
+    m.addSource("commute-area", { type: "geojson", data: empty(), tolerance: 0 });
+    m.addLayer({
+      id: "commute-area-fill", type: "fill", source: "commute-area",
+      filter: ["<=", ["get", "m"], 30],
+      paint: { "fill-opacity": 0.22, "fill-antialias": false,
+        "fill-color": ["interpolate", ["linear"], ["get", "m"], 15, AREA_COLORS.green, 40, AREA_COLORS.amber,
+          65, AREA_COLORS.red, 90, AREA_COLORS.deepRed] },
+    }, m.getLayer("buildings-0") ? "buildings-0" : "region-labels");
     const districts = districtLabels.map(([name, lng, lat]) =>
       point([lng, lat], { name }),
     );

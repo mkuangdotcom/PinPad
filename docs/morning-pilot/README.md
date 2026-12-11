@@ -1,8 +1,8 @@
 # Morning timetable pilot
 
-Compare the atlas estimate with a door-to-door timetable search from each of 16 fictional homes to KLCC, KL Sentral or First Avenue in Bandar Utama. The pilot covers Wednesday 9 December 2026, every minute from 07:30 through 08:00 in Kuala Lumpur. The atlas exposes it under **Map data → Compare morning timetable commutes**. [Results for all 48 pairs](RESULTS.md)
+Compare the atlas estimate with a door-to-door timetable search from each of 16 fictional homes to KLCC, KL Sentral or First Avenue in Bandar Utama. The pilot covers Wednesday 9 December 2026, every minute from 07:30 through 08:00 in Kuala Lumpur. The offline report records the results. [Results for all 48 pairs](RESULTS.md)
 
-The Singapore Travel Time Map precomputes a median across a morning departure window using R5, a street network and scheduled transit. Its grid answers many origin and destination combinations cheaply in the browser. StayKL precomputes only the rental pins and three workplaces under review, and keeps the individual journey durations in seconds so a renter can change the departure minute or budget. StayKL implements its own transit search. [Singapore implementation](https://github.com/Vorld/singapore-travel-time-map/blob/03a05832d29399fe3424be104d088bbd3a17d8a1/IMPLEMENTATION.md) · [Singapore matrix computation](https://github.com/Vorld/singapore-travel-time-map/blob/03a05832d29399fe3424be104d088bbd3a17d8a1/traveltime-precomputation/matrix.py)
+The Singapore Travel Time Map precomputes a median across a morning departure window using R5, a street network and scheduled transit. Its grid answers many origin and destination combinations cheaply in the browser. The StayKL study saves journey durations in seconds for each sampled departure. Its offline report compares the homes at a 30-minute limit. StayKL implements its own transit search. [Singapore implementation](https://github.com/Vorld/singapore-travel-time-map/blob/03a05832d29399fe3424be104d088bbd3a17d8a1/IMPLEMENTATION.md) · [Singapore matrix computation](https://github.com/Vorld/singapore-travel-time-map/blob/03a05832d29399fe3424be104d088bbd3a17d8a1/traveltime-precomputation/matrix.py)
 
 ## Malaysian inputs
 
@@ -34,18 +34,16 @@ Install Node 22, the repository dependencies and JDK 21 with both `java` and `ja
 ```sh
 npm ci
 npm run atlas:morning -- --check
-npm run atlas:build
-npm run atlas:preview
 ```
 
-Open [the local comparison](http://127.0.0.1:4181/morning). The browser needs just the static export. A rebuild verifies the four input checksums, compiles the search and runs both engines. Its first run downloads the SHA-256-pinned R5 release to the ignored cache. For an offline first run supply the release JAR explicitly with `npm run atlas:morning -- --check --r5-jar /path/to/r5-v7.6-all.jar`. Omit `--check` to regenerate the JSON and Markdown. The pilot uses no credentials or private listings.
+Read the [saved comparison](RESULTS.md). A rebuild verifies the four input checksums, compiles the search and runs both engines. Its first run downloads the SHA-256-pinned R5 release to the ignored cache. For an offline first run supply the release JAR explicitly with `npm run atlas:morning -- --check --r5-jar /path/to/r5-v7.6-all.jar`. Omit `--check` to regenerate the JSON and Markdown. The pilot uses no credentials or private listings.
 
-A warm replay, including both engines, tests and checksum comparison, took 17 seconds on an Apple M1 with 16 GiB RAM, Node 22.24 and OpenJDK 21.0.10. Peak resident memory reported by macOS time was about 1.2 GiB. The browser result is about 127 KiB uncompressed. Larger regions, additional workplaces and other date windows need separate measurement.
+A warm replay, including both engines, tests and checksum comparison, took 17 seconds on an Apple M1 with 16 GiB RAM, Node 22.24 and OpenJDK 21.0.10. Peak resident memory reported by macOS time was about 1.2 GiB. The saved comparison data is about 127 KiB uncompressed. Larger regions, additional workplaces and other date windows need separate measurement.
 
 ## Provenance and redistribution
 
-- Prasarana Malaysia / Rapid KL via data.gov.my, licensed under CC BY 4.0. Source ZIP URLs and hashes are in the atlas network manifest. The smaller ZIPs retain routing fields and service calendars, normalize identifiers where absent, and omit presentation fields and unused stops. To recreate them from the three matching original ZIPs run `python3 scripts/morning/prepare_feeds.py /path/to/originals`. [Source manifest](../../atlas/public/assets/network.json) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Normalized input hashes](../../atlas/public/assets/morning-inputs/sha256.json)
-- Streets © OpenStreetMap contributors, from Geofabrik's 8 December 2026 Malaysia–Singapore–Brunei extract. Source SHA-256 is `1713dcf3065fbc16d2d15bdda2ff2153a887eef038b115d43e7f24622ea30f8d`. The clipped and filtered database is included under ODbL 1.0. [Bundled OSM extract](../../atlas/public/assets/morning-inputs/kl-walk.osm.pbf) · [Geofabrik extract](https://download.geofabrik.de/asia/malaysia-singapore-brunei/malaysia-singapore-brunei-261208.osm.pbf) · [OSM attribution](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+- Prasarana Malaysia / Rapid KL via data.gov.my, licensed under CC BY 4.0. Source ZIP URLs and hashes are in the atlas network manifest. The smaller ZIPs retain routing fields and service calendars, normalize identifiers where absent, and omit presentation fields and unused stops. To recreate them from the three matching original ZIPs run `python3 scripts/morning/prepare_feeds.py /path/to/originals`. [Source manifest](../../atlas/public/assets/network.json) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Normalized input hashes](../../scripts/morning/fixtures/sha256.json)
+- Streets © OpenStreetMap contributors, from Geofabrik's 8 December 2026 Malaysia–Singapore–Brunei extract. Source SHA-256 is `1713dcf3065fbc16d2d15bdda2ff2153a887eef038b115d43e7f24622ea30f8d`. The clipped and filtered database is included under ODbL 1.0. [Bundled OSM extract](../../scripts/morning/fixtures/kl-walk.osm.pbf) · [Geofabrik extract](https://download.geofabrik.de/asia/malaysia-singapore-brunei/malaysia-singapore-brunei-261208.osm.pbf) · [OSM attribution](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 
 The OSM extraction used osmium 1.19.1 with libosmium 2.23.1. Coordinates below are longitude, latitude. The second command includes the ways' referenced nodes.
 
