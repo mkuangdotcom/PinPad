@@ -93,9 +93,6 @@ export default function AtlasMap({
     city.fit(points, true);
   });
   useEffect(() => {
-    if (map && filters.line) frameLine(map, filters.line);
-  }, [map, filters.line]);
-  useEffect(() => {
     if (map) map.setCovered(covered);
   }, [map, covered]);
   useEffect(() => {
@@ -213,6 +210,11 @@ export default function AtlasMap({
     };
     return () => marker.remove();
   }, [map, destination]);
+
+  // A link with a selected line opens on its rentals after positioning the destination.
+  useEffect(() => {
+    if (map && filters.line) frameLine(map, filters.line);
+  }, [map, filters.line]);
 
   function fit() {
     if (selected) map.fit([project(selected.home), project(destination)]);

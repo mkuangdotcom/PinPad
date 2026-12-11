@@ -390,6 +390,20 @@ try {
   await page.waitForFunction(old => window.travelArea.updates > old && window.travelArea.cells.some(n => n), wide.updates);
   await waitForArea(90);
 
+  await page.goto(url + "/?line=KGL&place=bandar-utama&limit=60");
+  await waitForArea(60);
+  const lineHomes = await cards.allTextContents();
+  assert.equal(lineHomes.length, 5);
+  await assertMatches(lineHomes);
+  await page.waitForFunction(() => {
+    const bounds = document.getElementById("map").getBoundingClientRect();
+    return [...document.querySelectorAll(".pin")].every(button => {
+      const pin = button.getBoundingClientRect();
+      return pin.left >= bounds.left && pin.right <= bounds.right &&
+        pin.top >= bounds.top && pin.bottom <= bounds.bottom;
+    });
+  });
+
   for (const path of ["/morning", "/morning/", "/morning.html", "/assets/morning-commutes.json",
     "/assets/morning-trips.json", "/assets/morning-inputs/sha256.json", "/assets/morning-area/grid.json",
     "/admin", "/tracker", "/api/listings", "/api/outreach", "/.env.local"]) {
