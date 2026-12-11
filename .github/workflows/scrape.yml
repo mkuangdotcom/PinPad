@@ -87,7 +87,17 @@ jobs:
           retention-days: 3
 
   market_rooms:
-    name: Current BeLive rooms
+    name: Current ${{ matrix.publisher }} listings
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - publisher: BeLive
+            source: belive
+            test: scripts/test/belive.test.mts
+          - publisher: SpeedHome
+            source: speedhome
+            test: scripts/test/speedhome-atlas.test.mjs
     if: ${{ inputs.task == 'rental_sources' && !inputs.storage_check_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -98,18 +108,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check room extraction
-        run: node --import tsx --test scripts/test/belive.test.mts scripts/test/rental-snapshot.test.mjs
-      - name: Count available rooms
+      - name: Install Chromium for SpeedHome
+        if: matrix.source == 'speedhome'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Test the listing reader
+        run: node --import tsx --test ${{ matrix.test }} scripts/test/rental-snapshot.test.mjs
+      - name: Count current listings
         run: |
-          npm run rentals:belive
-          node scripts/rental-sources/check.mjs listing .data/rental-sources/belive.json >> "$GITHUB_STEP_SUMMARY"
+          npm run rentals:${{ matrix.source }}
+          node scripts/rental-sources/check.mjs listing .data/rental-sources/${{ matrix.source }}.json >> "$GITHUB_STEP_SUMMARY"
       - name: Save the local preview data in this private repository
         if: ${{ github.event.repository.private }}
         uses: actions/upload-artifact@v4
         with:
-          name: belive-preview
-          path: .data/rental-sources/belive.json
+          name: ${{ matrix.source }}-preview
+          path: .data/rental-sources/${{ matrix.source }}.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3

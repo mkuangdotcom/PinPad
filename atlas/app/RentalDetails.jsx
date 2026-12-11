@@ -16,10 +16,12 @@ export function accessTitle(access) {
 export function accessMinutes(access) {
   return (access.entrance ? access.min.toFixed(1) : minutes(access.min)) + " min est.";
 }
+const pinLabels = { development: "Development pin", publisher: "Publisher map pin" };
 const photoLabels = {
   "room-type": "Room-type photo",
   building: "Property photo",
   notice: "Notice photo",
+  listing: "Listing photo",
 };
 function Photo({ src, alternatives = [], width = 72, height = 72, className = "", alt = "", title }) {
   const [failed, setFailed] = useState([]);
@@ -103,7 +105,7 @@ function RentalSource({ home, checkedAt }) {
   const programme = home.kind === "programme";
   const details = [
     programme ? `Programme rent (${home.priceBasis})` : home.priceBasis,
-    home.locationPrecision === "development" && "Development pin",
+    pinLabels[home.locationPrecision],
     programme && "Vacancy unknown",
   ];
   return (
@@ -111,6 +113,7 @@ function RentalSource({ home, checkedAt }) {
       <p>{details.filter(Boolean).join(" · ")}</p>
       <p>{home.source.name} · <UpdatedAt checkedAt={home.checkedAt ?? checkedAt} /></p>
       {home.closesOn && <p>Bids close <SourceCheckDate checkedAt={home.closesOn} /></p>}
+      {home.availableFrom && <p>Available from <SourceCheckDate checkedAt={home.availableFrom} showTimezone={false} /></p>}
       <a href={home.source.url} target="_blank" rel="noopener noreferrer">
         {programme ? "View project source" : "View original listing"}
         <Icon name="rightUp" />
@@ -374,7 +377,7 @@ export function TripSheet({
           <strong className="ticketMinutes">{minutes(trip.totalMin)}</strong>
           <p>
             <strong>
-              {home.locationPrecision === "development" ? "minutes from development pin" : "minutes door to door"}
+              {pinLabels[home.locationPrecision] ? "minutes from " + pinLabels[home.locationPrecision].toLowerCase() : "minutes door to door"}
             </strong>To {destination.name}
           </p>
         </div>

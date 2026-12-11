@@ -69,6 +69,19 @@ export function parseSpeedHomeProperties(raw: string | null): (SpeedHomeProperty
   return content;
 }
 
+// A card's title slug can change. Its final property code identifies the ad.
+export function speedHomeDetailLinks(hrefs: string[]) {
+  const byCode = new Map<string, string | null>();
+  for (const href of hrefs) {
+    const match = href.match(/^https:\/\/speedhome\.com\/details\/[a-z0-9_-]+-([a-z0-9]+)\/?$/i);
+    if (!match) continue;
+    const code = match[1].toLowerCase();
+    if (byCode.has(code) && byCode.get(code) !== href) byCode.set(code, null);
+    else byCode.set(code, href);
+  }
+  return byCode;
+}
+
 export const speedhome: SourceAdapter = {
   name: "speedhome",
   alwaysRefreshDetails: true,
@@ -80,7 +93,11 @@ export const speedhome: SourceAdapter = {
     const resp = await p.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
     if (!resp || resp.status() !== 200) throw new SourceError(`HTTP ${resp?.status() ?? "no response"}`);
     await p.waitForTimeout(1500);
-    const raw = await p.evaluate(() => document.getElementById("__NEXT_DATA__")?.textContent ?? null);
+    const { raw, links: cardLinks } = await p.evaluate(() => ({
+      raw: document.getElementById("__NEXT_DATA__")?.textContent ?? null,
+      links: Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"), (a) => a.href),
+    }));
+    const details = speedHomeDetailLinks(cardLinks);
     const props = parseSpeedHomeProperties(raw);
     const links: ListingLink[] = [];
     let malformedCount = 0;
@@ -90,13 +107,15 @@ export const speedhome: SourceAdapter = {
         continue;
       }
       if (prop.isRented || prop.active === false) continue;
-      if (typeof prop.slug !== "string" || !prop.slug.trim()) {
+      const code = typeof prop.slug === "string" && prop.slug.split("-").pop()?.toLowerCase();
+      const original = code && details.get(code);
+      if (!original) {
         malformedCount++;
         continue;
       }
       const sourceId = String(prop.id);
       cache.set(sourceId, prop);
-      links.push({ url: `${BASE}/rent/${prop.slug}`, sourceId });
+      links.push({ url: original, sourceId });
     }
     return { links, itemCount: props.length, malformedCount };
   },

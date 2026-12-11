@@ -1,12 +1,12 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { writeListingSnapshot } from "./write-snapshot.mjs";
+import { readFile } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
 import { get } from "node:https";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import * as tls from "node:tls";
 import { pathToFileURL } from "node:url";
 import { load } from "cheerio";
-import { isPublisherPhoto, malaysiaDay, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
+import { isPublisherPhoto, malaysiaDay } from "../../atlas/lib/rental-sources.mjs";
 
 const noticeUrl = "https://epharta.mpsepang.gov.my/home/advertisement_premis";
 const maxNoticeBytes = 1024 * 1024;
@@ -186,16 +186,8 @@ async function main(args: string[]) {
     throw new Error("Usage: node --import tsx scripts/rental-sources/sepang.mts --output <file>");
   }
   const html = await fetchNotice();
-  const snapshot = validateRentalSources(parseSepangNotice(html, new Date()), "listing");
-  const output = resolve(args[1]);
-  const temporary = `${output}.${randomUUID()}.tmp`;
-  await mkdir(dirname(output), { recursive: true });
-  try {
-    await writeFile(temporary, `${JSON.stringify(snapshot, null, 2)}\n`, { flag: "wx", mode: 0o600 });
-    await rename(temporary, output);
-  } finally {
-    await rm(temporary, { force: true });
-  }
+  const snapshot = parseSepangNotice(html, new Date());
+  await writeListingSnapshot(args[1], snapshot);
   console.log(`MPSepang: ${snapshot.homes.length} current residential vacancies`);
 }
 
