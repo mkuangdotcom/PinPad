@@ -36,12 +36,23 @@ jobs:
       - name: Test catalogue reader
         run: python3 -B -m unittest discover -s scripts/rental-sources -p test_dbkl.py
       - name: Refresh and check the public catalogue
+        id: catalogue
         run: |
-          python3 -B scripts/rental-sources/dbkl.py --output .data/rental-sources/dbkl.json
+          if python3 -B scripts/rental-sources/dbkl.py --output .data/rental-sources/dbkl.json; then
+            echo "label=fresh" >> "$GITHUB_OUTPUT"
+          else
+            code=$?
+            if [ "$code" != 75 ]; then exit "$code"; fi
+            echo "::warning::DBKL archive temporarily unavailable. Returning the dated, reviewed catalogue."
+            echo "DBKL live download unavailable. Showing the last reviewed snapshot with its original check time." >> "$GITHUB_STEP_SUMMARY"
+            mkdir -p .data/rental-sources
+            cp atlas/data/rental-sources.json .data/rental-sources/dbkl.json
+            echo "label=cached" >> "$GITHUB_OUTPUT"
+          fi
           node scripts/rental-sources/check.mjs programme .data/rental-sources/dbkl.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dbkl-housing-programmes
+          name: dbkl-housing-programmes-${{ steps.catalogue.outputs.label }}
           path: .data/rental-sources/dbkl.json
           include-hidden-files: true
           if-no-files-found: error

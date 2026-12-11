@@ -1,15 +1,15 @@
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import type { IncomingMessage } from "node:http";
+import { get } from "node:https";
 import { dirname, resolve } from "node:path";
+import * as tls from "node:tls";
 import { pathToFileURL } from "node:url";
-import { promisify } from "node:util";
 import { load } from "cheerio";
 import { malaysiaDay, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
 
 const noticeUrl = "https://epharta.mpsepang.gov.my/home/advertisement_premis";
 const maxNoticeBytes = 1024 * 1024;
-const run = promisify(execFile);
 // OpenStreetMap way 1277872929 identifies the development, including several apartment blocks.
 const siantan = { name: "Pangsapuri Siantan", area: "Putra Perdana", lat: 2.94664, lng: 101.62081 };
 const money = "(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{2}))?";
@@ -142,17 +142,34 @@ export function parseSepangNotice(html: string, checkedAt: Date) {
 }
 
 async function fetchNotice() {
-  // Use the system TLS trust configuration for the council endpoint.
-  const { stdout } = await run("curl", [
-    "--disable", "--fail", "--silent", "--show-error", "--proto", "=https",
-    "--max-time", "15", "--max-filesize", String(maxNoticeBytes),
-    "--write-out", "\n%{http_code}|%{content_type}", noticeUrl,
-  ], { encoding: "utf8", maxBuffer: maxNoticeBytes + 1024, timeout: 16_000 });
-  const metadataStart = stdout.lastIndexOf("\n");
-  if (!/^200\|text\/html\b/i.test(stdout.slice(metadataStart + 1))) {
+  // MPSepang omits this Sectigo intermediate. Supply it to this request only and
+  // still require the chain to end at a normally trusted root. A new issuer with
+  // a complete server chain works with the existing trust store.
+  // https://www.sectigo.com/knowledge-base/detail/Sectigo-new-Public-Roots-and-Issuing-CAs-Hierarchy
+  const intermediate = await readFile(new URL("./sectigo-dv-r36.crt", import.meta.url), "utf8");
+  const nodeTls: typeof tls & { getCACertificates?: () => string[] } = tls;
+  const trustedCertificates = nodeTls.getCACertificates?.() ?? tls.rootCertificates;
+  const response = await new Promise<IncomingMessage>((resolveResponse, reject) => {
+    get(noticeUrl, {
+      ca: [...trustedCertificates, intermediate],
+      rejectUnauthorized: true,
+      allowPartialTrustChain: false,
+      signal: AbortSignal.timeout(15_000),
+    }, resolveResponse).once("error", reject);
+  });
+  if (response.statusCode !== 200 || !/^text\/html\b/i.test(response.headers["content-type"] ?? "")) {
+    response.destroy();
     throw new Error("MPSepang did not return an HTML notice");
   }
-  return stdout.slice(0, metadataStart);
+
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  for await (const chunk of response) {
+    bytes += chunk.length;
+    if (bytes > maxNoticeBytes) throw new Error("MPSepang notice exceeds the size limit");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, bytes).toString("utf8");
 }
 
 async function main(args: string[]) {

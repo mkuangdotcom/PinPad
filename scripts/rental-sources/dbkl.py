@@ -8,7 +8,10 @@ import os
 from pathlib import Path
 import posixpath
 import re
+import sys
 from tempfile import NamedTemporaryFile
+from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
@@ -41,6 +44,8 @@ DEVELOPMENTS = (
 )
 
 MAX_BYTES = 2 * 1024 * 1024
+DOWNLOAD_TIMEOUT = 15
+RETRY_DELAYS = (2, 5, None)
 SHEET = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 OFFICE_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 PACKAGE_REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
@@ -48,11 +53,35 @@ WORKSHEET_REL_TYPE = OFFICE_REL[1:-1] + "/worksheet"
 HEADER_CATEGORY = "KATEGORI"
 HEADER_NAME = "NAMA KAWASAN PERUMAHAN"
 RENTAL_CATEGORY = "SEWA DAN JUAL"
+TEMPORARY_FAILURE_EXIT = 75
+
+
+class ArchiveUnavailable(OSError):
+    """The workbook download exhausted its retries after a transient failure."""
+
+
+def is_transient_download_error(error):
+    if isinstance(error, HTTPError):
+        return error.code in {408, 500, 502, 503, 504} and not error.headers.get("Retry-After")
+    reason = error.reason if isinstance(error, URLError) else error
+    return isinstance(reason, (TimeoutError, ConnectionResetError, ConnectionAbortedError))
 
 
 def download_workbook():
-    with urlopen(WORKBOOK_URL, timeout=20) as response:
-        data = response.read(MAX_BYTES + 1)
+    for delay in RETRY_DELAYS:
+        try:
+            with urlopen(WORKBOOK_URL, timeout=DOWNLOAD_TIMEOUT) as response:
+                data = response.read(MAX_BYTES + 1)
+            break
+        except OSError as error:
+            if isinstance(error, HTTPError):
+                error.close()
+            if not is_transient_download_error(error):
+                raise
+            if delay is None:
+                raise ArchiveUnavailable(str(error)) from error
+            print(f"DBKL archive download failed ({error}). Retrying in {delay}s.", file=sys.stderr)
+            sleep(delay)
     if len(data) > MAX_BYTES:
         raise ValueError("DBKL workbook exceeds the download size limit")
     return data
@@ -182,6 +211,8 @@ def main():
     try:
         snapshot = build_snapshot(download_workbook())
         write_snapshot(args.output, snapshot)
+    except ArchiveUnavailable as error:
+        parser.exit(TEMPORARY_FAILURE_EXIT, f"DBKL archive unavailable after retries: {error}\n")
     except (OSError, ValueError, KeyError, BadZipFile, ET.ParseError) as error:
         parser.exit(1, f"DBKL catalogue refresh failed: {error}\n")
     print(f"Checked DBKL catalogue for {len(snapshot['homes'])} programmes.")

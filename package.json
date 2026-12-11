@@ -20,8 +20,8 @@
     "rentals:refresh": "node scripts/rental-sources/refresh.mjs",
     "rentals:test": "node --import tsx --test scripts/test/sepang.test.mts scripts/test/rental-snapshot.test.mjs scripts/test/belive.test.mts",
     "atlas:local-rentals": "node atlas/preview.mjs --local-rentals",
-    "rentals:sepang": "node --import tsx scripts/rental-sources/sepang.mts --output .data/rental-sources/sepang.json",
-    "rentals:belive": "node --import tsx scripts/rental-sources/belive.mts --output .data/rental-sources/belive.json"
+    "rentals:sepang": "node scripts/rental-sources/refresh.mjs sepang",
+    "rentals:belive": "node scripts/rental-sources/refresh.mjs belive"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",

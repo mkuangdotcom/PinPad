@@ -489,7 +489,7 @@ try {
     const metadata = surface.locator(".rentalSource");
     const text = await metadata.innerText();
     assert.match(text, /Development pin/);
-    const when = metadata.locator("time");
+    const when = metadata.locator("time").first();
     const date = new Intl.DateTimeFormat("en-MY", {
       dateStyle: "medium",
       timeZone: "Asia/Kuala_Lumpur",
@@ -540,6 +540,19 @@ try {
     locationPrecision: "development",
     closesOn: "2026-12-12",
   };
+  const localRentalB = {
+    ...localRental,
+    id: "sepang-fictional-b",
+    name: "Fictional council unit B",
+    price: 650,
+    source: { ...localRental.source, url: "https://example.com/council-notice-b" },
+  };
+  const localRentalC = {
+    ...localRental,
+    id: "sepang-fictional-c",
+    name: "Fictional council unit C",
+    price: 750,
+  };
   const localRoom = {
     id: "belive-fictional-room",
     name: "Fictional private room",
@@ -555,17 +568,19 @@ try {
     checkedAt: "2026-12-09T16:00:00Z",
     freshThrough: "2026-12-12T16:00:00Z",
   };
-  await page.route(localEndpoint, (route) => route.fulfill({
-    json: {
-      schemaVersion: 1,
-      checkedAt: "2026-12-12T09:00:00Z",
-      homes: [
-        localRoom,
-        localRental,
-        { ...localRental, id: "sepang-fictional-b", name: "Fictional council unit B", closesOn: "2026-12-11" },
-      ],
-    },
-  }));
+  const latestCheck = "2026-12-12T09:00:00Z";
+  const success = { schemaVersion: 1, checkedAt: latestCheck };
+  let envelope = {
+    ...success,
+    homes: [
+      localRoom,
+      localRental,
+      localRentalB,
+      localRentalC,
+      { ...localRental, id: "sepang-fictional-expired", name: "Expired fictional unit", closesOn: "2026-12-11" },
+    ],
+  };
+  await page.route(localEndpoint, (route) => route.fulfill({ json: envelope }));
   await page.clock.setFixedTime("2026-12-12T15:58:00Z");
   await page.goto(url + "/");
   await browseAll.waitFor();
@@ -577,13 +592,13 @@ try {
   assert.match(await preview.innerText(), /From RM 980/);
   assert.equal((await readSource(preview)).url, localRoom.source.url);
   await preview.getByRole("button", { name: "Close listing preview" }).click();
-  assert.equal(await browseAll.innerText(), "Browse all 2");
+  assert.equal(await browseAll.innerText(), "Browse all 4");
   await browseAll.click();
   const listings = page.getByRole("dialog", { name: "Rental listings" });
   await listings.waitFor();
   const localCards = listings.getByRole("listitem");
   assert.deepEqual(await listings.getByRole("heading", { level: 3 }).allTextContents(), [
-    localRoom.name, localRental.name,
+    localRoom.name, localRental.name, localRentalB.name, localRentalC.name,
   ]);
   const councilCard = localCards.nth(1);
   assert.match(await councilCard.innerText(), /Minimum bid RM 500/);
@@ -594,6 +609,43 @@ try {
   );
   assert.equal(await localCards.first().locator("time").getAttribute("datetime"), localRoom.checkedAt);
   await listings.getByRole("button", { name: "Close rental sources" }).click();
+
+  await search("2.748, 101.712");
+  const groupPin = page.getByRole("button", { name: /^3 rentals at this pin/ });
+  await groupPin.waitFor();
+  assert.equal(await page.locator(".pin").count(), 1);
+  await groupPin.press("Enter");
+  const choices = page.getByRole("dialog", { name: "3 rentals at this pin" });
+  await choices.waitFor();
+  assert.deepEqual(await choices.getByRole("listitem").locator("strong").allTextContents(), [
+    localRental.name, localRentalB.name, localRentalC.name,
+  ]);
+  await page.keyboard.press("Escape");
+  await choices.waitFor({ state: "hidden" });
+  assert(await groupPin.evaluate((pin) => pin === document.activeElement));
+  await groupPin.click();
+  await choices.getByRole("button", { name: /^Fictional council unit B.*Minimum bid RM 650/ }).press("Enter");
+  await preview.getByRole("heading", { name: localRentalB.name }).waitFor();
+  assert.equal((await readSource(preview)).url, localRentalB.source.url);
+  await preview.getByRole("button", { name: "View trip" }).click();
+  await sheet.getByRole("heading", { name: localRentalB.name }).waitFor();
+  assert.equal((await readSource(sheet)).url, localRentalB.source.url);
+  await browse.click();
+
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await form.getByLabel("Maximum", { exact: true }).fill("700");
+  await form.getByRole("button", { name: "Show 2 rentals" }).click();
+  const filteredPin = page.getByRole("button", { name: /^2 rentals at this pin/ });
+  await filteredPin.click();
+  const filteredChoices = page.getByRole("dialog", { name: "2 rentals at this pin" });
+  await filteredChoices.waitFor();
+  assert.deepEqual(await filteredChoices.getByRole("listitem").locator("strong").allTextContents(), [
+    localRental.name, localRentalB.name,
+  ]);
+  await filteredChoices.getByRole("button", { name: /^Fictional council unit A/ }).click();
+  await preview.getByRole("heading", { name: localRental.name }).waitFor();
+  assert.equal((await readSource(preview)).url, localRental.source.url);
+
   await datasetPicker.selectOption("sourced");
   assert.equal(new URL(page.url()).searchParams.get("dataset"), "sourced");
   await page.reload();
@@ -605,6 +657,49 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByText("No current rental listings").waitFor();
   assert.equal(await browseAll.count(), 0);
+
+  await page.clock.setFixedTime("2026-12-12T15:58:00Z");
+  envelope = {
+    ...success,
+    homes: [localRoom],
+    sources: [
+      { name: "BeLive", status: "available", checkedAt: localRoom.checkedAt, count: 1 },
+      { name: "MPSepang", status: "missing", checkedAt: null, count: 0 },
+    ],
+  };
+  const dataButton = page.getByRole("button", { name: "Map data" });
+  const mapData = page.getByRole("dialog", { name: "About this map" });
+  await page.goto(url + "/?dataset=local");
+  await page.getByRole("status").filter({ hasText: /MPSepang snapshot missing · 1 listing in this feed/ }).waitFor();
+  assert.equal(await browseAll.innerText(), "Browse all 1");
+  await dataButton.click();
+  await mapData.getByText(/BeLive · Checked · 1 listing/).waitFor();
+  await mapData.getByText(/MPSepang · Snapshot missing · 0 listings/).waitFor();
+
+  envelope = {
+    ...success,
+    homes: [],
+    sources: [{ name: "BeLive", status: "available", checkedAt: latestCheck, count: 0 }],
+  };
+  for (const path of ["/", "/?dataset=local"]) {
+    await page.goto(url + path);
+    await page.getByText("No current rental listings").waitFor();
+    assert.equal(await datasetPicker.inputValue(), "local");
+    await dataButton.click();
+    await mapData.getByText(/BeLive · Checked · 0 listings/).waitFor();
+  }
+
+  envelope = {
+    ...success,
+    checkedAt: null,
+    homes: [],
+    sources: [{ name: "BeLive", status: "failed", checkedAt: null, count: 0 }],
+  };
+  await page.goto(url + "/?dataset=local");
+  await page.getByText("No current rental listings").waitFor();
+  await dataButton.click();
+  await mapData.getByText(/BeLive · Refresh failed · 0 listings/).waitFor();
+  assert.equal(await mapData.locator(".localSourceChecks time").count(), 0);
   await page.unroute(localEndpoint);
 
   await page.setViewportSize({ width: 390, height: 844 });
