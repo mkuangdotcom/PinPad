@@ -4,20 +4,19 @@
  *  - "file":     local JSON under .data/ (development, or fully-local usage)
  * Server-side only — never import from client components.
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Listing, Outreach, PricePoint, WalkCache, WalkEntry } from "./types";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface Db {
   listListings(): Promise<Listing[]>;
-  /** Insert-or-update by (source, sourceId); returns ids of rows whose price changed or that are new. */
+  /** Insert-or-update scraped details and prices, preserving operator-controlled flags. */
   upsertListings(rows: Listing[]): Promise<{ created: number; updated: number }>;
   createListing(row: Listing): Promise<void>;
   updateListing(id: string, patch: Partial<Listing>): Promise<void>;
   deleteListing(id: string): Promise<void>;
-  /** Mark listings of a source not seen since `cutoffIso` as inactive. */
-  deactivateStale(source: string, cutoffIso: string): Promise<number>;
   getWalkCache(): Promise<WalkCache>;
   setWalkEntries(listingId: string, entries: WalkEntry[]): Promise<void>;
   /** Drop a listing's cached walk times (after its coordinates change); the nightly scrape re-routes it. */
@@ -35,82 +34,121 @@ const DATA_DIR = join(process.cwd(), ".data");
 const f = (name: string) => join(DATA_DIR, name);
 
 function readJson<T>(name: string, fallback: T): T {
-  if (!existsSync(f(name))) return fallback;
-  return JSON.parse(readFileSync(f(name), "utf8")) as T;
+  try {
+    return JSON.parse(readFileSync(f(name), "utf8")) as T;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    throw error;
+  }
 }
 
 function writeJson(name: string, value: unknown) {
   mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(f(name), JSON.stringify(value, null, 1));
+  const temporary = f(`.${name}.${randomUUID()}.tmp`);
+  try {
+    writeFileSync(temporary, JSON.stringify(value, null, 1), { mode: 0o600 });
+    renameSync(temporary, f(name));
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
+}
+
+// One atomic replacement commits the current listings and their price changes together.
+const LISTINGS_STORE_FILE = "listings-store.json";
+interface ListingsStore {
+  listings: Listing[];
+  priceHistory: PricePoint[];
+}
+
+function readListingsStore() {
+  const store = readJson<ListingsStore | undefined>(LISTINGS_STORE_FILE, undefined);
+  if (store !== undefined && (!Array.isArray(store?.listings) || !Array.isArray(store.priceHistory))) {
+    throw new Error("Invalid local listings store");
+  }
+  return store;
+}
+
+function loadListingsStore(): ListingsStore {
+  // An existing installation migrates on its first successful write.
+  return readListingsStore() ?? {
+    listings: readJson<Listing[]>("listings.json", []),
+    priceHistory: readJson<PricePoint[]>("price-history.json", []),
+  };
+}
+
+async function updateListingsStore<T>(update: (store: ListingsStore) => T): Promise<T> {
+  const { lock } = await import("proper-lockfile");
+  mkdirSync(DATA_DIR, { recursive: true });
+  const release = await lock(f(LISTINGS_STORE_FILE), {
+    realpath: false,
+    retries: { retries: 50, minTimeout: 50, maxTimeout: 250 },
+  });
+  try {
+    const store = loadListingsStore();
+    const result = update(store);
+    writeJson(LISTINGS_STORE_FILE, store);
+    return result;
+  } finally {
+    await release();
+  }
 }
 
 const fileDb: Db = {
   async listListings() {
-    return readJson<Listing[]>("listings.json", []);
+    return readListingsStore()?.listings ?? readJson<Listing[]>("listings.json", []);
   },
 
   async upsertListings(rows) {
-    const all = readJson<Listing[]>("listings.json", []);
-    const byKey = new Map(all.map((l) => [`${l.source}|${l.sourceId}`, l]));
-    const pricePoints: PricePoint[] = [];
-    let created = 0,
-      updated = 0;
-    for (const row of rows) {
-      const key = `${row.source}|${row.sourceId}`;
-      const existing = byKey.get(key);
-      if (existing) {
-        if (existing.priceRm !== row.priceRm) {
-          pricePoints.push({ listingId: existing.id, priceRm: row.priceRm, seenAt: row.lastSeen });
+    return updateListingsStore((store) => {
+      const byKey = new Map(store.listings.map((l) => [`${l.source}|${l.sourceId}`, l]));
+      let created = 0,
+        updated = 0;
+      for (const row of rows) {
+        const key = `${row.source}|${row.sourceId}`;
+        const existing = byKey.get(key);
+        if (existing) {
+          updated++;
+          if (Date.parse(row.lastSeen) < Date.parse(existing.lastSeen)) continue;
+          if (existing.priceRm !== row.priceRm) {
+            store.priceHistory.push({ listingId: existing.id, priceRm: row.priceRm, seenAt: row.lastSeen });
+          }
+          Object.assign(existing, row, {
+            id: existing.id,
+            firstSeen: existing.firstSeen,
+            isActive: existing.isActive ?? true,
+            isFav: existing.isFav,
+            // a scrape that couldn't see the contact must not erase one we have
+            phone: row.phone ?? existing.phone ?? null,
+            contactName: row.contactName ?? existing.contactName ?? null,
+          });
+        } else {
+          byKey.set(key, { ...row, isActive: true, isFav: false });
+          store.priceHistory.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
+          created++;
         }
-        Object.assign(existing, row, {
-          id: existing.id,
-          firstSeen: existing.firstSeen,
-          // a scrape that couldn't see the contact must not erase one we have
-          phone: row.phone ?? existing.phone ?? null,
-          contactName: row.contactName ?? existing.contactName ?? null,
-        });
-        updated++;
-      } else {
-        byKey.set(key, row);
-        pricePoints.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
-        created++;
       }
-    }
-    writeJson("listings.json", [...byKey.values()]);
-    if (pricePoints.length) await fileDb.addPricePoints(pricePoints);
-    return { created, updated };
+      store.listings = [...byKey.values()];
+      return { created, updated };
+    });
   },
 
   async createListing(row) {
-    const all = readJson<Listing[]>("listings.json", []);
-    all.push(row);
-    writeJson("listings.json", all);
+    await updateListingsStore((store) => { store.listings.push(row); });
   },
 
   async updateListing(id, patch) {
-    const all = readJson<Listing[]>("listings.json", []);
-    const idx = all.findIndex((l) => l.id === id);
-    if (idx === -1) throw new Error(`listing ${id} not found`);
-    all[idx] = { ...all[idx], ...patch, id };
-    writeJson("listings.json", all);
+    await updateListingsStore((store) => {
+      const idx = store.listings.findIndex((l) => l.id === id);
+      if (idx === -1) throw new Error(`listing ${id} not found`);
+      store.listings[idx] = { ...store.listings[idx], ...patch, id };
+    });
   },
 
   async deleteListing(id) {
-    const all = readJson<Listing[]>("listings.json", []);
-    writeJson("listings.json", all.filter((l) => l.id !== id));
-  },
-
-  async deactivateStale(source, cutoffIso) {
-    const all = readJson<Listing[]>("listings.json", []);
-    let n = 0;
-    for (const l of all) {
-      if (l.source === source && l.isActive && l.lastSeen < cutoffIso) {
-        l.isActive = false;
-        n++;
-      }
-    }
-    writeJson("listings.json", all);
-    return n;
+    await updateListingsStore((store) => {
+      store.listings = store.listings.filter((l) => l.id !== id);
+    });
   },
 
   async getWalkCache() {
@@ -130,13 +168,11 @@ const fileDb: Db = {
   },
 
   async addPricePoints(points) {
-    const all = readJson<PricePoint[]>("price-history.json", []);
-    all.push(...points);
-    writeJson("price-history.json", all);
+    await updateListingsStore((store) => { store.priceHistory.push(...points); });
   },
 
   async listPriceHistory() {
-    return readJson<PricePoint[]>("price-history.json", []);
+    return readListingsStore()?.priceHistory ?? readJson<PricePoint[]>("price-history.json", []);
   },
 
   async listOutreach() {
@@ -217,20 +253,32 @@ function listingToRow(l: Partial<Listing>): Record<string, unknown> {
   return row;
 }
 
-/** PostgREST caps responses at 1000 rows; page through to get everything. */
+const pageOrder = {
+  listings: ["id"],
+  price_history: ["id"],
+  outreach: ["listing_id"],
+  walk_cache: ["listing_id", "station_id"],
+} as const;
+
+/** Supabase projects can set a lower row limit than the requested page size. */
 async function selectAll(
   client: SupabaseClient,
-  table: string,
+  table: keyof typeof pageOrder,
   columns: string
 ): Promise<Record<string, unknown>[]> {
   const page = 1000;
   const out: Record<string, unknown>[] = [];
-  for (let from = 0; ; from += page) {
-    const { data, error } = await client.from(table).select(columns).range(from, from + page - 1);
+  let total: number | null = null;
+  do {
+    const from = out.length;
+    let query = client.from(table).select(columns, from === 0 ? { count: "exact" } : {});
+    for (const column of pageOrder[table]) query = query.order(column);
+    const { data, count, error } = await query.range(from, from + page - 1);
     if (error) throw error;
-    out.push(...((data ?? []) as unknown as Record<string, unknown>[]));
-    if (!data || data.length < page) break;
-  }
+    if (!data?.length) break;
+    if (from === 0) total = count;
+    out.push(...(data as unknown as Record<string, unknown>[]));
+  } while (total === null || out.length < total);
   return out;
 }
 
@@ -242,53 +290,12 @@ function makeSupabaseDb(client: SupabaseClient): Db {
     },
 
     async upsertListings(rows) {
-      // fetch existing keys to detect price changes / preserve first_seen + stars
-      const existing = (await selectAll(
-        client,
-        "listings",
-        "id, source, source_id, price_rm, first_seen, is_fav, phone, contact_name"
-      )) as {
-        id: string;
-        source: string;
-        source_id: string;
-        price_rm: number;
-        first_seen: string;
-        is_fav: boolean;
-        phone: string | null;
-        contact_name: string | null;
-      }[];
-      const byKey = new Map(existing.map((r) => [`${r.source}|${r.source_id}`, r]));
-      const pricePoints: PricePoint[] = [];
-      let created = 0,
-        updated = 0;
-      // every row must carry the same keys: PostgREST bulk upserts fill
-      // missing columns with NULL (not the default), clobbering is_fav
-      const payload = rows.map((row) => {
-        const prev = byKey.get(`${row.source}|${row.sourceId}`);
-        if (prev) {
-          updated++;
-          if (prev.price_rm !== row.priceRm) {
-            pricePoints.push({ listingId: prev.id, priceRm: row.priceRm, seenAt: row.lastSeen });
-          }
-          return listingToRow({
-            ...row,
-            id: prev.id,
-            firstSeen: prev.first_seen,
-            isFav: row.isFav ?? !!prev.is_fav,
-            phone: row.phone ?? prev.phone ?? null,
-            contactName: row.contactName ?? prev.contact_name ?? null,
-          });
-        }
-        created++;
-        pricePoints.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
-        return listingToRow({ ...row, isFav: row.isFav ?? false });
-      });
-      const { error } = await client
-        .from("listings")
-        .upsert(payload, { onConflict: "source,source_id" });
+      if (!rows.length) return { created: 0, updated: 0 };
+      const { data, error } = await client
+        .rpc("save_scraped_listings", { batch: rows.map(listingToRow) })
+        .single<{ created: number; updated: number }>();
       if (error) throw error;
-      if (pricePoints.length) await this.addPricePoints(pricePoints);
-      return { created, updated };
+      return data;
     },
 
     async createListing(row) {
@@ -304,18 +311,6 @@ function makeSupabaseDb(client: SupabaseClient): Db {
     async deleteListing(id) {
       const { error } = await client.from("listings").delete().eq("id", id);
       if (error) throw error;
-    },
-
-    async deactivateStale(source, cutoffIso) {
-      const { data, error } = await client
-        .from("listings")
-        .update({ is_active: false })
-        .eq("source", source)
-        .eq("is_active", true)
-        .lt("last_seen", cutoffIso)
-        .select("id");
-      if (error) throw error;
-      return data?.length ?? 0;
     },
 
     async getWalkCache() {

@@ -51,8 +51,9 @@ export const MAX_PAGES_PER_AREA = 2;
 /** Listings seen more recently than this many hours skip the detail re-fetch. */
 export const DETAIL_REFRESH_HOURS = 20;
 
-/** A listing missing from its source for this many days is marked inactive. */
-export const STALE_AFTER_DAYS = 3;
+/** Bound the amount of verified data held before a storage write. */
+export const SCRAPE_WRITE_BATCH_SIZE = 20;
+export const SCRAPE_WRITE_MAX_DELAY_MS = 5000;
 
 /** Milliseconds between outbound requests (plus jitter). */
 export const REQUEST_DELAY_MS = 1600;

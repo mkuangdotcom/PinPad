@@ -50,6 +50,8 @@ npm run ingest:gtfs    # refresh data/rail.json + rail-graph.json from data.gov.
 npm run scrape         # scrape iBilik + mudah.my + SpeedHome, compute walk times
 npm run scrape -- --source=ibilik --areas=kuala-lumpur/ttdi --max-pages=1  # targeted
 npm run scrape -- --refresh                                 # re-fetch known listings too
+npm run scrape -- --dry-run                                 # show counts without writing
+npm run scrape:test                                         # offline scraper tests
 npm run build          # production build
 ```
 
@@ -57,11 +59,29 @@ mudah.my and SpeedHome load through headless Chromium — run
 `npx playwright install chromium` once before scraping locally.
 Scraper areas, page caps, and rate limits live in `scripts/config.ts`.
 
+Scrapes save usable listings and report a nonzero exit status for source or
+storage failures, even when some results were saved. The source indexes cover
+a limited set of listings, so absence from a scan leaves the stored listing as
+it was. Use **Mark gone** in `/admin` to deactivate a listing and **Restore**
+to reactivate it. Scrapes can still refresh a hidden listing's details.
+The 20-hour iBilik detail refresh window starts at the last successful
+detail check.
+
 ## Storage
 
 With no env vars set, data lives in `.data/*.json` (gitignored) — fine for
 local-only use. Set `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` and both the app and
 the scraper switch to Supabase, which is what the deployed site uses.
+
+Before the next Supabase scrape, apply the updated [schema](supabase/schema.sql)
+in the SQL editor. It adds a private function that saves each batch of rentals
+and their price changes together. A failed batch can be retried.
+
+When upgrading a local JSON store, stop the older app and any running or
+scheduled scraper (including the Mac job). Restart them on the updated version.
+The first successful write imports `listings.json` and `price-history.json`
+into `.data/listings-store.json`. Older versions still write to the original
+files, while the updated app reads the new snapshot.
 
 ## Deploying (one-time, ~15 minutes)
 

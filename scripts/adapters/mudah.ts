@@ -13,7 +13,7 @@
  * are flagged approximate in notes.
  */
 import type { Gender, RoomType } from "../../lib/types";
-import type { SourceAdapter } from "./ibilik";
+import { parseNextData, SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
 import { REQUEST_DELAY_MS, USER_AGENT, MUDAH_MAX_KM_FROM_CENTER } from "../config";
 import { haversineMeters } from "../../lib/geo";
 import { extractGender, extractMinTerm } from "../lib/extract";
@@ -85,7 +85,11 @@ async function geocodeArea(query: string): Promise<{ lat: number; lng: number } 
     url.searchParams.set("format", "json");
     url.searchParams.set("limit", "1");
     url.searchParams.set("countrycodes", "my");
-    const res = await fetch(url, { headers: { "user-agent": "stay-personal-rent-map/0.1" } });
+    const res = await fetch(url, {
+      headers: { "user-agent": "stay-personal-rent-map/0.1" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) throw new Error("area geocoding failed");
     const data = (await res.json()) as { lat: string; lon: string }[];
     const hit = data[0] ? { lat: Number(data[0].lat), lng: Number(data[0].lon) } : null;
     geoCache.set(query, hit);
@@ -146,9 +150,30 @@ const adCache = new Map<string, MudahAd>();
 // filter (roommate_gender_id=1|2) — ads on those pages are known restricted.
 const genderById = new Map<string, Gender>();
 
+export function parseMudahAds(raw: string | null, area: string): (MudahAd | null)[] {
+  type Entry = { attributes?: MudahAd; links?: { imageBaseurl?: string } };
+  const data = parseNextData(raw) as {
+    props?: {
+      pageProps?: { initialStore?: { ads?: unknown } };
+      initialState?: { adListing?: { byID?: Record<string, Entry> } };
+    };
+  } | null;
+  // The two verticals have different schemas, including when they return zero ads.
+  const rooms = data?.props?.pageProps?.initialStore?.ads;
+  const byId = data?.props?.initialState?.adListing?.byID;
+  const isRooms = area.split("?")[0].endsWith("/rooms-for-rent");
+  const list: (Entry | null)[] | null = isRooms
+    ? Array.isArray(rooms) ? rooms : null
+    : byId && typeof byId === "object" && !Array.isArray(byId) ? Object.values(byId) : null;
+  if (!list) throw new SourceError("unrecognized Mudah listing payload");
+  return list.map((ad) =>
+    ad?.attributes ? { ...ad.attributes, imageBase: ad.links?.imageBaseurl } : null
+  );
+}
+
 export const mudah: SourceAdapter = {
   name: "mudah",
-  alwaysRefreshDetails: true, // details are parsed from the list cache — free
+  alwaysRefreshDetails: true,
 
   async listPage(area, page) {
     const p = await getPage();
@@ -156,36 +181,28 @@ export const mudah: SourceAdapter = {
     const sep = area.includes("?") ? "&" : "?";
     const url = `${BASE}/${area}${page > 1 ? `${sep}o=${page}` : ""}`;
     const resp = await p.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
-    if (!resp || resp.status() !== 200) throw new Error(`HTTP ${resp?.status() ?? "?"} on ${url}`);
+    if (!resp || resp.status() !== 200) throw new SourceError(`HTTP ${resp?.status() ?? "no response"}`);
     await p.waitForTimeout(1200);
-    const ads = await p.evaluate(() => {
-      const raw = document.getElementById("__NEXT_DATA__")?.textContent;
-      if (!raw) return [];
-      const j = JSON.parse(raw);
-      // rooms vertical: pageProps.initialStore.ads; property vertical
-      // (apartments-condos): props.initialState.adListing.byID
-      const rooms = j?.props?.pageProps?.initialStore?.ads;
-      const byId = j?.props?.initialState?.adListing?.byID;
-      const list = rooms?.length ? rooms : byId ? Object.values(byId) : [];
-      return list.map((a: { attributes: Record<string, unknown>; links?: Record<string, string> }) => ({
-        ...a.attributes,
-        imageBase: a.links?.imageBaseurl,
-      }));
-    });
+    const raw = await p.evaluate(() => document.getElementById("__NEXT_DATA__")?.textContent ?? null);
+    const ads = parseMudahAds(raw, area);
     const areaGender: Gender | null = area.includes("roommate_gender_id=2")
       ? "female"
       : area.includes("roommate_gender_id=1")
         ? "male"
         : null;
-    const out: { url: string; sourceId: string }[] = [];
-    for (const ad of ads as MudahAd[]) {
-      if (!ad.listId || !ad.adviewUrl) continue;
+    const links: ListingLink[] = [];
+    let malformedCount = 0;
+    for (const ad of ads) {
+      if (!ad?.listId || typeof ad.adviewUrl !== "string" || !ad.adviewUrl.trim()) {
+        malformedCount++;
+        continue;
+      }
       const sourceId = String(ad.listId);
       if (!adCache.has(sourceId)) adCache.set(sourceId, ad);
       if (areaGender) genderById.set(sourceId, areaGender);
-      out.push({ url: ad.adviewUrl, sourceId });
+      links.push({ url: ad.adviewUrl, sourceId });
     }
-    return out;
+    return { links, itemCount: ads.length, malformedCount };
   },
 
   // Parses the ad captured from the list page; only phone-less ads cost a request.
@@ -201,7 +218,7 @@ export const mudah: SourceAdapter = {
     const centroid = await geocodeArea(`${areaName}, ${ad.regionName ?? "Kuala Lumpur"}, Malaysia`);
     if (!centroid) return null;
     if (haversineMeters(centroid.lat, centroid.lng, GEO_CENTER.lat, GEO_CENTER.lng) > MUDAH_MAX_KM_FROM_CENTER * 1000) {
-      return null; // outside the commutable conurbation — don't store it
+      return "excluded"; // outside the commutable conurbation
     }
     const { dLat, dLng } = jitter(sourceId);
 
@@ -236,7 +253,7 @@ export const mudah: SourceAdapter = {
       photos,
       furnished: null,
       availableFrom: null,
-      gender: genderById.get(sourceId) ?? extractGender(ad.subject),
+      gender: genderById.get(sourceId) ?? extractGender(ad.subject) ?? prev?.gender ?? null,
       minTermMonths: extractMinTerm(ad.subject),
       phone,
       contactName: ad.name?.trim() || prev?.contactName || null,
@@ -248,9 +265,14 @@ export const mudah: SourceAdapter = {
   },
 
   async close() {
-    if (closeBrowser) await closeBrowser();
+    const close = closeBrowser;
     pagePromise = null;
     closeBrowser = null;
+    adCache.clear();
+    genderById.clear();
+    geoCache.clear();
+    detailFetches = 0;
+    await close?.();
   },
 };
 

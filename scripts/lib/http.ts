@@ -1,4 +1,5 @@
 import { REQUEST_DELAY_MS, USER_AGENT } from "../config";
+import { SourceError } from "./source";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,10 +22,10 @@ export async function fetchText(url: string, retries = 2): Promise<string> {
         signal: AbortSignal.timeout(30000),
       });
       if (res.status === 429 || res.status >= 500) {
-        throw new Error(`HTTP ${res.status}`);
+        throw new SourceError(`HTTP ${res.status}`);
       }
       if (!res.ok) {
-        throw Object.assign(new Error(`HTTP ${res.status} for ${url}`), { permanent: true });
+        throw Object.assign(new SourceError(`HTTP ${res.status}`), { permanent: true });
       }
       return await res.text();
     } catch (e) {
