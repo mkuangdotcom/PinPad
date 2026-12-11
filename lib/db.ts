@@ -12,7 +12,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface Db {
   listListings(): Promise<Listing[]>;
-  /** Insert-or-update by (source, sourceId), recording new prices. */
+  /** Insert-or-update scraped details and prices, preserving operator-controlled flags. */
   upsertListings(rows: Listing[]): Promise<{ created: number; updated: number }>;
   createListing(row: Listing): Promise<void>;
   updateListing(id: string, patch: Partial<Listing>): Promise<void>;
@@ -75,13 +75,15 @@ const fileDb: Db = {
         Object.assign(existing, row, {
           id: existing.id,
           firstSeen: existing.firstSeen,
+          isActive: existing.isActive ?? true,
+          isFav: existing.isFav,
           // a scrape that couldn't see the contact must not erase one we have
           phone: row.phone ?? existing.phone ?? null,
           contactName: row.contactName ?? existing.contactName ?? null,
         });
         updated++;
       } else {
-        byKey.set(key, row);
+        byKey.set(key, { ...row, isActive: true, isFav: false });
         pricePoints.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
         created++;
       }
@@ -214,20 +216,34 @@ function listingToRow(l: Partial<Listing>): Record<string, unknown> {
   return row;
 }
 
-/** PostgREST caps responses at 1000 rows; page through to get everything. */
+const pageOrder = {
+  listings: ["id"],
+  price_history: ["id"],
+  outreach: ["listing_id"],
+  walk_cache: ["listing_id", "station_id"],
+} as const;
+
+/** Supabase projects can set a lower row limit than the requested page size. */
 async function selectAll(
   client: SupabaseClient,
-  table: string,
-  columns: string
+  table: keyof typeof pageOrder,
+  columns: string,
+  sourceIds?: string[]
 ): Promise<Record<string, unknown>[]> {
   const page = 1000;
   const out: Record<string, unknown>[] = [];
-  for (let from = 0; ; from += page) {
-    const { data, error } = await client.from(table).select(columns).range(from, from + page - 1);
+  let total: number | null = null;
+  do {
+    const from = out.length;
+    let query = client.from(table).select(columns, from === 0 ? { count: "exact" } : {});
+    if (sourceIds) query = query.in("source_id", sourceIds);
+    for (const column of pageOrder[table]) query = query.order(column);
+    const { data, count, error } = await query.range(from, from + page - 1);
     if (error) throw error;
-    out.push(...((data ?? []) as unknown as Record<string, unknown>[]));
-    if (!data || data.length < page) break;
-  }
+    if (!data?.length) break;
+    if (from === 0) total = count;
+    out.push(...(data as unknown as Record<string, unknown>[]));
+  } while (total === null || out.length < total);
   return out;
 }
 
@@ -239,18 +255,19 @@ function makeSupabaseDb(client: SupabaseClient): Db {
     },
 
     async upsertListings(rows) {
-      // fetch existing keys to detect price changes / preserve first_seen + stars
+      if (!rows.length) return { created: 0, updated: 0 };
+      // Read only the batch's keys to compare prices and preserve existing metadata.
       const existing = (await selectAll(
         client,
         "listings",
-        "id, source, source_id, price_rm, first_seen, is_fav, phone, contact_name"
+        "id, source, source_id, price_rm, first_seen, phone, contact_name",
+        rows.map((row) => row.sourceId)
       )) as {
         id: string;
         source: string;
         source_id: string;
         price_rm: number;
         first_seen: string;
-        is_fav: boolean;
         phone: string | null;
         contact_name: string | null;
       }[];
@@ -258,9 +275,10 @@ function makeSupabaseDb(client: SupabaseClient): Db {
       const pricePoints: PricePoint[] = [];
       let created = 0,
         updated = 0;
-      // every row must carry the same keys: PostgREST bulk upserts fill
-      // missing columns with NULL (not the default), clobbering is_fav
       const payload = rows.map((row) => {
+        // Omit these columns on every row so conflict updates leave them to
+        // the operator and inserts use the schema defaults.
+        const details = { ...row, isActive: undefined, isFav: undefined };
         const prev = byKey.get(`${row.source}|${row.sourceId}`);
         if (prev) {
           updated++;
@@ -268,17 +286,16 @@ function makeSupabaseDb(client: SupabaseClient): Db {
             pricePoints.push({ listingId: prev.id, priceRm: row.priceRm, seenAt: row.lastSeen });
           }
           return listingToRow({
-            ...row,
+            ...details,
             id: prev.id,
             firstSeen: prev.first_seen,
-            isFav: row.isFav ?? !!prev.is_fav,
             phone: row.phone ?? prev.phone ?? null,
             contactName: row.contactName ?? prev.contact_name ?? null,
           });
         }
         created++;
         pricePoints.push({ listingId: row.id, priceRm: row.priceRm, seenAt: row.firstSeen });
-        return listingToRow({ ...row, isFav: row.isFav ?? false });
+        return listingToRow(details);
       });
       const { error } = await client
         .from("listings")

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import type { Listing } from "../../lib/types";
 import { parseIBilikListingPage } from "../adapters/ibilik";
 import { parseMudahAds } from "../adapters/mudah";
 import { parseSpeedHomeProperties } from "../adapters/speedhome";
-import { DETAIL_REFRESH_HOURS } from "../config";
+import { DETAIL_REFRESH_HOURS, SCRAPE_WRITE_BATCH_SIZE, SCRAPE_WRITE_MAX_DELAY_MS } from "../config";
 import { scrapeSource } from "../lib/scrape-source";
 import { SourceError, type ListingPage, type SourceAdapter } from "../lib/source";
 
@@ -162,7 +165,7 @@ test("all unusable details fail, while records explicitly outside scope are coun
   assert.match(excluded.messages.join("\n"), /1 excluded, 0 failed/);
 });
 
-test("fresh active records remain unchanged, while inactive records need usable details", async () => {
+test("fresh records remain unchanged regardless of admin availability", async () => {
   const date = new Date(Date.now() - 60000).toISOString();
   const active = listing("fresh-active", { lastSeen: date, isFav: true });
   const inactive = listing("fresh-inactive", { lastSeen: date, isActive: false });
@@ -174,8 +177,8 @@ test("fresh active records remain unchanged, while inactive records need usable 
       return null;
     },
   });
-  assert.equal(await run.run({ maxPages: 1 }), "partial");
-  assert.deepEqual(requested, [inactive.id]);
+  assert.equal(await run.run({ maxPages: 1 }), "usable");
+  assert.deepEqual(requested, []);
   assert.deepEqual(run.rows.get(active.id), active);
   assert.deepEqual(run.rows.get(inactive.id), inactive);
 });
@@ -209,7 +212,14 @@ test("a fresh index match never extends the detail refresh window", async (t) =>
 
 test("a failed write returns failure without claiming records were saved", async () => {
   const previous = listing("existing");
-  const run = fixture([previous], { async listPage() { return page("new"); } });
+  const requested: string[] = [];
+  const run = fixture([previous], {
+    async listPage() { return page("new", "unusable", "never-requested"); },
+    async fetchDetail(_url, id) {
+      requested.push(id);
+      return id === "unusable" ? null : listing(id);
+    },
+  });
   const originalWrite = run.store.upsertListings;
   run.store.upsertListings = async (rows) => {
     await originalWrite(rows);
@@ -218,8 +228,55 @@ test("a failed write returns failure without claiming records were saved", async
   assert.equal(await run.run({ maxPages: 1 }), "failed");
   assert.deepEqual(run.rows.get(previous.id), previous);
   assert.ok(run.rows.has("new"));
+  assert.deepEqual(requested, ["new", "unusable"]);
   assert.match(run.messages.join("\n"), /storage write failed/);
   assert.doesNotMatch(run.messages.join("\n"), /storage: .* saved/);
+});
+
+test("verified rows are saved while a later detail request is still unresolved", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  const nextRequest = Promise.withResolvers<void>();
+  const nextListing = Promise.withResolvers<Listing>();
+  const saved = Promise.withResolvers<void>();
+  const run = fixture([], {
+    async listPage() { return page("verified", "slow"); },
+    async fetchDetail(_url, id) {
+      if (id === "verified") return listing(id);
+      nextRequest.resolve();
+      return nextListing.promise;
+    },
+  });
+  const originalWrite = run.store.upsertListings;
+  run.store.upsertListings = async (rows) => {
+    const counts = await originalWrite(rows);
+    saved.resolve();
+    return counts;
+  };
+  const status = run.run({ maxPages: 1 });
+  await nextRequest.promise;
+  assert.equal(run.rows.size, 0);
+  t.mock.timers.tick(SCRAPE_WRITE_MAX_DELAY_MS);
+  await saved.promise;
+  assert.ok(run.rows.has("verified"));
+  assert.equal(run.rows.has("slow"), false);
+  nextListing.resolve(listing("slow"));
+  assert.equal(await status, "usable");
+  assert.ok(run.rows.has("slow"));
+});
+
+test("fast details save in bounded batches", async () => {
+  const ids = Array.from({ length: SCRAPE_WRITE_BATCH_SIZE + 1 }, (_, i) => `listing-${i}`);
+  const run = fixture([], { async listPage() { return page(...ids); } });
+  const batches: number[] = [];
+  const originalWrite = run.store.upsertListings;
+  run.store.upsertListings = async (rows) => {
+    batches.push(rows.length);
+    return originalWrite(rows);
+  };
+
+  assert.equal(await run.run({ maxPages: 1 }), "usable");
+  assert.deepEqual(batches, [SCRAPE_WRITE_BATCH_SIZE, 1]);
+  assert.equal(run.rows.size, ids.length);
 });
 
 test("dry run emits usable summary counts and omits listing fields and unexpected error payloads", async () => {
@@ -249,4 +306,58 @@ test("browser parsers accept explicit empty payloads and reject missing or malfo
   assert.throws(() => parseSpeedHomeProperties(null), SourceError);
   assert.throws(() => parseSpeedHomeProperties('{"props":{"pageProps":{"propertyList":{}}}}'), SourceError);
   assert.throws(() => parseSpeedHomeProperties("not JSON"), SourceError);
+});
+
+test("file upsert honors operator availability and favorites changed during a scrape", async () => {
+  const cwd = process.cwd();
+  const scratch = mkdtempSync(join(tmpdir(), "staykl-scraper-test-"));
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_KEY;
+  try {
+    process.chdir(scratch);
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_KEY;
+    const { db, dbBackend } = await import("../../lib/db");
+    assert.equal(dbBackend, "file");
+
+    const hidden = listing("now-hidden", { isActive: true, isFav: false });
+    const restored = listing("now-restored", { isActive: false, isFav: true });
+    await db.createListing(hidden);
+    await db.createListing(restored);
+
+    const detailStarted = Promise.withResolvers<void>();
+    const finishDetail = Promise.withResolvers<void>();
+    const adapter: SourceAdapter = {
+      name: "ibilik",
+      async listPage() { return page(hidden.id, restored.id, "new"); },
+      async fetchDetail(_url, id) {
+        if (id === hidden.id) {
+          detailStarted.resolve();
+          await finishDetail.promise;
+        }
+        return listing(id, { priceRm: 900, isActive: id === hidden.id, isFav: id !== hidden.id });
+      },
+    };
+    const status = scrapeSource(adapter, ["kuala-lumpur/kl-city-centre"],
+      new Map([[hidden.id, hidden], [restored.id, restored]]), db,
+      { maxPages: 1, refresh: true, dryRun: false },
+      { log() {}, error() {} }
+    );
+    await detailStarted.promise;
+    await db.updateListing(hidden.id, { isActive: false, isFav: true });
+    await db.updateListing(restored.id, { isActive: true, isFav: false });
+    finishDetail.resolve();
+    assert.equal(await status, "usable");
+    const persisted = new Map((await db.listListings()).map((row) => [row.id, row]));
+    assert.deepEqual(persisted.get(hidden.id), { ...hidden, priceRm: 900, isActive: false, isFav: true });
+    assert.deepEqual(persisted.get(restored.id), { ...restored, priceRm: 900, isActive: true, isFav: false });
+    assert.deepEqual(persisted.get("new"), listing("new", { priceRm: 900, isActive: true, isFav: false }));
+  } finally {
+    if (url === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = url;
+    if (key === undefined) delete process.env.SUPABASE_SERVICE_KEY;
+    else process.env.SUPABASE_SERVICE_KEY = key;
+    process.chdir(cwd);
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });

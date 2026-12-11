@@ -62,8 +62,10 @@ Scraper areas, page caps, and rate limits live in `scripts/config.ts`.
 Scrapes save usable listings and report a nonzero exit status for source or
 storage failures, even when some results were saved. The source indexes cover
 a limited set of listings, so absence from a scan leaves the stored listing as
-it was. Use **Mark gone** in `/admin` to deactivate a listing. The 20-hour
-iBilik detail refresh window starts at the last successful detail check.
+it was. Use **Mark gone** in `/admin` to deactivate a listing and **Restore**
+to reactivate it. Scrapes can still refresh a hidden listing's details.
+The 20-hour iBilik detail refresh window starts at the last successful
+detail check.
 
 ## Storage
 

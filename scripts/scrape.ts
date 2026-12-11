@@ -78,7 +78,7 @@ async function main() {
   }
 
   let hadErrors = false;
-  let hadResults = false;
+  let hadSuccessfulScan = false;
   for (const name of sourceNames) {
     const adapter = ADAPTERS[name];
     const areas = specifiedAreas ?? AREA_DEFAULTS[name];
@@ -91,10 +91,10 @@ async function main() {
       dryRun,
     });
     if (status === "failed" || status === "partial") hadErrors = true;
-    if (status === "usable" || status === "partial") hadResults = true;
+    if (status !== "failed") hadSuccessfulScan = true;
   }
 
-  if (hadResults && !dryRun && !args.has("skip-walk") && budget > 0) {
+  if (hadSuccessfulScan && !dryRun && !args.has("skip-walk") && budget > 0) {
     try {
       await computeWalkTimes(budget);
     } catch {

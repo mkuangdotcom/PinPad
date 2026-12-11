@@ -120,7 +120,7 @@ listing's detail card too).
   add manually.
 - **Refresh**: run **Scrape listings** manually in GitHub Actions, or set up
   the optional Mac job for **9:23 AM MYT**. Use **Mark gone** in `/admin`
-  when a listing has gone. The scraper only updates listings it can verify.
+  when a listing has gone, and **Restore** when it becomes available again.
 - **Commutes** use the official Prasarana GTFS schedules: scheduled ride times,
   half-headway waiting at boarding and transfers, feeder buses, and walking at
   4.6 km/h with a 1.35× street-detour factor. Listings near stations get real
