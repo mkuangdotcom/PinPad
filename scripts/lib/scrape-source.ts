@@ -153,7 +153,7 @@ export async function scrapeSource(
   return status;
 }
 
-async function waitForDetail(request: Promise<Detail>, flushAt: number, flush: () => Promise<boolean>) {
+async function waitForDetail(request: Promise<Detail>, flushAt: number, flush: () => Promise<unknown>) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Let a slow detail proceed while verified rows are saved. The next detail
   // still waits for both operations, keeping the existing request pacing.
@@ -163,7 +163,10 @@ async function waitForDetail(request: Promise<Detail>, flushAt: number, flush: (
   try {
     const completed = await Promise.race([request.then((listing) => ({ listing })), flushDue]);
     if (completed) return completed.listing;
-    return await flush() ? await request : null;
+    await flush();
+    // Even when storage fails, let the already-started request settle before
+    // the caller closes the browser or begins another source.
+    return await request;
   } finally {
     clearTimeout(timer);
   }

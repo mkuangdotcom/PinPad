@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 import type { Listing } from "../../lib/types";
 import { parseIBilikListingPage } from "../adapters/ibilik";
 import { parseMudahAds } from "../adapters/mudah";
@@ -262,6 +263,45 @@ test("verified rows are saved while a later detail request is still unresolved",
   nextListing.resolve(listing("slow"));
   assert.equal(await status, "usable");
   assert.ok(run.rows.has("slow"));
+});
+
+test("a timed write failure waits for the in-flight detail before closing and stops further work", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  const nextRequest = Promise.withResolvers<void>();
+  const nextListing = Promise.withResolvers<Listing>();
+  const attempted = Promise.withResolvers<void>();
+  const requested: string[] = [];
+  let closed = false;
+  let finished = false;
+  const run = fixture([], {
+    async listPage() { return page("verified", "slow", "unrequested"); },
+    async fetchDetail(_url, id) {
+      requested.push(id);
+      if (id !== "slow") return listing(id);
+      nextRequest.resolve();
+      return nextListing.promise;
+    },
+    async close() { closed = true; },
+  });
+  run.store.upsertListings = async () => {
+    attempted.resolve();
+    throw new Error("fictional storage failure");
+  };
+  const status = run.run({ maxPages: 1 }).then((result) => {
+    finished = true;
+    return result;
+  });
+  await nextRequest.promise;
+  t.mock.timers.tick(SCRAPE_WRITE_MAX_DELAY_MS);
+  await attempted.promise;
+  await setImmediate();
+  assert.equal(closed, false);
+  assert.equal(finished, false);
+  nextListing.resolve(listing("slow"));
+  assert.equal(await status, "failed");
+  assert.equal(closed, true);
+  assert.deepEqual(requested, ["verified", "slow"]);
+  assert.deepEqual([...run.rows.values()], []);
 });
 
 test("fast details save in bounded batches", async () => {
