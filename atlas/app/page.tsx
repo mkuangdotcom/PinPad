@@ -1,7 +1,15 @@
-import { readPublicSnapshot } from "../lib/snapshot";
+import { readPublicSnapshot, readRentalSources } from "../lib/snapshot";
 import Atlas from "./Atlas";
 
 export default function Page() {
   const snapshot = readPublicSnapshot();
-  return <Atlas homes={snapshot.homes} cutoff={snapshot.cutoff} />;
+  const rentals = readRentalSources();
+  return (
+    <Atlas
+      sampleHomes={snapshot.homes}
+      cutoff={snapshot.cutoff}
+      sourcedHomes={rentals.homes}
+      checkedAt={rentals.checkedAt}
+    />
+  );
 }

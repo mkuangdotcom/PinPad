@@ -1,6 +1,22 @@
 import raw from "../data/homes.json";
 
-export type Home = (typeof raw.homes)[number] & { photos?: string[] };
+import catalogue from "../data/rental-sources.json";
+import { validateRentalSources } from "./rental-sources.mjs";
+
+export type Home = Omit<(typeof raw.homes)[number], "photo"> & {
+  photo?: string;
+  photos?: string[];
+  photoScope?: "room-type" | "building" | "notice";
+  source?: { name: string; url: string };
+  kind?: "programme" | "listing";
+  priceBasis?: string;
+  locationPrecision?: "development";
+  closesOn?: string;
+};
+
+export function readRentalSources(): { checkedAt: string; homes: Home[] } {
+  return validateRentalSources(catalogue, "programme");
+}
 const homeFields = [
   "id",
   "name",
@@ -23,8 +39,7 @@ function isRoomPhoto(value: unknown) {
   return typeof value === "string" && /^assets\/rooms\/[a-z0-9-]+\.jpg$/.test(value);
 }
 
-// This is the only listing input to the static build. Reject unexpected
-// fields before Next serializes a fixture into HTML or a client payload.
+// Reject unexpected fixture fields before Next serializes them into its static output.
 export function readPublicSnapshot() {
   if (
     !exactFields(raw, ["schemaVersion", "sample", "cutoff", "homes"]) ||

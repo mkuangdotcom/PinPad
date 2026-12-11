@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   defaults,
   initialDestination,
@@ -9,10 +9,10 @@ import {
   MAX_TRAVEL_TIME,
   matchingHomes,
   minutes,
-  money,
   routeHomes,
   walkLimit,
 } from "../lib/model";
+import { malaysiaDay } from "../lib/rental-sources.mjs";
 import { AREA_COLORS } from "../../lib/travelTime";
 import { DEFAULT_OFFICE } from "../../lib/office";
 import { inArea } from "../lib/bounds";
@@ -20,12 +20,72 @@ import { Icon } from "./Icon";
 import { LineOptions } from "./LineOptions";
 import { RentalFilters } from "./RentalFilters";
 import { Modal } from "./Modal";
-import { accessMinutes, accessTitle, Photo, TripPreview, TripSheet } from "./RentalDetails";
+import {
+  accessMinutes,
+  accessTitle,
+  AllRentals,
+  rentalPrice,
+  RentalThumbnail,
+  SourceCheckDate,
+  UpdatedAt,
+  TripPreview,
+  TripSheet,
+} from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
 
 const MIN_TRAVEL_TIME = 15;
 const TRAVEL_TIME_SPAN = MAX_TRAVEL_TIME - MIN_TRAVEL_TIME;
 const areaGradient = `linear-gradient(to right, ${AREA_COLORS.green}, ${AREA_COLORS.amber}, ${AREA_COLORS.red}, ${AREA_COLORS.deepRed})`;
+const councilPortal = "https://epharta.mpsepang.gov.my/home/advertisement_premis";
+const beliveInventory = "https://www.belive.asia/our-rooms/near/near-klcc";
+const sourceStatuses = {
+  available: "Available",
+  closed: "No open listings",
+  failed: "Refresh failed",
+  invalid: "Invalid snapshot",
+  missing: "Snapshot missing",
+  stale: "Snapshot expired",
+};
+
+async function readLocalRentals(signal) {
+  if (!["127.0.0.1", "localhost"].includes(location.hostname)) return null;
+  try {
+    const response = await fetch("/local-rentals.json", { cache: "no-store", signal });
+    if (!response.ok || response.status === 204) return null;
+    const snapshot = await response.json();
+    return snapshot?.schemaVersion === 1 && Array.isArray(snapshot.homes)
+      ? snapshot
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function openLocalHomes(snapshot, now) {
+  if (!snapshot) return [];
+  const day = malaysiaDay(new Date(now));
+  return snapshot.homes.filter((home) =>
+    (!home.closesOn || home.closesOn >= day) &&
+    (!home.freshThrough || Date.parse(home.freshThrough) > now),
+  );
+}
+
+function queryDataset(query, hasLocalSnapshot) {
+  const name = query.get("dataset");
+  if (name === "sample" || name === "sourced") return name;
+  return hasLocalSnapshot ? "local" : "sourced";
+}
+
+function localSourceStatus(sources, homes, now) {
+  return sources.map((source) => {
+    const count = homes.filter(({ source: publisher }) => publisher.name === source.name).length;
+    let status = source.status;
+    if (source.freshThrough && Date.parse(source.freshThrough) <= now) status = "stale";
+    else if (status === "available" && source.count > 0 && count === 0)
+      status = source.name === "BeLive" ? "stale" : "closed";
+    return { ...source, count, status };
+  });
+}
 
 const AtlasMap = dynamic(() => import("./AtlasMap"), {
   ssr: false,
@@ -40,7 +100,7 @@ function Brand() {
   );
 }
 
-export default function Atlas({ homes, cutoff }) {
+export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) {
   const [data, setData] = useState(null),
     [error, setError] = useState(false),
     [attempt, setAttempt] = useState(0);
@@ -54,16 +114,36 @@ export default function Atlas({ homes, cutoff }) {
     [modal, setModal] = useState("");
   const [showArea, setShowArea] = useState(true);
   const [picking, setPicking] = useState(false);
+  const [dataset, setDataset] = useState("sourced");
+  const [localSnapshot, setLocalSnapshot] = useState(null);
+  const [now, setNow] = useState(0);
+  const showingSample = dataset === "sample";
+  const showingListings = dataset === "local";
+  const datasetLabel = showingListings ? "Rental listings" : "Housing programmes";
+  const datasetCheckedAt = showingListings ? localSnapshot?.checkedAt : checkedAt;
+  const localHomes = useMemo(() => openLocalHomes(localSnapshot, now), [localSnapshot, now]);
+  const localSources = localSourceStatus(localSnapshot?.sources ?? [], localHomes, now);
+  const unavailableSources = localSources.filter(({ status }) => status !== "available" && status !== "closed");
+  const homes = showingSample ? sampleHomes : showingListings ? localHomes : sourcedHomes;
+  const datasetPicker = useRef(null);
   const limitSlider = useRef(null);
   const selectedRow = useRef(null);
   const browseButton = useRef(null);
   const wasShowingSheet = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
-    loadAtlas(homes, controller.signal)
-      .then((next) => {
+    readLocalRentals(controller.signal)
+      .then(async (local) => ({
+        local,
+        next: await loadAtlas([...sampleHomes, ...sourcedHomes, ...(local?.homes ?? [])], controller.signal),
+      }))
+      .then(({ local, next }) => {
         if (controller.signal.aborted) return;
         const query = new URLSearchParams(location.search);
+        const loadedAt = Date.now();
+        setNow(loadedAt);
+        setLocalSnapshot(local);
+        setDataset(queryDataset(query, !!local));
         if (query.get("place") === "bandar-utama")
           setDestination({ ...DEFAULT_OFFICE, name: "Bandar Utama · First Avenue" });
         const requestedLimit = Number(query.get("limit"));
@@ -78,7 +158,43 @@ export default function Atlas({ homes, cutoff }) {
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
-  }, [homes, attempt]);
+  }, [sampleHomes, sourcedHomes, attempt]);
+  useEffect(() => {
+    if (!localSnapshot) return;
+    const updateTime = () => setNow(Date.now());
+    const day = malaysiaDay(new Date(now));
+    const midnight = Date.parse(`${day}T00:00:00+08:00`) + 86_400_000;
+    const freshnessCutoffs = [...localSnapshot.homes, ...(localSnapshot.sources ?? [])]
+      .map((record) => Date.parse(record.freshThrough));
+    const nextUpdate = Math.min(midnight, ...freshnessCutoffs.filter((cutoff) => cutoff > now));
+    const timer = window.setTimeout(updateTime, Math.max(0, nextUpdate - Date.now()));
+    window.addEventListener("focus", updateTime);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", updateTime);
+    };
+  }, [localSnapshot, now]);
+  const switchDataset = useCallback((next) => {
+    const nextHomes = next === "sample" ? sampleHomes : next === "local" ? localHomes : sourcedHomes;
+    setDataset(next);
+    setSelected(null);
+    setSheet(false);
+    setAccessOnly(false);
+    setModal((current) => current === "allRentals" ? "" : current);
+    setFilters((previous) =>
+      !previous.type || nextHomes.some(({ type }) => type === previous.type)
+        ? previous
+        : { ...previous, type: "" },
+    );
+  }, [sampleHomes, sourcedHomes, localHomes]);
+  useEffect(() => {
+    function onHistory() {
+      const next = queryDataset(new URLSearchParams(location.search), !!localSnapshot);
+      if (next !== dataset) switchDataset(next);
+    }
+    window.addEventListener("popstate", onHistory);
+    return () => window.removeEventListener("popstate", onHistory);
+  }, [dataset, localSnapshot, switchDataset]);
   useEffect(() => {
     const key = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && data) {
@@ -119,7 +235,8 @@ export default function Atlas({ homes, cutoff }) {
   const showingSheet = sheet && !!selected;
   useEffect(() => {
     if (showingSheet) browseButton.current?.focus();
-    else if (wasShowingSheet.current) (selectedRow.current ?? limitSlider.current)?.focus();
+    else if (wasShowingSheet.current && document.activeElement !== datasetPicker.current)
+      (selectedRow.current ?? limitSlider.current)?.focus();
     wasShowingSheet.current = showingSheet;
   }, [showingSheet]);
 
@@ -182,6 +299,13 @@ export default function Atlas({ homes, cutoff }) {
     setPicking(false);
     setSheet(true);
   }
+  function chooseDataset(next) {
+    const url = new URL(location.href);
+    if (next === "sourced" && !localSnapshot) url.searchParams.delete("dataset");
+    else url.searchParams.set("dataset", next);
+    history.pushState(null, "", url);
+    switchDataset(next);
+  }
   const filterCount =
     Number(!!filters.line) +
     Number(filters.min !== null || filters.max !== null) +
@@ -196,8 +320,20 @@ export default function Atlas({ homes, cutoff }) {
           <Icon name="globe" />
           Kuala Lumpur
         </span>
+        <select
+          ref={datasetPicker}
+          className="rentalDataset"
+          aria-label="Rental dataset"
+          disabled={!data}
+          value={dataset}
+          onChange={(event) => chooseDataset(event.target.value)}
+        >
+          <option value="sourced">Housing programmes</option>
+          {localSnapshot && <option value="local">Rental listings</option>}
+          <option value="sample">Sample rentals</option>
+        </select>
         <button className="sample" onClick={() => setModal("data")}>
-          <b />
+          {showingSample && <b />}
           Map data <Icon name="info" />
         </button>
       </header>
@@ -207,6 +343,7 @@ export default function Atlas({ homes, cutoff }) {
             <TripSheet
               data={data}
               result={selected}
+              checkedAt={datasetCheckedAt}
               destination={destination}
               accessOnly={accessOnly}
               browseButton={browseButton}
@@ -367,6 +504,17 @@ export default function Atlas({ homes, cutoff }) {
                       </select>
                       <Icon name="down" />
                     </label>
+                    {!showingSample && homes.length > 0 && (
+                      <button className="browseAll" onClick={() => setModal("allRentals")}>
+                        Browse all {homes.length}
+                      </button>
+                    )}
+                    {showingListings && unavailableSources.length > 0 && (
+                      <p className="localSourceSummary" role="status">
+                        {unavailableSources.map(({ name, status }) => name + " " + sourceStatuses[status].toLowerCase()).join(" · ")}
+                        {" · "}{homes.length} {homes.length === 1 ? "listing" : "listings"} in this feed
+                      </p>
+                    )}
                   </div>
                   {(filters.line || filters.mode === "mrt") && (
                     <p id="resultScope">
@@ -388,7 +536,7 @@ export default function Atlas({ homes, cutoff }) {
                     aria-current={selectedId === home.id ? "true" : undefined}
                     onClick={() => showSheet(home.id)}
                   >
-                    <Photo src={home.photo} />
+                    <RentalThumbnail home={home} />
                     <span className="rowBody">
                       <strong className="rowTitle">{home.name}</strong>
                       <span className="rowArea">
@@ -403,16 +551,32 @@ export default function Atlas({ homes, cutoff }) {
                       )}
                       <span className="rowMeta">
                         <span className="rowRent">
-                          {money(home.price)} <small>/ mo</small>
+                          {rentalPrice(home)} <small>/ mo</small>
                         </span>
                         <span className="rowTime">
                           {minutes(trip.totalMin)} min
                         </span>
                       </span>
+                      {home.source && (
+                        <span className="rowSource">
+                          {home.source.name}
+                          {home.kind === "programme" && " · Programme rent"}
+                          {home.closesOn && (
+                            <> · Bids close <SourceCheckDate checkedAt={home.closesOn} showTimezone={false} /></>
+                          )}
+                        </span>
+                      )}
                     </span>
                   </button>
                 ))}
-                {data && !results.length && (
+                {data && !showingSample && !homes.length ? (
+                  <div className="empty">
+                    <strong>{showingListings ? "No current rental listings" : "No housing programmes in this snapshot"}</strong>
+                    {showingListings && localSources.length > 0 && localSources.every((source) => source.status === "missing") && (
+                      <p>Run <code>npm run rentals:refresh</code> and reload to see local listings.</p>
+                    )}
+                  </div>
+                ) : data && !results.length && (
                   <div className="empty">
                     <strong>No rentals in reach</strong>
                     {nextLimit === undefined ? (
@@ -477,6 +641,7 @@ export default function Atlas({ homes, cutoff }) {
             {selected && !showingSheet && (
               <TripPreview
                 result={selected}
+                checkedAt={datasetCheckedAt}
                 lines={data.lines}
                 onTrip={() => showSheet(selected.home.id)}
                 onClose={() => select(null)}
@@ -487,6 +652,14 @@ export default function Atlas({ homes, cutoff }) {
           <section id="map" aria-label="Loading rental map" />
         )}
       </main>
+      {modal === "allRentals" && !showingSample && (
+        <AllRentals
+          label={datasetLabel}
+          homes={homes}
+          checkedAt={datasetCheckedAt}
+          onClose={() => setModal("")}
+        />
+      )}
       {modal === "search" && data && (
         <SearchDialog
           network={data.network}
@@ -526,10 +699,41 @@ export default function Atlas({ homes, cutoff }) {
               <Icon name="x" />
             </button>
           </div>
-          <p>
-            <strong>Sample rentals.</strong> The 16 homes, rents and interior
-            photographs are illustrative. Fixture snapshot dated {cutoff} (MYT).
-          </p>
+          {showingSample ? (
+            <p>
+              <strong>Sample rentals.</strong> The {sampleHomes.length} homes, rents and interior
+              photographs are illustrative. Fixture snapshot dated {cutoff} (MYT).
+            </p>
+          ) : showingListings ? (
+            <p>
+              <strong>Rental listings.</strong>{" "}
+              {datasetCheckedAt && <><UpdatedAt checkedAt={datasetCheckedAt} />.{" "}</>}
+              Development pins mark the estimated starting point for each commute.
+            </p>
+          ) : (
+            <p>
+              <strong>Housing programmes.</strong> <UpdatedAt checkedAt={checkedAt} />.
+              Programme rents are published rates with vacancy unknown. Development pins mark
+              the estimated starting point for each commute.
+            </p>
+          )}
+          {showingListings && localSources.length > 0 && (
+            <ul className="localSourceChecks">
+              {localSources.map(({ name, status, checkedAt: sourceCheckedAt, count }) => (
+                <li key={name}>
+                  <strong>{name}</strong>{status !== "available" && " · " + sourceStatuses[status]} · {count} {count === 1 ? "listing" : "listings"}
+                  {sourceCheckedAt && <> · <UpdatedAt checkedAt={sourceCheckedAt} /></>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!showingSample && (
+            <p>
+              See current rental listings from{" "}
+              <a href={beliveInventory} target="_blank" rel="noopener noreferrer">BeLive KLCC</a> or{" "}
+              <a href={councilPortal} target="_blank" rel="noopener noreferrer">MPSepang</a>.
+            </p>
+          )}
           <p>
             <strong>Transit estimates.</strong>{" "}
             {data?.network.provenance?.serviceDate && (

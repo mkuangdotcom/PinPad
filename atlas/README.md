@@ -1,6 +1,10 @@
 # Pinpad
 
-The account-free desktop atlas is a separate Next.js static export. It opens to a 2D Kuala Lumpur transit map with 16 fictional homes. Its listing fixture was frozen on **9 December 2026 (MYT)**. The root Next app serves the private listing and outreach workspace.
+The account-free desktop atlas is a separate Next.js static export. It opens to a 2D Kuala Lumpur transit map with four DBKL public housing developments, checked **12 December 2026 (MYT)**. The catalogue documents programme locations and rents. Vacancy information comes separately from current notices. The **Sample rentals** view retains 16 fictional homes from **9 December 2026 (MYT)**. The root Next app serves the private listing and outreach workspace.
+
+## Start from a fresh clone
+
+With Node.js 22 or newer, run `npm run demo` from the repository folder and open the URL printed in the terminal. The command installs dependencies, fetches live listings and builds the local atlas. The first run needs internet access. A later source failure is reported in the map, alongside any still-current offers. Set `STAYKL_ATLAS_PORT` if you need a fixed port.
 
 ## Local review
 
@@ -11,15 +15,46 @@ npm run atlas:build
 npm run atlas:preview
 ```
 
-Open the [atlas](http://127.0.0.1:4181/), [Kajang example](http://127.0.0.1:4181/?line=KGL), or [keyboard destination picker](http://127.0.0.1:4181/?search=1). For hot reload run `npm run atlas:dev` on the same port, or set `STAYKL_ATLAS_PORT`. Both preview commands bind to loopback and handle the same Google Maps short-link endpoint. Ordinary searches, explicit pin links, map tiles and journeys use local data. Shortened Maps links need an internet connection.
+Open the [atlas](http://127.0.0.1:4181/), [Kajang example](http://127.0.0.1:4181/?dataset=sample&line=KGL), or [keyboard destination picker](http://127.0.0.1:4181/?search=1). For hot reload run `npm run atlas:dev` on the same port, or set `STAYKL_ATLAS_PORT`. Both preview commands bind to loopback and handle the same Google Maps short-link endpoint. Ordinary searches, explicit pin links, map tiles and journeys use local data. Shortened Maps links need an internet connection.
 
-The Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Select Bayu Apartment in the sidebar to open its trip sheet and compare its walk to a Kajang station with the fastest journey to the destination. Choose **Browse rentals** to return to the list. Test different budgets in **Filters**. Covered Walks displays illustrative KLCC segments. The 3D switch uses available central KL and Sunway building footprints.
+The sample Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Select Bayu Apartment in the sidebar to open its trip sheet and compare its walk to a Kajang station with the fastest journey to the destination. Choose **Browse rentals** to return to the list. Test different budgets in **Filters**. Covered Walks displays illustrative KLCC segments. The 3D switch uses available central KL and Sunway building footprints.
 
 Open Jati Courtyard and swipe its photos or select a dot below them.
 
 The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. **Show station walk** ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
 
 Drag **Commute time** between 15 and 90 minutes. Pale shading shows which areas fit. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to hide the shading. The slider still filters rental pins and the list. [Try First Avenue at 60 minutes](http://127.0.0.1:4181/?place=bandar-utama&limit=60)
+
+## Current rental notices
+
+From the repository root, fetch the BeLive room offers and the council’s notice, then start the local preview. Node 22, npm dependencies and a built atlas are sufficient. The importers read publicly posted listings from their publishers. They need no account, API key, browser automation or database.
+
+```sh
+npm run rentals:refresh
+npm run atlas:build
+npm run atlas:local-rentals
+```
+
+Open the [local rental atlas](http://127.0.0.1:4181/?dataset=local) and choose **Browse all** to see rooms beyond your commute limit. BeLive shows its advertised starting price per month. Each room links to its original offer. The local preview drops BeLive offers 72 hours after the last successful refresh. [BeLive near KLCC](https://www.belive.asia/our-rooms/near/near-klcc)
+
+The December 2026 Sepang batch lists individual apartments in one development. Its monthly minimum bids, application deadlines in Malaysia time, and building-level pins are labelled. Read the original notice for eligibility and availability. Expired notices drop out after the closing day. A failed fetch preserves the last successful check, whose date stays visible. The local atlas reports unavailable sources even when the other publisher succeeds. [MPSepang residential and commercial notices](https://epharta.mpsepang.gov.my/home/advertisement_premis)
+
+The local viewer reads only the selected public facts in `.data/rental-sources/{belive,sepang}.json`. The official notice is one page per batch, so each outbound link points to the unit text on that page. Only mapped residential developments enter the viewer. The local viewer loads the photo URLs supplied by the matching BeLive room type or council notice. A property photo is labelled when a room has no published photo. Contact details and application records are excluded. The public static export contains the DBKL programme snapshot and links to the original providers. [DBKL inventory, scheme rates and map pin evidence](../docs/data/dbkl-housing.md)
+
+In **Actions → Scrape listings → Run workflow**, choose **rental_sources**. Three independent jobs check BeLive, MPSepang and DBKL. The run summary reports the count and check time for each. The DBKL artifact contains the licensed catalogue. If the government archive temporarily cannot be reached, the run marks this artifact `cached` and preserves its original check date. A changed or unreadable workbook fails validation. On a private repository the run also saves the two small preview JSON files for three days. Download them into `.data/rental-sources/`, or run the local refresh to read the offers directly. To update the public catalogue, review the DBKL artifact and update the snapshot and cutoff date together in a PR. [GitHub workflow](../.github/workflows/scrape.yml)
+
+### What the public pages contain
+
+On 12 December 2026 (MYT) we checked the pages returned to an ordinary visitor. The importers keep the price, availability, original URL and map location when the publisher identifies them.
+
+| Publisher | What we observed | Atlas use |
+| --- | --- | --- |
+| BeLive | Building coordinates in structured JSON. Room cards show availability and a monthly starting price. Some cards open a room chooser. | Available offers with a verified original room link. [Page evidence and supported buildings](../docs/data/belive.md) |
+| MPSepang | A table of 12 properties. Three entries specified residential use, a distinct unit, a minimum monthly bid and a common application deadline. | The local viewer links to each unit in the shared official notice. [Original notice](https://epharta.mpsepang.gov.my/home/advertisement_premis) |
+| DBKL | A downloadable Excel sheet identifies rental-and-sale developments. | Four mapped programmes. Rate and vacancy context are documented separately. [Catalogue evidence](../docs/data/dbkl-housing.md) |
+| Mudah | The KL rooms page returned HTTP 200 with 40 offers in its structured data. The initial response did not include the older `__NEXT_DATA__` script expected by the private adapter. | Technical observation only. Mudah specifies written permission for reproducing its content on another site. [Directory](https://www.mudah.my/kuala-lumpur/rooms-for-rent) · [Publisher terms](https://www.mudah.my/about/terms-of-service/) |
+| iBilik | The KL directory returned HTTP 200 with 16 distinct room-ad links in the HTML response. | Technical observation only. The publisher limits copying and storage to its permitted uses. [Directory](https://www.ibilik.com/locations/malaysia/kuala-lumpur/room-rentals) · [Publisher terms](https://www.ibilik.com/term) |
+| SPEEDHOME | A standard request to the KL directory returned HTTP 403. | The current page structure could not be verified from that response. [Directory](https://speedhome.com/rent/kuala-lumpur) |
 
 ## Rebuild the transit network
 
@@ -47,7 +82,7 @@ From the repository root, run `npm run atlas:rebuild-entrances`. The command rea
 
 ## Data and estimates
 
-- `data/homes.json` is the version 1 public listing contract. The build verifies its field allowlist in `lib/snapshot.ts`. The `photo` field sets the cover image. An optional `photos` array adds bundled room images to the gallery. The public build has no database credentials or dependency on the scraper, tracker or private API.
+- `data/homes.json` is the version 1 sample listing contract. The build verifies its field allowlist in `lib/snapshot.ts`. The `photo` field sets the cover image. An optional `photos` array adds bundled room images to the gallery. The public build has no database credentials or dependency on the scraper, tracker or private API.
 - `network.json` contains display lines, shapes and a routing graph. The rail feed supplies Sunway BRT. A `forward` edge records a bus pattern's scheduled stop order. The destination-based search traverses that edge backwards to find trips from homes to the pin. Rail `ride` edges are bidirectional.
 - The public app calls the shared `lib/railGraph.ts` engine once per confirmed destination. Rent, line and duration changes filter those results in memory. Home access walks are cached across pin changes. Each bus pattern within walking range is considered, including services sharing a stop. The trip sheet marks routed walks and estimates. Transit geometry is matched against both stops of each ride segment. A dashed segment indicates an approximate connection. The line filter measures a separate home-to-stop walk. Its line can differ from the fastest trip's boarding line. Journeys use representative patterns and estimated waits for the recorded service date.
 - `access.json` and `line-access.json` contain precomputed walks to stop coordinates, using path distance at 4.6 km/h. The atlas can reuse the walks when a refresh reindexes trips at the same stop. It compares those walks with distance estimates for uncached stops. If a home moves, regenerate its access data before reusing the fixture. The local place index and basemap have regional coverage with more detailed tiles around central KL and Sunway. [Map and transit credits](public/credits.html)
