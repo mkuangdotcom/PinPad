@@ -25,15 +25,16 @@ async function readSource(directory, key, name, now) {
     if (checked > now.valueOf()) throw Error("Future check date");
 
     source.checkedAt = data.checkedAt;
+    source.lastCount = data.homes.length;
     source.status = "available";
-    if (name === "BeLive") {
+    if (name !== "MPSepang") {
       const freshThrough = new Date(checked + threeDays).toISOString();
       source.freshThrough = freshThrough;
       if (Date.parse(freshThrough) <= now.valueOf()) source.status = "stale";
       else homes = data.homes.map((home) => ({
         ...home,
         // Older snapshots included the fee wording in the price note.
-        priceBasis: home.priceBasis.replace(", including charges.", "."),
+        priceBasis: name === "BeLive" ? home.priceBasis.replace(", including charges.", ".") : home.priceBasis,
         checkedAt: data.checkedAt,
         freshThrough,
       }));
@@ -58,6 +59,7 @@ export async function readLocalNotices(directory, now = new Date()) {
   const results = await Promise.all([
     readSource(directory, "belive", "BeLive", now),
     readSource(directory, "sepang", "MPSepang", now),
+    readSource(directory, "speedhome", "SpeedHome", now),
   ]);
   const sources = results.map((result) => result.source);
   const dates = sources.filter((source) => source.checkedAt).map((source) => Date.parse(source.checkedAt));

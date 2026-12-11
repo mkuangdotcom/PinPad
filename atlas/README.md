@@ -4,7 +4,9 @@ The account-free desktop atlas is a separate Next.js static export. It opens to 
 
 ## Start from a fresh clone
 
-With Node.js 22 or newer, run `npm run demo` from the repository folder and open the URL printed in the terminal. The command installs dependencies, fetches live listings and builds the local atlas. The first run needs internet access. A later source failure is reported in the map, alongside any still-current offers. Set `STAYKL_ATLAS_PORT` if you need a fixed port.
+With Node.js 22 or newer, run `npm run demo` from the repository folder and open the URL printed in the terminal. The command installs dependencies and the Playwright Chromium headless shell, fetches live listings and builds the local atlas. The first run needs internet access. A later source failure is reported in the map, alongside any still-current offers. Set `STAYKL_ATLAS_PORT` if you need a fixed port.
+
+On a fresh Linux machine, Chromium may need system libraries to open SpeedHome. If Playwright reports missing libraries, run `npx playwright install-deps chromium` from the repository after the first setup, then rerun `npm run demo`. [Playwright Linux setup](https://playwright.dev/docs/browsers#install-system-dependencies)
 
 ## Local review
 
@@ -27,21 +29,24 @@ Drag **Commute time** between 15 and 90 minutes. Pale shading shows which areas 
 
 ## Current rental notices
 
-From the repository root, fetch the BeLive room offers and the council’s notice, then start the local preview. Node 22, npm dependencies and a built atlas are sufficient. The importers read publicly posted listings from their publishers. They need no account, API key, browser automation or database.
+The local atlas reads SpeedHome, BeLive and MPSepang without an account or database. Use `npm run demo` from a fresh clone. For the individual steps after installing npm dependencies, run the following commands.
 
 ```sh
+npx playwright install --only-shell chromium
 npm run rentals:refresh
 npm run atlas:build
 npm run atlas:local-rentals
 ```
 
-Open the [local rental atlas](http://127.0.0.1:4181/?dataset=local) and choose **Browse all** to see rooms beyond your commute limit. BeLive shows its advertised starting price per month. Each room links to its original offer. The local preview drops BeLive offers 72 hours after the last successful refresh. [BeLive near KLCC](https://www.belive.asia/our-rooms/near/near-klcc)
+Open the [local rental atlas](http://127.0.0.1:4181/?dataset=local) and choose **Browse all** to see rooms beyond your commute limit. BeLive shows its advertised starting price per month. Each room links to its original offer. The local preview drops BeLive and SpeedHome offers 72 hours after the last successful refresh. [BeLive near KLCC](https://www.belive.asia/our-rooms/near/near-klcc)
+
+SpeedHome checks up to two pages each in Kuala Lumpur and Petaling Jaya. The importer matches ads to the original detail links on the directory cards, counts each source ID once, and uses the publisher’s map pin for the commute. Future move-in dates appear in the details. Open **Map data** to see the count and time for each publisher. Run `npm run rentals:speedhome` for this source alone. [Kuala Lumpur directory](https://speedhome.com/rent/kuala-lumpur) · [Petaling Jaya directory](https://speedhome.com/rent/petaling-jaya)
 
 The December 2026 Sepang batch lists individual apartments in one development. Its monthly minimum bids, application deadlines in Malaysia time, and building-level pins are labelled. Read the original notice for eligibility and availability. Expired notices drop out after the closing day. A failed fetch preserves the last successful check, whose date stays visible. The local atlas reports unavailable sources even when the other publisher succeeds. [MPSepang residential and commercial notices](https://epharta.mpsepang.gov.my/home/advertisement_premis)
 
-The local viewer reads only the selected public facts in `.data/rental-sources/{belive,sepang}.json`. The official notice is one page per batch, so each outbound link points to the unit text on that page. Only mapped residential developments enter the viewer. The local viewer loads the photo URLs supplied by the matching BeLive room type or council notice. A property photo is labelled when a room has no published photo. Contact details and application records are excluded. The public static export contains the DBKL programme snapshot and links to the original providers. [DBKL inventory, scheme rates and map pin evidence](../docs/data/dbkl-housing.md)
+The local viewer reads only the selected public facts in `.data/rental-sources/{belive,sepang,speedhome}.json`. The official notice is one page per batch, so each outbound link points to the unit text on that page. Only mapped residential developments enter the viewer. The local viewer loads listing photos from SpeedHome, BeLive room photos and council notice images. A property photo is labelled when a room has no published photo. Contact details and application records are excluded. The public static export contains the DBKL programme snapshot and links to the original providers. [DBKL inventory, scheme rates and map pin evidence](../docs/data/dbkl-housing.md)
 
-In **Actions → Scrape listings → Run workflow**, choose **rental_sources**. Three independent jobs check BeLive, MPSepang and DBKL. The run summary reports the count and check time for each. The DBKL artifact contains the licensed catalogue. If the government archive temporarily cannot be reached, the run marks this artifact `cached` and preserves its original check date. A changed or unreadable workbook fails validation. On a private repository the run also saves the two small preview JSON files for three days. Download them into `.data/rental-sources/`, or run the local refresh to read the offers directly. To update the public catalogue, review the DBKL artifact and update the snapshot and cutoff date together in a PR. [GitHub workflow](../.github/workflows/scrape.yml)
+In **Actions → Scrape listings → Run workflow**, choose **rental_sources**. Four independent jobs check SpeedHome, BeLive, MPSepang and DBKL. The run summary reports the count and check time for each. The DBKL artifact contains the licensed catalogue. If the government archive temporarily cannot be reached, the run marks this artifact `cached` and preserves its original check date. A changed or unreadable workbook fails validation. On a private repository the run also saves the three listing preview JSON files for three days. Download them into `.data/rental-sources/`, or run the local refresh to read the offers directly. To update the public catalogue, review the DBKL artifact and update the snapshot and cutoff date together in a PR. [GitHub workflow](../.github/workflows/scrape.yml)
 
 ### What the public pages contain
 
@@ -54,7 +59,7 @@ On 12 December 2026 (MYT) we checked the pages returned to an ordinary visitor. 
 | DBKL | A downloadable Excel sheet identifies rental-and-sale developments. | Four mapped programmes. Rate and vacancy context are documented separately. [Catalogue evidence](../docs/data/dbkl-housing.md) |
 | Mudah | The KL rooms page returned HTTP 200 with 40 offers in its structured data. The initial response did not include the older `__NEXT_DATA__` script expected by the private adapter. | Technical observation only. Mudah specifies written permission for reproducing its content on another site. [Directory](https://www.mudah.my/kuala-lumpur/rooms-for-rent) · [Publisher terms](https://www.mudah.my/about/terms-of-service/) |
 | iBilik | The KL directory returned HTTP 200 with 16 distinct room-ad links in the HTML response. | Technical observation only. The publisher limits copying and storage to its permitted uses. [Directory](https://www.ibilik.com/locations/malaysia/kuala-lumpur/room-rentals) · [Publisher terms](https://www.ibilik.com/term) |
-| SPEEDHOME | A standard request to the KL directory returned HTTP 403. | The current page structure could not be verified from that response. [Directory](https://speedhome.com/rent/kuala-lumpur) |
+| SPEEDHOME | The browser directory supplies advertised rent, coordinates, move-in dates, and links to individual ads. | The local preview uses the publisher’s coordinates and links for ads inside the atlas area. [Directory](https://speedhome.com/rent/kuala-lumpur) |
 
 ## Rebuild the transit network
 

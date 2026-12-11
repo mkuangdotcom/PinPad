@@ -1,6 +1,6 @@
 import { destinations, tidy } from "./places.js";
 import { isBus, modeName } from "./map-style.js";
-import { inArea } from "./bounds.js";
+import { inArea } from "./bounds.mjs";
 const normal = (value) =>
   String(value || "")
     .normalize("NFKD")

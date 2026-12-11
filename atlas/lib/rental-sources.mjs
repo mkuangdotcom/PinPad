@@ -1,3 +1,5 @@
+import { inArea } from "./bounds.mjs";
+
 // The static export accepts only the credited project catalogue. Current vacancy
 // notices have their own local preview path and are never imported by the build.
 const commonFields = [
@@ -35,6 +37,10 @@ function originalUrl(source, programme) {
     return url.hostname === "www.belive.asia" && /^\/booking(?:-v2)?\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)
       && !url.hash && !url.search;
   }
+  if (source.name === "SpeedHome") {
+    return url.hostname === "speedhome.com" && /^\/details\/[a-z0-9_-]+-[a-z0-9]+\/?$/i.test(url.pathname)
+      && !url.hash && !url.search;
+  }
   return source.name === "MPSepang" && url.hostname === "epharta.mpsepang.gov.my"
     && url.pathname === "/home/advertisement_premis" && !url.search;
 }
@@ -45,6 +51,9 @@ export function isPublisherPhoto(publisher, value) {
   if (typeof value !== "string" || !value.startsWith("https://") || value.length > 500 || /\s/.test(value)) return false;
   if (publisher === "BeLive") {
     return /^https:\/\/d22mswjtbctm8c\.cloudfront\.net\/Malaysia\/production\/(?:property|general)\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(value);
+  }
+  if (publisher === "SpeedHome") {
+    return /^https:\/\/image\.speedhome\.com\/speedrent-backend\/images\/property\/[a-z0-9_-]+\/[a-z0-9_-]+-medium\.jpg$/i.test(value);
   }
   return publisher === "MPSepang" && /^https:\/\/epharta\.mpsepang\.gov\.my\/iklan\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$/i.test(value);
 }
@@ -64,23 +73,30 @@ export function validateRentalSources(snapshot, kind) {
 
   for (const home of snapshot.homes) {
     const council = !programme && home?.source?.name === "MPSepang";
+    const speedHome = !programme && home?.source?.name === "SpeedHome";
     const expected = [...commonFields];
     if (council) expected.push("closesOn");
+    if (speedHome && Object.hasOwn(home, "availableFrom")) {
+      expected.push("availableFrom");
+      if (!validDate(home.availableFrom)) throw Error("Invalid SpeedHome availability date");
+    }
     if (!programme && home && Object.hasOwn(home, "photos")) {
       expected.push("photos", "photoScope");
-      const validScope = council ? home.photoScope === "notice" : ["room-type", "building"].includes(home.photoScope);
+      const validScope = council ? home.photoScope === "notice" : speedHome ? home.photoScope === "listing"
+        : ["room-type", "building"].includes(home.photoScope);
       if (!validScope || !Array.isArray(home.photos) || !home.photos.length || home.photos.length > 8
         || new Set(home.photos).size !== home.photos.length || !home.photos.every((url) => isPublisherPhoto(home.source?.name, url))) {
         throw Error("Invalid rental source photos");
       }
     }
-    const idPattern = programme ? /^dbkl-[a-z0-9-]+$/ : council ? /^sepang-[a-z0-9-]+$/ : /^belive-[a-z0-9-]+$/;
+    const idPattern = programme ? /^dbkl-[a-z0-9-]+$/ : council ? /^sepang-[a-z0-9-]+$/
+      : speedHome ? /^speedhome-\d+$/ : /^belive-[a-z0-9-]+$/;
     if (!fieldsMatch(home, expected) || home.kind !== kind || typeof home.id !== "string"
       || !idPattern.test(home.id)
-      || ids.has(home.id) || home.locationPrecision !== "development"
+      || ids.has(home.id) || home.locationPrecision !== (speedHome ? "publisher" : "development")
       || ![home.name, home.area, home.type, home.priceBasis].every(plainLabel)
       || ![home.price, home.lng, home.lat].every(Number.isFinite) || home.price <= 0
-      || home.lng < 101.34 || home.lng > 101.98 || home.lat < 2.69 || home.lat > 3.4
+      || !inArea(home)
       || !originalUrl(home.source, programme) || (council && !validDate(home.closesOn))) {
       throw Error("Invalid rental source record");
     }

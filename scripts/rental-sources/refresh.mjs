@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const publishers = ["belive", "sepang"];
+const publishers = ["belive", "sepang", "speedhome"];
 const sources = process.argv.length > 2 ? process.argv.slice(2) : publishers;
-if (!sources.every((source) => publishers.includes(source))) throw Error("Choose belive or sepang");
+if (!sources.every((source) => publishers.includes(source))) throw Error("Choose belive, sepang or speedhome");
 
 async function refresh(source) {
   const attemptedAt = new Date().toISOString();

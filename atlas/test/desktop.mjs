@@ -479,7 +479,7 @@ try {
   await page.locator(".pin:not(.dot)").first().click();
   const preview = page.getByRole("article", { name: "Selected rental preview" });
   const sourceLinkName = /^View (project source|original listing)/;
-  async function readSource(surface) {
+  async function readSource(surface, pin = "Development pin") {
     const link = surface.getByRole("link", { name: sourceLinkName });
     await link.waitFor();
     assert.equal(await link.getAttribute("target"), "_blank");
@@ -488,7 +488,7 @@ try {
     assert.equal(sourceUrl.protocol, "https:");
     const metadata = surface.locator(".rentalSource");
     const text = await metadata.innerText();
-    assert.match(text, /Development pin/);
+    assert(text.includes(pin));
     const when = metadata.locator("time").first();
     const date = new Intl.DateTimeFormat("en-MY", {
       dateStyle: "medium",
@@ -684,6 +684,31 @@ try {
   await dataButton.click();
   await mapData.getByText(/BeLive · 1 listing · Updated/).waitFor();
   await mapData.getByText(/MPSepang · Snapshot missing · 0 listings/).waitFor();
+
+  const speedHome = {
+    ...localRoom, id: "speedhome-42", name: "Fictional SpeedHome flat", price: 1400, type: "Whole unit",
+    source: { name: "SpeedHome", url: "https://speedhome.com/details/fictional-home-test123" },
+    locationPrecision: "publisher", availableFrom: "2027-01-20", priceBasis: "Advertised monthly rent",
+    photos: [], photoScope: undefined,
+  };
+  envelope = {
+    ...success, homes: [speedHome],
+    sources: [{ name: "SpeedHome", status: "available", count: 1, lastCount: 1,
+      checkedAt: speedHome.checkedAt, freshThrough: speedHome.freshThrough }],
+  };
+  await page.goto(url + "/?dataset=local");
+  await page.getByRole("button", { name: /^Fictional SpeedHome flat · RM 1,400/ }).click();
+  assert.equal((await readSource(preview, "Publisher map pin")).url, speedHome.source.url);
+  assert.equal(await preview.getByText(/Available from/).locator("time").getAttribute("datetime"), "2027-01-20");
+  await preview.getByRole("button", { name: "View trip" }).click();
+  assert.match(await sheet.locator(".tripTotal").innerText(), /minutes from publisher map pin/);
+  assert.equal((await readSource(sheet, "Publisher map pin")).url, speedHome.source.url);
+  await dataButton.click();
+  await mapData.getByText(/SpeedHome · 1 listing · Updated/).waitFor();
+  await page.clock.setFixedTime(speedHome.freshThrough);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await mapData.getByText(/SpeedHome · Snapshot expired · 0 listings · 1 at last refresh/).waitFor();
+  await page.clock.setFixedTime("2026-12-12T15:58:00Z");
 
   envelope = {
     ...success,
