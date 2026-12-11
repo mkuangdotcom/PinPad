@@ -10,6 +10,8 @@ npm run demo
 
 Open the local URL printed in the terminal. The command installs the locked dependencies and Chromium on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
 
+On a fresh Linux machine, Chromium may need system libraries to open SpeedHome. If Playwright reports missing libraries, run `npx playwright install-deps chromium` from the repository after the first setup, then rerun `npm run demo`. [Playwright Linux setup](https://playwright.dev/docs/browsers#install-system-dependencies)
+
 ## Private workspace
 
 Personal, private map for hunting rooms and units in Kuala Lumpur. Every listing is

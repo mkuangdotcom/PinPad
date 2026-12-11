@@ -6,6 +6,8 @@ The account-free desktop atlas is a separate Next.js static export. It opens to 
 
 With Node.js 22 or newer, run `npm run demo` from the repository folder and open the URL printed in the terminal. The command installs dependencies and the Playwright Chromium headless shell, fetches live listings and builds the local atlas. The first run needs internet access. A later source failure is reported in the map, alongside any still-current offers. Set `STAYKL_ATLAS_PORT` if you need a fixed port.
 
+On a fresh Linux machine, Chromium may need system libraries to open SpeedHome. If Playwright reports missing libraries, run `npx playwright install-deps chromium` from the repository after the first setup, then rerun `npm run demo`. [Playwright Linux setup](https://playwright.dev/docs/browsers#install-system-dependencies)
+
 ## Local review
 
 From the repository root with Node 22 and dependencies installed:
