@@ -17,7 +17,7 @@ import { checkFeederLegs } from "./verify-feeder";
 const root = resolve(import.meta.dirname, "../..");
 const cache = join(root, ".data/r5-pilot");
 const publicAssets = join(root, "atlas/public/assets");
-const inputs = join(publicAssets, "morning-inputs");
+const inputs = join(import.meta.dirname, "fixtures");
 const hash = (data: Uint8Array | string) => createHash("sha256").update(data).digest("hex");
 const json = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8"));
 const jarHash = "8bf56cd06964c42ff4b776977d3c39118692bdf3349dc01959d899ec20fb289e";
@@ -101,7 +101,7 @@ async function run() {
       stepMinutes: 1, boardingMarginSeconds: 60, referenceBoardingMarginSeconds: 61, drawsPerMinute: raw.draws, horizonMinutes: 90, cutoffMinutes: 30,
       inputHashes: fingerprints, verifiedScheduledFeederLegs: feederChecks, destinations };
     const outputs = [
-      [join(publicAssets, "morning-commutes.json"), JSON.stringify(result) + "\n"],
+      [join(inputs, "morning-commutes.json"), JSON.stringify(result) + "\n"],
       [join(root, "docs/morning-pilot/RESULTS.md"), comparison(destinations)],
     ];
     for (const [path, content] of outputs) {

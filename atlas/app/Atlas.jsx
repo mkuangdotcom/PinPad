@@ -1,7 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   defaults,
@@ -15,6 +14,8 @@ import {
   routeHomes,
   walkLimit,
 } from "../lib/model";
+import { AREA_COLORS } from "../../lib/travelTime";
+import { DEFAULT_OFFICE } from "../../lib/office";
 import { inArea } from "../lib/bounds";
 import { Icon } from "./Icon";
 import { LineOptions } from "./LineOptions";
@@ -23,9 +24,9 @@ import { Modal } from "./Modal";
 import { accessMinutes, accessTitle, Photo, TripPreview, TripSheet } from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
 
-const MIN_TRAVEL_TIME = 5;
+const MIN_TRAVEL_TIME = 15;
 const TRAVEL_TIME_SPAN = MAX_TRAVEL_TIME - MIN_TRAVEL_TIME;
-const HOUR_MARK = ((60 - MIN_TRAVEL_TIME) / TRAVEL_TIME_SPAN) * 100;
+const areaGradient = `linear-gradient(to right, ${AREA_COLORS.green}, ${AREA_COLORS.amber}, ${AREA_COLORS.red}, ${AREA_COLORS.deepRed})`;
 
 const AtlasMap = dynamic(() => import("./AtlasMap"), {
   ssr: false,
@@ -54,6 +55,7 @@ export default function Atlas({ homes, cutoff }) {
   const [sheet, setSheet] = useState(false),
     [accessOnly, setAccessOnly] = useState(false),
     [modal, setModal] = useState("");
+  const [showArea, setShowArea] = useState(true);
   const [picking, setPicking] = useState(false);
   const limitSlider = useRef(null);
   useEffect(() => {
@@ -62,6 +64,11 @@ export default function Atlas({ homes, cutoff }) {
       .then((next) => {
         if (controller.signal.aborted) return;
         const query = new URLSearchParams(location.search);
+        if (query.get("place") === "bandar-utama")
+          setDestination({ ...DEFAULT_OFFICE, name: "Bandar Utama · First Avenue" });
+        const requestedLimit = Number(query.get("limit"));
+        if (Number.isInteger(requestedLimit) && requestedLimit >= MIN_TRAVEL_TIME && requestedLimit <= MAX_TRAVEL_TIME)
+          setLimit(requestedLimit);
         if (next.lines.has(query.get("line")))
           setFilters({ ...defaults, line: query.get("line") });
         if (query.get("search") === "1") setModal("search");
@@ -248,7 +255,7 @@ export default function Atlas({ homes, cutoff }) {
                   </button>
                 </div>
                 <div className="timeHead">
-                  <label htmlFor="limit">Travel time limit</label>
+                  <label htmlFor="limit">Commute limit</label>
                   <output htmlFor="limit" aria-hidden="true">
                     {limit} min
                   </output>
@@ -292,7 +299,10 @@ export default function Atlas({ homes, cutoff }) {
                       </p>
                     </>
                   )}
-                  <div className="timeSlider" style={{ "--progress": `${travelProgress * 100}%` }}>
+                  <div className="timeSlider" style={{
+                    "--progress": `${travelProgress * 100}%`,
+                    "--area-gradient": showArea ? areaGradient : undefined,
+                  }}>
                     <input
                       ref={limitSlider}
                       id="limit"
@@ -307,12 +317,13 @@ export default function Atlas({ homes, cutoff }) {
                   </div>
                   <div className="timeBounds" aria-hidden="true">
                     <span>{MIN_TRAVEL_TIME} min</span>
-                    <span className="timeReference" style={{ left: `${HOUR_MARK}%` }}>
-                      60 min
-                    </span>
                     <span>{MAX_TRAVEL_TIME} min</span>
                   </div>
                 </div>
+                <button type="button" className="areaSwitch" role="switch" aria-checked={showArea}
+                  onClick={() => setShowArea(value => !value)}>
+                  Commute area <span className="switch" aria-hidden="true" />
+                </button>
               </section>
               <section className="listHead">
                 <div>
@@ -462,6 +473,8 @@ export default function Atlas({ homes, cutoff }) {
         </aside>
         {data ? (
           <AtlasMap
+            showArea={showArea}
+            limit={limit}
             data={data}
             routing={routing}
             matches={results}
@@ -541,12 +554,14 @@ export default function Atlas({ homes, cutoff }) {
             transit segments connect stops where the route shape is uncertain.
           </p>
           <p>
+            <strong>Commute area.</strong> The light shading shows where the estimated
+            journey fits your limit. Green marks shorter trips, through yellow to red
+            for longer trips. Each rental uses its own starting walk.
+          </p>
+          <p>
             <strong>Walking.</strong> Station access uses routed footpaths where
             available. Destination walks use a distance estimate. Covered Walks
             illustrates selected KLCC segments. Shelter elsewhere is unknown.
-          </p>
-          <p>
-            <Link href="/morning" prefetch={false}>Compare morning timetable commutes</Link>
           </p>
           <p>
             <a href="/credits.html">Map, transit and asset credits</a>

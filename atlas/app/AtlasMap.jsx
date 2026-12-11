@@ -2,14 +2,17 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
 import { CityMap, project } from "../lib/city-map";
 import { modeName, lineColor } from "../lib/map-style";
-import { money } from "../lib/model";
+import { initialDestination, money } from "../lib/model";
 import { shelter } from "../lib/places";
 import { Icon } from "./Icon";
 
+import { TravelArea } from "./TravelArea";
 import { LineOptions, modes, captions } from "./LineOptions";
 export default function AtlasMap({
   data,
   routing,
+  limit,
+  showArea,
   matches,
   selected,
   destination,
@@ -89,9 +92,6 @@ export default function AtlasMap({
     );
     city.fit(points, true);
   });
-  useEffect(() => {
-    if (map && filters.line) frameLine(map, filters.line);
-  }, [map, filters.line]);
   useEffect(() => {
     if (map) map.setCovered(covered);
   }, [map, covered]);
@@ -184,7 +184,7 @@ export default function AtlasMap({
     };
   }, [map, matches, selected?.home.id]);
 
-  const previousDest = useRef(destination);
+  const previousDest = useRef(initialDestination);
   useEffect(() => {
     if (!map) return;
     if (previousDest.current !== destination)
@@ -210,6 +210,11 @@ export default function AtlasMap({
     };
     return () => marker.remove();
   }, [map, destination]);
+
+  // A link with a selected line opens on its rentals after positioning the destination.
+  useEffect(() => {
+    if (map && filters.line) frameLine(map, filters.line);
+  }, [map, filters.line]);
 
   function fit() {
     if (selected) map.fit([project(selected.home), project(destination)]);
@@ -336,6 +341,7 @@ export default function AtlasMap({
             <Icon name="umbrella" />
             Covered Walks <span className="switch" />
           </button>
+          <TravelArea map={map} graph={data.graph} routing={routing.routing} limit={limit} enabled={showArea} />
           {covered && (
             <div id="coverNote">
               Sample KLCC paths · Other coverage unknown{" "}

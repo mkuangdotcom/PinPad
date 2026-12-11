@@ -31,11 +31,23 @@ try {
   await page.addInitScript(() => {
     const send = Worker.prototype.postMessage;
     window.tripMapData = {};
+    window.travelArea = { updates: 0, cells: [] };
     Worker.prototype.postMessage = function (message, ...args) {
       const { source, data } = message.data ?? {};
       if (["journey", "trip-stations"].includes(source) && data?.type === "FeatureCollection") {
         window.tripMapData[source] = data.features;
       }
+      if (source === "commute-area" && data?.type === "FeatureCollection") {
+        const cells = Array(91).fill(0);
+        for (const f of data.features) {
+          const [a, b, c] = f.geometry.coordinates[0];
+          cells[f.properties.m] += Math.round((b[0] - a[0]) / (c[1] - b[1]));
+        }
+        window.travelArea.cells = cells;
+        window.travelArea.updates++;
+      }
+      const fill = message.data?.layers?.find(l => l.id === "commute-area-fill");
+      if (fill) window.travelArea.fill = fill;
       return send.call(this, message, ...args);
     };
   });
@@ -124,16 +136,16 @@ try {
     await input.press("Enter");
     await input.waitFor({ state: "hidden" });
   }
-  const travelLimit = page.getByRole("slider", { name: "Travel time limit" });
+  const travelLimit = page.getByRole("slider", { name: "Commute limit" });
   const allBars = await barTitles.evaluateAll((items) => items.map((item) => item.title));
   assert.equal(await travelLimit.inputValue(), "30");
-  assert.equal(await page.locator(".timeReference").innerText(), "60 min");
+  assert.deepEqual(await page.locator(".timeBounds span").allTextContents(), ["15 min", "90 min"]);
   await travelLimit.focus();
   await travelLimit.press("Home");
-  assert.equal(await travelLimit.inputValue(), "5");
+  assert.equal(await travelLimit.inputValue(), "15");
   await travelLimit.press("ArrowRight");
-  assert.equal(await travelLimit.inputValue(), "6");
-  assert.equal(await travelLimit.getAttribute("aria-valuetext"), "6 minutes");
+  assert.equal(await travelLimit.inputValue(), "16");
+  assert.equal(await travelLimit.getAttribute("aria-valuetext"), "16 minutes");
   await assertHistogramCount();
   assert.deepEqual(await barTitles.evaluateAll((items) => items.map((item) => item.title)), allBars);
   await travelLimit.fill("45");
@@ -182,7 +194,7 @@ try {
   assert.equal(await destinationName.innerText(), "Pinned location");
 
   await search("3.11, 101.69");
-  const range = page.getByRole("slider", { name: "Travel time limit" });
+  const range = page.getByRole("slider", { name: "Commute limit" });
   await range.focus();
   await range.press("End");
   assert.equal(await range.inputValue(), "90");
@@ -332,50 +344,92 @@ try {
   assert.match(await firstLeg.innerText(), /extra time inside the station/);
   await assertEntranceOnMap("bayu", false);
 
-  for (const path of [
-    "/admin",
-    "/tracker",
-    "/api/listings",
-    "/api/outreach",
-    "/.env.local",
-  ]) {
+  // The public atlas always opens the rental map, including old timetable links.
+  const areaToggle = page.getByRole("switch", { name: "Commute area", exact: true });
+  async function waitForArea(minute, visible = true) {
+    await page.waitForFunction(({ minute, visible }) => {
+      const { fill, cells } = window.travelArea;
+      return cells.some(n => n > 0) && fill?.filter?.[2] === minute &&
+        (fill.layout.visibility !== "none") === visible;
+    }, { minute, visible });
+    return page.evaluate(() => window.travelArea);
+  }
+  await page.goto(url + "/?morning=klcc&departure=07:50");
+  await waitForArea(30);
+  assert.equal(await page.getByRole("button", { name: /morning timetable|quick estimate/i }).count(), 0);
+  assert.equal(await page.getByText(/leave home at/i).count(), 0);
+  await page.getByRole("button", { name: "Map data" }).click();
+  assert.equal(await page.getByRole("link", { name: /timetable/i }).count(), 0);
+  await page.keyboard.press("Escape");
+  const pinStyle = await page.locator(".destination").evaluate(el => getComputedStyle(el, "::before").backgroundColor);
+  assert.equal(pinStyle, "rgb(201, 40, 56)");
+  assert.equal(await page.locator(".mapTitle strong").innerText(), "Kuala Lumpur");
+  await page.goto(url + "/?place=bandar-utama&limit=60");
+  await page.getByRole("button", { name: "Change destination, Bandar Utama · First Avenue" }).waitFor();
+  const first = await waitForArea(60);
+  assert.deepEqual(first.fill.paint["fill-color"].slice(3),
+    [15, "#22a06b", 40, "#e7a100", 65, "#d64550", 90, "#7f1d2b"]);
+  assert.equal(first.fill.paint["fill-opacity"], 0.22);
+  const homes = await cards.allTextContents();
+  assert.equal(homes.length, 15);
+  await page.emulateMedia({ forcedColors: "active" });
+  async function switchPaint() {
+    return areaToggle.locator(".switch").evaluate(track => ({
+      track: getComputedStyle(track).backgroundColor,
+      thumb: getComputedStyle(track, "::after").backgroundColor,
+      position: getComputedStyle(track, "::after").transform,
+    }));
+  }
+  const onPaint = await switchPaint();
+  assert.notEqual(onPaint.thumb, onPaint.track);
+  await areaToggle.focus();
+  await areaToggle.press("Space");
+  await waitForArea(60, false);
+  const offPaint = await switchPaint();
+  assert.notEqual(offPaint.thumb, offPaint.track);
+  assert.notEqual(offPaint.position, onPaint.position);
+  await page.emulateMedia({ forcedColors: "none" });
+  await assertMatches(homes);
+  await travelLimit.fill("15");
+  await waitForArea(15, false);
+  await assertMatches([]);
+  await areaToggle.click();
+  await waitForArea(15);
+  await travelLimit.fill("90");
+  const wide = await waitForArea(90);
+  assert.equal(wide.updates, first.updates);
+  assert.equal(await cards.count(), 16);
+  await assertMatches(await cards.allTextContents());
+  await search("3.151, 101.711");
+  await page.waitForFunction(old => window.travelArea.updates > old && window.travelArea.cells.some(n => n), wide.updates);
+  await waitForArea(90);
+
+  await page.goto(url + "/?line=KGL&place=bandar-utama&limit=60");
+  await waitForArea(60);
+  const lineHomes = await cards.allTextContents();
+  assert.equal(lineHomes.length, 5);
+  await assertMatches(lineHomes);
+  await page.waitForFunction(() => {
+    const bounds = document.getElementById("map").getBoundingClientRect();
+    return [...document.querySelectorAll(".pin")].every(button => {
+      const pin = button.getBoundingClientRect();
+      return pin.left >= bounds.left && pin.right <= bounds.right &&
+        pin.top >= bounds.top && pin.bottom <= bounds.bottom;
+    });
+  });
+
+  for (const path of ["/morning", "/morning/", "/morning.html", "/assets/morning-commutes.json",
+    "/assets/morning-trips.json", "/assets/morning-inputs/sha256.json", "/assets/morning-area/grid.json",
+    "/admin", "/tracker", "/api/listings", "/api/outreach", "/.env.local"]) {
     const res = await page.request.get(url + path);
     assert.equal(res.status(), 404, path);
   }
-  await page.goto(url);
-  await page.getByRole("button", { name: "Map data" }).click();
-  await page.getByRole("link", { name: "Compare morning timetable commutes" }).click();
-  const commuteTo = page.getByRole("combobox", { name: "Commute to" });
-  await commuteTo.waitFor();
-  const nav = await page.locator(".morning-nav").boundingBox();
-  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-  assert(nav.y + nav.height <= title.y);
-  const kapasRow = page.getByRole("row", { name: /Kapas Suite/ });
-  assert.match(await kapasRow.innerText(), /156 of 372/);
-  assert.match(await page.getByRole("row", { name: /Seri Mansard/ }).innerText(), /Unknown/);
-  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("8");
-  assert.match(await kapasRow.innerText(), /of 12/);
-  await commuteTo.selectOption("kl-sentral");
-  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("all");
-  assert.match(await page.getByRole("row", { name: /Nila Studio/ }).innerText(), /2 of 372/);
-  await commuteTo.selectOption("klcc");
-  await page.getByRole("combobox", { name: "Leave home at" }).selectOption("11");
-  const morningLimit = page.getByRole("slider", { name: "Commute limit" });
-  await morningLimit.press("Home");
-  for (let n = 5; n < 14; n++) await morningLimit.press("ArrowRight");
-  const suriRow = page.getByRole("row", { name: /Suri Corner/ });
-  assert.match(await suriRow.innerText(), /Over limit in pilot/);
-  assert.match(await suriRow.innerText(), /14m 02s/);
-  await morningLimit.press("End");
-  await page.getByRole("columnheader", { name: "Within 90 min" }).waitFor();
-  await commuteTo.selectOption("bandar-utama");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await commuteTo.waitFor();
-  assert.equal(await page.getByRole("rowheader").count(), 16);
-  assert(await page.locator(".morning").evaluate(el => el.scrollWidth <= el.clientWidth));
-  await page.getByRole("link", { name: "← Rental atlas" }).click();
-  await page.getByRole("button", { name: "Map data" }).waitFor();
+  await page.goto(url + "/?line=KGL");
+  await cards.first().waitFor();
+  const homesBox = await page.locator("#rows").boundingBox(), controlsBox = await page.locator(".setup").boundingBox();
+  assert(homesBox.x >= controlsBox.x + controlsBox.width - 1 && homesBox.height >= 80);
+  assert(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.deepEqual(errors, []);
   console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
 } finally {

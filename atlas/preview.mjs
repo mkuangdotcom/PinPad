@@ -55,12 +55,10 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
-    const pagePath = url.pathname.replace(/\/$/, "");
-    const assetPath = pagePath === "" ? "/index.html" : pagePath === "/morning" ? "/morning.html" : url.pathname;
     const filename = resolve(
       root,
       "." +
-        decodeURIComponent(assetPath),
+        decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname),
     );
     if (!filename.startsWith(root + sep) || !(await stat(filename)).isFile())
       throw Error();
