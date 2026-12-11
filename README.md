@@ -50,12 +50,20 @@ npm run ingest:gtfs    # refresh data/rail.json + rail-graph.json from data.gov.
 npm run scrape         # scrape iBilik + mudah.my + SpeedHome, compute walk times
 npm run scrape -- --source=ibilik --areas=kuala-lumpur/ttdi --max-pages=1  # targeted
 npm run scrape -- --refresh                                 # re-fetch known listings too
+npm run scrape -- --dry-run                                 # show counts without writing
+npm run scrape:test                                         # offline scraper tests
 npm run build          # production build
 ```
 
 mudah.my and SpeedHome load through headless Chromium — run
 `npx playwright install chromium` once before scraping locally.
 Scraper areas, page caps, and rate limits live in `scripts/config.ts`.
+
+Scrapes save usable listings and report a nonzero exit status for source or
+storage failures, even when some results were saved. The source indexes cover
+a limited set of listings, so absence from a scan leaves the stored listing as
+it was. Use **Mark gone** in `/admin` to deactivate a listing. The 20-hour
+iBilik detail refresh window starts at the last successful detail check.
 
 ## Storage
 

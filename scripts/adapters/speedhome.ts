@@ -4,8 +4,8 @@
  * real coordinates, tenant gender preference, minimum tenancy, availability,
  * furnishing, zero-deposit flag — so fetchDetail makes no network requests.
  */
-import type { Gender, Listing, RoomType } from "../../lib/types";
-import type { SourceAdapter } from "./ibilik";
+import type { Gender, RoomType } from "../../lib/types";
+import { parseNextData, SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
 import { REQUEST_DELAY_MS, USER_AGENT } from "../config";
 
 const BASE = "https://speedhome.com";
@@ -60,6 +60,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const cache = new Map<string, SpeedHomeProperty>();
 
+export function parseSpeedHomeProperties(raw: string | null): (SpeedHomeProperty | null)[] {
+  const data = parseNextData(raw) as {
+    props?: { pageProps?: { propertyList?: { content?: unknown } } };
+  } | null;
+  const content = data?.props?.pageProps?.propertyList?.content;
+  if (!Array.isArray(content)) throw new SourceError("unrecognized SpeedHome listing payload");
+  return content;
+}
+
 export const speedhome: SourceAdapter = {
   name: "speedhome",
   alwaysRefreshDetails: true,
@@ -69,23 +78,27 @@ export const speedhome: SourceAdapter = {
     await sleep(REQUEST_DELAY_MS + Math.random() * 600);
     const url = `${BASE}/rent/${area}${page > 1 ? `?page=${page}` : ""}`;
     const resp = await p.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
-    if (!resp || resp.status() !== 200) throw new Error(`HTTP ${resp?.status() ?? "?"} on ${url}`);
+    if (!resp || resp.status() !== 200) throw new SourceError(`HTTP ${resp?.status() ?? "no response"}`);
     await p.waitForTimeout(1500);
-    const props = await p.evaluate(() => {
-      const raw = document.getElementById("__NEXT_DATA__")?.textContent;
-      if (!raw) return [];
-      const j = JSON.parse(raw);
-      return j?.props?.pageProps?.propertyList?.content ?? [];
-    });
-    const out: { url: string; sourceId: string }[] = [];
-    for (const prop of props as SpeedHomeProperty[]) {
-      if (!prop.id || !prop.slug) continue;
+    const raw = await p.evaluate(() => document.getElementById("__NEXT_DATA__")?.textContent ?? null);
+    const props = parseSpeedHomeProperties(raw);
+    const links: ListingLink[] = [];
+    let malformedCount = 0;
+    for (const prop of props) {
+      if (!prop?.id) {
+        malformedCount++;
+        continue;
+      }
       if (prop.isRented || prop.active === false) continue;
+      if (typeof prop.slug !== "string" || !prop.slug.trim()) {
+        malformedCount++;
+        continue;
+      }
       const sourceId = String(prop.id);
       cache.set(sourceId, prop);
-      out.push({ url: `${BASE}/rent/${prop.slug}`, sourceId });
+      links.push({ url: `${BASE}/rent/${prop.slug}`, sourceId });
     }
-    return out;
+    return { links, itemCount: props.length, malformedCount };
   },
 
   // No network: everything came structured from the list page.
@@ -147,9 +160,11 @@ export const speedhome: SourceAdapter = {
   },
 
   async close() {
-    if (closeBrowser) await closeBrowser();
+    const close = closeBrowser;
     pagePromise = null;
     closeBrowser = null;
+    cache.clear();
+    await close?.();
   },
 };
 

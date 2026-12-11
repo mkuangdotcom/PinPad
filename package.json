@@ -15,6 +15,7 @@
     "lint": "eslint",
     "ingest:gtfs": "tsx scripts/gtfs-ingest.ts",
     "scrape": "tsx scripts/scrape.ts",
+    "scrape:test": "tsx --test scripts/test/scraper.test.ts scripts/test/storage.test.mjs",
     "atlas:test": "tsx --test atlas/test/routing.test.ts && node atlas/test/desktop.mjs"
   },
   "dependencies": {

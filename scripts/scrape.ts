@@ -15,12 +15,12 @@ import {
   MUDAH_AREAS,
   SPEEDHOME_AREAS,
   MAX_PAGES_PER_AREA,
-  DETAIL_REFRESH_HOURS,
-  STALE_AFTER_DAYS,
 } from "./config";
-import { ibilik, type SourceAdapter } from "./adapters/ibilik";
+import { ibilik } from "./adapters/ibilik";
 import { mudah } from "./adapters/mudah";
 import { speedhome } from "./adapters/speedhome";
+import { scrapeSource } from "./lib/scrape-source";
+import type { SourceAdapter } from "./lib/source";
 import type { Listing, WalkEntry } from "../lib/types";
 
 const args = new Map<string, string>(
@@ -38,93 +38,76 @@ const AREA_DEFAULTS: Record<string, string[]> = {
 };
 
 async function main() {
-  const { db, dbBackend } = await import("../lib/db");
-  console.log(`Storage backend: ${dbBackend}`);
-
-  const sourceNames = (args.get("source") ?? "ibilik,mudah,speedhome").split(",");
+  const sourceNames = [...new Set((args.get("source") ?? Object.keys(ADAPTERS).join(",")).split(","))];
+  const specifiedAreas = args.get("areas")?.split(",");
   const maxPages = Number(args.get("max-pages") ?? MAX_PAGES_PER_AREA);
-  const refreshAll = args.has("refresh");
+  const budget = Number(args.get("walk-budget") ?? 150);
   const dryRun = args.has("dry-run");
 
-  const existing = await db.listListings();
-  const freshCutoff = Date.now() - DETAIL_REFRESH_HOURS * 3600 * 1000;
+  if (sourceNames.some((name) => !Object.hasOwn(ADAPTERS, name))) {
+    console.error(`--source must name one or more of: ${Object.keys(ADAPTERS).join(", ")}`);
+    return 1;
+  }
+  if (specifiedAreas?.some((area) => !area.trim())) {
+    console.error("--areas must contain nonempty area paths");
+    return 1;
+  }
+  if (!Number.isSafeInteger(maxPages) || maxPages < 1) {
+    console.error("--max-pages must be a positive integer");
+    return 1;
+  }
+  if (!Number.isSafeInteger(budget) || budget < 0) {
+    console.error("--walk-budget must be a nonnegative integer");
+    return 1;
+  }
+  if (Boolean(process.env.SUPABASE_URL) !== Boolean(process.env.SUPABASE_SERVICE_KEY)) {
+    console.error("Storage configuration requires both SUPABASE_URL and SUPABASE_SERVICE_KEY");
+    return 1;
+  }
 
+  let storage: typeof import("../lib/db");
+  let existing: Listing[];
+  try {
+    storage = await import("../lib/db");
+    console.log(`Storage backend: ${storage.dbBackend}`);
+    existing = await storage.db.listListings();
+    if (!Array.isArray(existing)) throw new Error("invalid listing store");
+  } catch {
+    console.error("Storage read failed. Check the selected backend and its configuration.");
+    return 1;
+  }
+
+  let hadErrors = false;
+  let hadResults = false;
   for (const name of sourceNames) {
     const adapter = ADAPTERS[name];
-    if (!adapter) {
-      console.error(`No adapter named "${name}" (available: ${Object.keys(ADAPTERS).join(", ")})`);
-      continue;
-    }
-    const areas = args.get("areas")?.split(",") ?? AREA_DEFAULTS[name] ?? [];
+    const areas = specifiedAreas ?? AREA_DEFAULTS[name];
     const known = new Map(
       existing.filter((l) => l.source === adapter.name).map((l) => [l.sourceId, l])
     );
-
-    console.log(`\n=== ${adapter.name}: ${areas.length} areas × ${maxPages} pages ===`);
-    const found = new Map<string, string>(); // sourceId -> detail url
-    for (const area of areas) {
-      for (let page = 1; page <= maxPages; page++) {
-        try {
-          const links = await adapter.listPage(area, page);
-          for (const l of links) found.set(l.sourceId, l.url);
-          process.stdout.write(`  ${area} p${page}: ${links.length} links (total ${found.size})\n`);
-          if (links.length === 0) break;
-        } catch (e) {
-          console.error(`  ${area} p${page}: ${(e as Error).message}`);
-          break;
-        }
-      }
-    }
-
-    const rows: Listing[] = [];
-    const now = new Date().toISOString();
-    let fetched = 0,
-      skippedFresh = 0,
-      failed = 0;
-    for (const [sourceId, url] of found) {
-      const prev = known.get(sourceId);
-      if (prev && !refreshAll && !adapter.alwaysRefreshDetails && new Date(prev.lastSeen).getTime() > freshCutoff) {
-        rows.push({ ...prev, lastSeen: now, isActive: true });
-        skippedFresh++;
-        continue;
-      }
-      try {
-        const listing = await adapter.fetchDetail(url, sourceId, prev);
-        if (listing) {
-          rows.push(listing);
-          fetched++;
-          if (fetched % 10 === 0) process.stdout.write(`  …${fetched} details fetched\n`);
-        } else {
-          failed++;
-        }
-      } catch (e) {
-        failed++;
-        console.error(`  detail ${sourceId}: ${(e as Error).message}`);
-      }
-    }
-    console.log(
-      `  details: ${fetched} fetched, ${skippedFresh} still fresh (skipped), ${failed} failed`
-    );
-
-    if (dryRun) {
-      console.log(`  DRY RUN — first row:\n`, rows[0]);
-    } else {
-      const { created, updated } = await db.upsertListings(rows);
-      const deactivated = await db.deactivateStale(
-        adapter.name,
-        new Date(Date.now() - STALE_AFTER_DAYS * 86400 * 1000).toISOString()
-      );
-      console.log(`  upserted: ${created} new, ${updated} updated; ${deactivated} marked gone`);
-    }
-    await adapter.close?.();
+    const status = await scrapeSource(adapter, areas, known, storage.db, {
+      maxPages,
+      refresh: args.has("refresh"),
+      dryRun,
+    });
+    if (status === "failed" || status === "partial") hadErrors = true;
+    if (status === "usable" || status === "partial") hadResults = true;
   }
 
-  if (!dryRun && !args.has("skip-walk")) await computeWalkTimes();
-  console.log("\nDone.");
+  if (hadResults && !dryRun && !args.has("skip-walk") && budget > 0) {
+    try {
+      await computeWalkTimes(budget);
+    } catch {
+      console.error("Walk-time processing failed.");
+      hadErrors = true;
+    }
+  }
+  console.log(hadErrors ? "\nScrape finished with errors." : "\nScrape finished.");
+  return hadErrors ? 1 : 0;
 }
 
 /** Fill walk_cache: real OSRM foot routes to the 3 nearest stations, for listings that lack them. */
-async function computeWalkTimes() {
+async function computeWalkTimes(budget: number) {
   const { db } = await import("../lib/db");
   const { RailGraph } = await import("../lib/railGraph");
   const { walkingRoute } = await import("./lib/osrm");
@@ -135,10 +118,11 @@ async function computeWalkTimes() {
 
   const [listings, cache] = await Promise.all([db.listListings(), db.getWalkCache()]);
   const pending = listings.filter((l) => l.isActive && !cache[l.id]?.some((e) => e.routed));
-  const budget = Number(args.get("walk-budget") ?? 150); // max listings routed per run
   console.log(`\n=== walk times: ${pending.length} listings need routing (budget ${budget}) ===`);
 
-  let done = 0;
+  let checked = 0;
+  let routed = 0;
+  let estimatesOnly = 0;
   for (const l of pending.slice(0, budget)) {
     const nearest = graph.nearestStations(l.lat, l.lng, 3, 35, true); // rail only — bus-stop walks are short, estimates suffice
     const entries: WalkEntry[] = [];
@@ -150,16 +134,22 @@ async function computeWalkTimes() {
           : { stationId: st.id, walkMin: round1(st.walkMin), meters: Math.round(st.meters), routed: false }
       );
     }
-    if (entries.length) await db.setWalkEntries(l.id, entries);
-    done++;
-    if (done % 20 === 0) console.log(`  …${done} routed`);
+    if (entries.length) {
+      await db.setWalkEntries(l.id, entries);
+      if (entries.some((entry) => entry.routed)) routed++;
+      else estimatesOnly++;
+    }
+    checked++;
+    if (checked % 20 === 0) console.log(`  …${checked} checked`);
   }
-  console.log(`  routed ${done} listings`);
+  console.log(`  checked ${checked} listings, ${routed} with foot routes, ${estimatesOnly} with estimates only`);
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+main()
+  .then((status) => { process.exitCode = status; })
+  .catch(() => {
+    console.error("Scrape stopped unexpectedly.");
+    process.exitCode = 1;
+  });

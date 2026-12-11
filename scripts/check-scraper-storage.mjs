@@ -3,6 +3,19 @@ async function checkStorage() {
   const { SUPABASE_URL: url, SUPABASE_SERVICE_KEY: key } = process.env;
   if (!url || !key) throw new Error("Set both SUPABASE_URL and SUPABASE_SERVICE_KEY in the repository's Actions secrets.");
 
+  const headers = { apikey: key };
+  if (!key.startsWith("sb_secret_")) {
+    let role;
+    try {
+      role = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString()).role;
+    } catch {
+      // Supabase will authenticate the credential. Catch a public or mistyped key here.
+    }
+    if (role !== "service_role")
+      throw new Error("SUPABASE_SERVICE_KEY must contain a Supabase secret key or a legacy service_role key.");
+    headers.Authorization = `Bearer ${key}`;
+  }
+
   if (!URL.canParse(url)) throw new Error("Check the project URL in SUPABASE_URL.");
   const endpoint = new URL(url);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
@@ -14,7 +27,7 @@ async function checkStorage() {
   try {
     response = await fetch(endpoint, {
       method: "HEAD",
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      headers,
       redirect: "error",
       signal: AbortSignal.timeout(15_000),
     });

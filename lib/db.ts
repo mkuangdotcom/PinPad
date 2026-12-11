@@ -4,20 +4,19 @@
  *  - "file":     local JSON under .data/ (development, or fully-local usage)
  * Server-side only — never import from client components.
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Listing, Outreach, PricePoint, WalkCache, WalkEntry } from "./types";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface Db {
   listListings(): Promise<Listing[]>;
-  /** Insert-or-update by (source, sourceId); returns ids of rows whose price changed or that are new. */
+  /** Insert-or-update by (source, sourceId), recording new prices. */
   upsertListings(rows: Listing[]): Promise<{ created: number; updated: number }>;
   createListing(row: Listing): Promise<void>;
   updateListing(id: string, patch: Partial<Listing>): Promise<void>;
   deleteListing(id: string): Promise<void>;
-  /** Mark listings of a source not seen since `cutoffIso` as inactive. */
-  deactivateStale(source: string, cutoffIso: string): Promise<number>;
   getWalkCache(): Promise<WalkCache>;
   setWalkEntries(listingId: string, entries: WalkEntry[]): Promise<void>;
   /** Drop a listing's cached walk times (after its coordinates change); the nightly scrape re-routes it. */
@@ -35,13 +34,24 @@ const DATA_DIR = join(process.cwd(), ".data");
 const f = (name: string) => join(DATA_DIR, name);
 
 function readJson<T>(name: string, fallback: T): T {
-  if (!existsSync(f(name))) return fallback;
-  return JSON.parse(readFileSync(f(name), "utf8")) as T;
+  try {
+    return JSON.parse(readFileSync(f(name), "utf8")) as T;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    throw error;
+  }
 }
 
 function writeJson(name: string, value: unknown) {
   mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(f(name), JSON.stringify(value, null, 1));
+  const temporary = f(`.${name}.${randomUUID()}.tmp`);
+  try {
+    writeFileSync(temporary, JSON.stringify(value, null, 1), { mode: 0o600 });
+    renameSync(temporary, f(name));
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
 }
 
 const fileDb: Db = {
@@ -98,19 +108,6 @@ const fileDb: Db = {
   async deleteListing(id) {
     const all = readJson<Listing[]>("listings.json", []);
     writeJson("listings.json", all.filter((l) => l.id !== id));
-  },
-
-  async deactivateStale(source, cutoffIso) {
-    const all = readJson<Listing[]>("listings.json", []);
-    let n = 0;
-    for (const l of all) {
-      if (l.source === source && l.isActive && l.lastSeen < cutoffIso) {
-        l.isActive = false;
-        n++;
-      }
-    }
-    writeJson("listings.json", all);
-    return n;
   },
 
   async getWalkCache() {
@@ -304,18 +301,6 @@ function makeSupabaseDb(client: SupabaseClient): Db {
     async deleteListing(id) {
       const { error } = await client.from("listings").delete().eq("id", id);
       if (error) throw error;
-    },
-
-    async deactivateStale(source, cutoffIso) {
-      const { data, error } = await client
-        .from("listings")
-        .update({ is_active: false })
-        .eq("source", source)
-        .eq("is_active", true)
-        .lt("last_seen", cutoffIso)
-        .select("id");
-      if (error) throw error;
-      return data?.length ?? 0;
     },
 
     async getWalkCache() {
