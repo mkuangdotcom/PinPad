@@ -371,6 +371,8 @@ test("Mudah city-only labels and legacy stadium-area pins cannot establish a sta
   const pin = offsetMudahPin({ lat: 3.0526957, lng: 101.6925096 }, sourceId);
   const old = { source: "mudah" as const, sourceId, area: "KL City", ...pin, notes: "Pin is approximate (KL City area)." };
   assert(hasUnverifiedMudahPin(old));
+  const editedText = { ...old, area: "TRX", notes: null };
+  assert(hasUnverifiedMudahPin(editedText));
   assert.equal(hasUnverifiedMudahPin({ ...old, lat: 3.1424, lng: 101.7202 }), false);
   assert.equal(hasUnverifiedMudahPin({ ...old, source: "manual" }), false);
 });
