@@ -57,13 +57,15 @@ try {
     if (r.url().startsWith(url) && r.status() >= 400)
       errors.push(r.status() + " " + r.url());
   });
-  await page.goto(url + "/?line=KGL");
+  await page.goto(url + "/?dataset=sample&line=KGL");
   const initialPin = page.getByRole("button", { name: "Change destination, Petronas Twin Towers" });
   await initialPin.waitFor();
   assert.equal(await initialPin.innerText(), "");
   const header = page.getByRole("banner");
   assert.match(await header.innerText(), /\bPinpad\b/);
   assert.match(await page.title(), /^Pinpad/);
+  const datasetPicker = header.getByRole("combobox", { name: "Rental dataset" });
+  assert.equal(await datasetPicker.inputValue(), "sample");
   assert.equal(await header.getByRole("button", { name: /Rental atlas|Trip sheet/ }).count(), 0);
   assert.equal(await page.getByRole("button", { name: "Pick on map", exact: true }).innerText(), "");
   assert.equal(await page.getByRole("button", { name: "Search or paste", exact: true }).innerText(), "");
@@ -298,7 +300,7 @@ try {
   await input.press("Escape");
   assert.equal(await cards.count(), 0);
 
-  await page.goto(url + "/");
+  await page.goto(url + "/?dataset=sample");
   const linePicker = page.getByRole("combobox", { name: "Filter rentals by transit line" });
   await linePicker.selectOption("KGL");
   await travelLimit.fill("90");
@@ -386,7 +388,7 @@ try {
     }, { minute, visible });
     return page.evaluate(() => window.travelArea);
   }
-  await page.goto(url + "/?morning=klcc&departure=07:50");
+  await page.goto(url + "/?dataset=sample&morning=klcc&departure=07:50");
   await waitForArea(30);
   assert.equal(await page.getByRole("button", { name: /morning timetable|quick estimate/i }).count(), 0);
   assert.equal(await page.getByText(/leave home at/i).count(), 0);
@@ -396,7 +398,7 @@ try {
   const pinStyle = await page.locator(".destination").evaluate(el => getComputedStyle(el, "::before").backgroundColor);
   assert.equal(pinStyle, "rgb(201, 40, 56)");
   assert.equal(await page.locator(".mapTitle strong").innerText(), "Kuala Lumpur");
-  await page.goto(url + "/?place=bandar-utama&limit=60");
+  await page.goto(url + "/?dataset=sample&place=bandar-utama&limit=60");
   await page.getByRole("button", { name: "Change destination, Bandar Utama · First Avenue" }).waitFor();
   const first = await waitForArea(60);
   assert.deepEqual(first.fill.paint["fill-color"].slice(3),
@@ -436,7 +438,7 @@ try {
   await page.waitForFunction(old => window.travelArea.updates > old && window.travelArea.cells.some(n => n), wide.updates);
   await waitForArea(90);
 
-  await page.goto(url + "/?line=KGL&place=bandar-utama&limit=60");
+  await page.goto(url + "/?dataset=sample&line=KGL&place=bandar-utama&limit=60");
   await waitForArea(60);
   const lineHomes = await cards.allTextContents();
   assert.equal(lineHomes.length, 5);
@@ -456,8 +458,157 @@ try {
     const res = await page.request.get(url + path);
     assert.equal(res.status(), 404, path);
   }
+
+  await page.goto(url + "/?limit=90");
+  await cards.first().waitFor();
+  assert.equal(await datasetPicker.inputValue(), "sourced");
+  assert.equal(await datasetPicker.locator('option[value="local"]').count(), 0);
+  assert.equal(await page.locator(".row img").count(), 0);
+  assert.equal(await page.locator(".row .homePlaceholder").count(), await cards.count());
+  const browseAll = page.getByRole("button", { name: /^Browse all \d+$/ });
+  const allProgrammes = Number((await browseAll.innerText()).split(" ").at(-1));
+  await browseAll.click();
+  const programmes = page.getByRole("dialog", { name: "Housing programmes" });
+  await programmes.waitFor();
+  assert.equal(await programmes.getByRole("link", { name: /^View project source/ }).count(), allProgrammes);
+  await programmes.getByRole("button", { name: "Close rental sources" }).click();
+  const sortPicker = page.getByRole("combobox", { name: "Sort rentals" });
+  await sortPicker.selectOption("price");
+  await page.locator(".pin").first().waitFor();
+  await page.getByRole("button", { name: "Fit rental and destination" }).click();
+  await page.locator(".pin:not(.dot)").first().click();
+  const preview = page.getByRole("article", { name: "Selected rental preview" });
+  const sourceLinkName = /^View (project source|original listing)/;
+  async function readSource(surface) {
+    const link = surface.getByRole("link", { name: sourceLinkName });
+    await link.waitFor();
+    assert.equal(await link.getAttribute("target"), "_blank");
+    assert.deepEqual((await link.getAttribute("rel")).split(/\s+/).sort(), ["noopener", "noreferrer"]);
+    const sourceUrl = new URL(await link.getAttribute("href"));
+    assert.equal(sourceUrl.protocol, "https:");
+    const metadata = surface.locator(".rentalSource");
+    const text = await metadata.innerText();
+    assert.match(text, /Development pin/);
+    const when = metadata.locator("time");
+    const date = new Intl.DateTimeFormat("en-MY", {
+      dateStyle: "medium",
+      timeZone: "Asia/Kuala_Lumpur",
+    }).format(new Date(await when.getAttribute("datetime")));
+    assert.equal(await when.innerText(), date + " (MYT)");
+    if ((await link.innerText()).startsWith("View project source")) {
+      assert.match(text, /Vacancy unknown/);
+    }
+    return { url: sourceUrl.href, text };
+  }
+  const previewSource = await readSource(preview);
+  assert.equal(await preview.locator("img").count(), 0);
+  await preview.getByRole("button", { name: "View trip" }).click();
+  const sheet = page.locator("#sheet");
+  assert.deepEqual(await readSource(sheet), previewSource);
+  assert.match(await sheet.locator(".tripTotal").innerText(), /minutes from development pin/);
+  assert.equal(await sheet.locator("img").count(), 0);
+  assert.equal(await sheet.locator(".sheetHomeIcon").count(), 1);
+
+  await datasetPicker.focus();
+  await datasetPicker.selectOption("sample");
+  await page.locator(".row img").first().waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("dataset"), "sample");
+  assert.equal(await sheet.count(), 0);
+  assert(await datasetPicker.evaluate(select => select === document.activeElement));
+  assert.equal(await travelLimit.inputValue(), "90");
+  assert.equal(await sortPicker.inputValue(), "price");
+  await page.goBack();
+  await page.locator(".row .homePlaceholder").first().waitFor();
+  assert.equal(await datasetPicker.inputValue(), "sourced");
+  assert.equal(await travelLimit.inputValue(), "90");
+  assert.equal(await sortPicker.inputValue(), "price");
+
+  // Kuala Lumpur midnight is 16:00 UTC. The fictional notices share a
+  // public landmark south of KL, beyond the initial commute limit.
+  const localEndpoint = url + "/local-rentals.json";
+  const localRental = {
+    id: "sepang-fictional-a",
+    name: "Fictional council unit A",
+    area: "KLIA, Sepang",
+    type: "Apartment",
+    price: 500,
+    lng: 101.7099,
+    lat: 2.74558,
+    source: { name: "MPSepang", url: "https://example.com/council-notices" },
+    kind: "listing",
+    priceBasis: "Minimum monthly bid",
+    locationPrecision: "development",
+    closesOn: "2026-12-12",
+  };
+  const localRoom = {
+    id: "belive-fictional-room",
+    name: "Fictional private room",
+    area: "KLCC",
+    type: "Room",
+    price: 980,
+    lng: 101.7172,
+    lat: 3.1569,
+    source: { name: "BeLive", url: "https://example.com/rooms/fictional" },
+    kind: "listing",
+    priceBasis: "Advertised room rate, varies by term",
+    locationPrecision: "development",
+    checkedAt: "2026-12-09T16:00:00Z",
+    freshThrough: "2026-12-12T16:00:00Z",
+  };
+  await page.route(localEndpoint, (route) => route.fulfill({
+    json: {
+      schemaVersion: 1,
+      checkedAt: "2026-12-12T09:00:00Z",
+      homes: [
+        localRoom,
+        localRental,
+        { ...localRental, id: "sepang-fictional-b", name: "Fictional council unit B", closesOn: "2026-12-11" },
+      ],
+    },
+  }));
+  await page.clock.setFixedTime("2026-12-12T15:58:00Z");
+  await page.goto(url + "/");
+  await browseAll.waitFor();
+  assert.equal(await datasetPicker.inputValue(), "local");
+  assert.deepEqual(await cards.allTextContents(), [localRoom.name]);
+  assert.equal(await page.locator(".rowSource").innerText(), "BeLive · Charges included");
+  const roomPin = page.getByRole("button", { name: /^Fictional private room · From RM 980/ });
+  await roomPin.click();
+  assert.match(await preview.innerText(), /From RM 980/);
+  assert.equal((await readSource(preview)).url, localRoom.source.url);
+  await preview.getByRole("button", { name: "Close listing preview" }).click();
+  assert.equal(await browseAll.innerText(), "Browse all 2");
+  await browseAll.click();
+  const listings = page.getByRole("dialog", { name: "Rental listings" });
+  await listings.waitFor();
+  const localCards = listings.getByRole("listitem");
+  assert.deepEqual(await listings.getByRole("heading", { level: 3 }).allTextContents(), [
+    localRoom.name, localRental.name,
+  ]);
+  const councilCard = localCards.nth(1);
+  assert.match(await councilCard.innerText(), /Minimum bid RM 500/);
+  assert.equal(await councilCard.getByText(/Bids close/).locator("time").getAttribute("datetime"), localRental.closesOn);
+  assert.equal(
+    await councilCard.getByRole("link", { name: /^View original listing/ }).getAttribute("href"),
+    localRental.source.url,
+  );
+  assert.equal(await localCards.first().locator("time").getAttribute("datetime"), localRoom.checkedAt);
+  await listings.getByRole("button", { name: "Close rental sources" }).click();
+  await datasetPicker.selectOption("sourced");
+  assert.equal(new URL(page.url()).searchParams.get("dataset"), "sourced");
+  await page.reload();
+  await browseAll.waitFor();
+  assert.equal(await datasetPicker.inputValue(), "sourced");
+  await datasetPicker.selectOption("local");
+  assert.equal(new URL(page.url()).searchParams.get("dataset"), "local");
+  await page.clock.setFixedTime("2026-12-12T16:00:00Z");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByText("No current rental listings").waitFor();
+  assert.equal(await browseAll.count(), 0);
+  await page.unroute(localEndpoint);
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(url + "/?line=KGL");
+  await page.goto(url + "/?dataset=sample&line=KGL");
   await cards.first().waitFor();
   const homesBox = await page.locator("#rows").boundingBox(), controlsBox = await page.locator(".setup").boundingBox();
   assert(homesBox.x >= controlsBox.x + controlsBox.width - 1 && homesBox.height >= 80);

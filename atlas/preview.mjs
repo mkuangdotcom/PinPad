@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
+import { readLocalNotices } from "./lib/local-notices.mjs";
 import { resolve, extname, sep } from "node:path";
 import { resolvePin } from "./worker.mjs";
 
@@ -38,6 +39,31 @@ if (process.argv.includes("--dev")) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://127.0.0.1:" + port);
+    if (url.pathname === "/local-rentals.json") {
+      res.setHeader("Cache-Control", "no-store");
+      if (!["GET", "HEAD"].includes(req.method)) {
+        res.writeHead(405, { Allow: "GET, HEAD" }).end();
+        return;
+      }
+      // This server binds only to loopback. Explicit opt-in keeps notices out
+      // of the static build, the deployed Worker and ordinary review previews.
+      if (!process.argv.includes("--local-rentals")) {
+        res.writeHead(204).end();
+        return;
+      }
+      const directory = resolve(import.meta.dirname, "../.data/rental-sources");
+      try {
+        const data = await readLocalNotices(directory);
+        if (!data) res.writeHead(204).end();
+        else {
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+          res.end(req.method === "HEAD" ? undefined : JSON.stringify(data));
+        }
+      } catch {
+        res.writeHead(503).end();
+      }
+      return;
+    }
     if (url.pathname === "/resolve") {
       const reply = await resolvePin(
         new Request(url, { method: req.method, headers: req.headers }),

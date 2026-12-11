@@ -3,6 +3,13 @@ name: Scrape listings
 on:
   workflow_dispatch:
     inputs:
+      task:
+        description: "Choose a task (rental_sources needs no account)"
+        type: choice
+        default: private_scrape
+        options:
+          - private_scrape
+          - rental_sources
       max_pages:
         description: "Index pages per area"
         type: string
@@ -16,7 +23,88 @@ permissions:
   contents: read
 
 jobs:
+  housing_catalogue:
+    name: DBKL housing programmes
+    if: ${{ inputs.task == 'rental_sources' && !inputs.storage_check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Test catalogue reader
+        run: python3 -B -m unittest discover -s scripts/rental-sources -p test_dbkl.py
+      - name: Refresh and check the public catalogue
+        run: |
+          python3 -B scripts/rental-sources/dbkl.py --output .data/rental-sources/dbkl.json
+          node scripts/rental-sources/check.mjs programme .data/rental-sources/dbkl.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dbkl-housing-programmes
+          path: .data/rental-sources/dbkl.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  council_notices:
+    name: Current Sepang housing notices
+    if: ${{ inputs.task == 'rental_sources' && !inputs.storage_check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check notice extraction
+        run: node --import tsx --test scripts/test/sepang.test.mts scripts/test/rental-snapshot.test.mjs
+      - name: Count open residential notices
+        run: |
+          npm run rentals:sepang
+          node scripts/rental-sources/check.mjs listing .data/rental-sources/sepang.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the local preview data in this private repository
+        if: ${{ github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sepang-preview
+          path: .data/rental-sources/sepang.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  market_rooms:
+    name: Current BeLive rooms
+    if: ${{ inputs.task == 'rental_sources' && !inputs.storage_check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check room extraction
+        run: node --import tsx --test scripts/test/belive.test.mts scripts/test/rental-snapshot.test.mjs
+      - name: Count available rooms
+        run: |
+          npm run rentals:belive
+          node scripts/rental-sources/check.mjs listing .data/rental-sources/belive.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the local preview data in this private repository
+        if: ${{ github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: belive-preview
+          path: .data/rental-sources/belive.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
   scrape:
+    if: ${{ inputs.task != 'rental_sources' || inputs.storage_check_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-11T17:01:36Z",
+  "homes": [
+    {
+      "id": "dbkl-hiliran-ampang",
+      "name": "PPR Hiliran Ampang",
+      "area": "Ampang Hilir",
+      "type": "Public housing",
+      "price": 124,
+      "lat": 3.15175,
+      "lng": 101.74646,
+      "source": {
+        "name": "DBKL",
+        "url": "https://www.dbkl.gov.my/berita-acara/dbkl-peruntuk-rm42-juta-bagi-penyelenggaraan-ppr-hiliran-ampang-perkasa-kemudahan-dan-kesejahteraan-penduduk"
+      },
+      "kind": "programme",
+      "priceBasis": "DBKL rate, Dec 2026",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "dbkl-desa-tun-razak",
+      "name": "PPR Desa Tun Razak",
+      "area": "Desa Tun Razak",
+      "type": "Public housing",
+      "price": 124,
+      "lat": 3.07872,
+      "lng": 101.71618,
+      "source": {
+        "name": "DBKL",
+        "url": "https://ppkl.dbkl.gov.my/wp-content/uploads/2025/06/JILID-2_-STRATEGI-PERANCANGAN-DAN-CADANGAN-PELAKSANAAN.pdf#page=169"
+      },
+      "kind": "programme",
+      "priceBasis": "PPR scheme rate, 2023",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "dbkl-taman-mulia",
+      "name": "PPR Taman Mulia",
+      "area": "Bandar Tun Razak",
+      "type": "Public housing",
+      "price": 124,
+      "lat": 3.09041,
+      "lng": 101.71387,
+      "source": {
+        "name": "DBKL",
+        "url": "https://ppkl.dbkl.gov.my/wp-content/uploads/2025/06/JILID-2_-STRATEGI-PERANCANGAN-DAN-CADANGAN-PELAKSANAAN.pdf#page=169"
+      },
+      "kind": "programme",
+      "priceBasis": "PPR scheme rate, 2023",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "dbkl-seri-cempaka",
+      "name": "PPR Seri Cempaka",
+      "area": "Pantai Dalam",
+      "type": "Public housing",
+      "price": 124,
+      "lat": 3.1003,
+      "lng": 101.674,
+      "source": {
+        "name": "DBKL",
+        "url": "https://ppkl.dbkl.gov.my/wp-content/uploads/2025/06/JILID-2_-STRATEGI-PERANCANGAN-DAN-CADANGAN-PELAKSANAAN.pdf#page=169"
+      },
+      "kind": "programme",
+      "priceBasis": "PPR scheme rate, 2023",
+      "locationPrecision": "development"
+    }
+  ]
+}

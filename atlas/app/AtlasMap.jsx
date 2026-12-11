@@ -2,12 +2,13 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
 import { CityMap, project } from "../lib/city-map";
 import { modeName, lineColor } from "../lib/map-style";
-import { initialDestination, money } from "../lib/model";
+import { initialDestination } from "../lib/model";
 import { shelter } from "../lib/places";
 import { Icon } from "./Icon";
 
 import { TravelArea } from "./TravelArea";
 import { LineOptions, modes, captions } from "./LineOptions";
+import { rentalPrice } from "./RentalDetails";
 export default function AtlasMap({
   data,
   routing,
@@ -146,8 +147,10 @@ export default function AtlasMap({
         button = document.createElement("button");
       button.className =
         "pin" + (home.id === selected?.home.id ? " selected" : "");
-      button.textContent = money(home.price);
-      button.setAttribute("aria-label", home.name + " · " + money(home.price));
+      button.textContent = rentalPrice(home, true);
+      const label = [home.name, rentalPrice(home), home.priceBasis].filter(Boolean).join(" · ");
+      button.setAttribute("aria-label", label);
+      if (home.source) button.title = label;
       button.setAttribute(
         "aria-pressed",
         String(home.id === selected?.home.id),
@@ -160,21 +163,22 @@ export default function AtlasMap({
       const marker = new Marker({ element: wrap })
         .setLngLat(project(home))
         .addTo(map.native);
-      return { home, marker, button };
+      const width = home.kind === "listing" ? Math.max(77, button.offsetWidth + 12) : 77;
+      return { home, marker, button, width };
     });
     function declutter() {
       const placed = [];
-      for (const { home, button } of [...pins].sort(
+      for (const { home, button, width } of [...pins].sort(
         (a, b) =>
           Number(b.home.id === selected?.home.id) -
           Number(a.home.id === selected?.home.id),
       )) {
         const p = map.native.project(project(home));
         const dot = placed.some(
-          (q) => Math.abs(p.x - q.x) < 77 && Math.abs(p.y - q.y) < 30,
+          (q) => Math.abs(p.x - q.x) < (width + q.width) / 2 && Math.abs(p.y - q.y) < 30,
         );
         button.classList.toggle("dot", dot);
-        if (!dot) placed.push(p);
+        if (!dot) placed.push({ x: p.x, y: p.y, width });
       }
     }
     declutter();

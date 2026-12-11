@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { Modal } from "./Modal";
 import { isBusRide, money, minutes } from "../lib/model";
 import { tidy } from "../lib/places";
 import { modeName } from "../lib/map-style";
@@ -15,7 +16,7 @@ export function accessTitle(access) {
 export function accessMinutes(access) {
   return (access.entrance ? access.min.toFixed(1) : minutes(access.min)) + " min est.";
 }
-export function Photo({ src, width = 72, height = 72, className = "", alt = "" }) {
+function Photo({ src, width = 72, height = 72, className = "", alt = "" }) {
   return (
     <Image
       unoptimized
@@ -28,6 +29,83 @@ export function Photo({ src, width = 72, height = 72, className = "", alt = "" }
     />
   );
 }
+export function RentalThumbnail({ home }) {
+  if (home.photo) return <Photo className="rentalThumbnail" src={home.photo} />;
+  return (
+    <span className="rentalThumbnail homePlaceholder" aria-hidden="true">
+      <Icon name="home" />
+    </span>
+  );
+}
+
+const sourceDate = new Intl.DateTimeFormat("en-MY", {
+  dateStyle: "medium",
+  timeZone: "Asia/Kuala_Lumpur",
+});
+
+export function SourceCheckDate({ checkedAt, showTimezone = true }) {
+  return (
+    <time dateTime={checkedAt}>
+      {sourceDate.format(new Date(checkedAt))}{showTimezone && " (MYT)"}
+    </time>
+  );
+}
+
+export function rentalPrice(home, compact = false) {
+  const amount = money(home.price);
+  if (home.source?.name === "BeLive") return "From " + amount;
+  if (home.source?.name === "MPSepang") return (compact ? "Min. bid " : "Minimum bid ") + amount;
+  return amount;
+}
+
+function RentalSource({ home, checkedAt }) {
+  const programme = home.kind === "programme";
+  const details = [
+    programme ? `Programme rent (${home.priceBasis})` : home.priceBasis,
+    home.locationPrecision === "development" && "Development pin",
+    programme && "Vacancy unknown",
+  ];
+  return (
+    <div className="rentalSource">
+      <p>{details.filter(Boolean).join(" · ")}</p>
+      <p>{home.source.name} · Checked <SourceCheckDate checkedAt={home.checkedAt ?? checkedAt} /></p>
+      {home.closesOn && <p>Bids close <SourceCheckDate checkedAt={home.closesOn} /></p>}
+      <a href={home.source.url} target="_blank" rel="noopener noreferrer">
+        {programme ? "View project source" : "View original listing"}
+        <Icon name="rightUp" />
+        <span className="sr"> (opens in a new tab)</span>
+      </a>
+    </div>
+  );
+}
+
+export function AllRentals({ label, homes, checkedAt, onClose }) {
+  return (
+    <Modal id="allRentalsDialog" titleId="allRentalsTitle" onClose={onClose}>
+      <div className="dlgHead">
+        <h2 id="allRentalsTitle">{label}</h2>
+        <button type="button" className="iconButton" aria-label="Close rental sources" onClick={onClose}>
+          <Icon name="x" />
+        </button>
+      </div>
+      {homes.length ? (
+        <ul className="rentalCatalogue">
+          {homes.map((home) => (
+            <li key={home.id}>
+              <h3>{home.name}</h3>
+              <p className="catalogueArea">{home.area} · {home.type}</p>
+              <strong>{rentalPrice(home)} <small>/ month</small></strong>
+              <RentalSource home={home} checkedAt={checkedAt} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No current rental listings</p>
+      )}
+    </Modal>
+  );
+}
+
 function RentalPhotos({ home }) {
   const [active, setActive] = useState(0);
   const track = useRef(null);
@@ -76,27 +154,27 @@ function RentalPhotos({ home }) {
     </div>
   );
 }
-export function TripPreview({ result, lines, onTrip, onClose }) {
+export function TripPreview({ result, checkedAt, lines, onTrip, onClose }) {
   const { home, trip } = result;
   const line = lines.get(trip.legs.find((l) => l.type === "ride")?.route);
   return (
     <div id="preview">
       <article className="ticket" aria-label="Selected rental preview">
         <div className="ticketTop">
-          <span>Selected rental</span>
+          <span>{home.kind === "programme" ? "Rental programme" : "Selected rental"}</span>
           <button aria-label="Close listing preview" onClick={onClose}>
             <Icon name="x" />
           </button>
         </div>
         <div className="ticketMain">
-          <Photo src={home.photo} />
+          <RentalThumbnail home={home} />
           <div>
             <h3>{home.name}</h3>
             <p>
               {home.area} · {home.type}
             </p>
             <strong>
-              {money(home.price)} <small>/ month</small>
+              {rentalPrice(home)} <small>/ month</small>
             </strong>
           </div>
           <div className="dotBlock">
@@ -104,6 +182,7 @@ export function TripPreview({ result, lines, onTrip, onClose }) {
             <span className="dotTitle">MINUTES</span>
           </div>
         </div>
+        {home.source && <RentalSource home={home} checkedAt={checkedAt} />}
         <div className="ticketFoot">
           <span>
             <Icon name={line ? (isBusRide(line) ? "bus" : "train") : "walk"} />
@@ -185,6 +264,7 @@ const formatMetres = (metres) => Math.round(metres).toLocaleString("en-MY") + " 
 export function TripSheet({
   data,
   result,
+  checkedAt,
   destination,
   accessOnly,
   browseButton,
@@ -201,15 +281,25 @@ export function TripSheet({
           Browse rentals
         </button>
       </div>
-      <RentalPhotos key={home.id} home={home} />
+      {home.photo && <RentalPhotos key={home.id} home={home} />}
       <div className="sheetInner">
-        <h1 className="sheetTitle">{home.name}</h1>
-        <div className="areaSpecs">
-          {home.area} · {home.type}
+        <div className={home.source ? "sheetIdentity" : undefined}>
+          {home.source && (
+            <span className="sheetHomeIcon homePlaceholder" aria-hidden="true">
+              <Icon name="home" />
+            </span>
+          )}
+          <div>
+            <h1 className="sheetTitle">{home.name}</h1>
+            <div className="areaSpecs">
+              {home.area} · {home.type}
+            </div>
+          </div>
         </div>
         <div className="sheetPrice">
-          {money(home.price)} <small>/ month</small>
+          {rentalPrice(home)} <small>/ month</small>
         </div>
+        {home.source && <RentalSource home={home} checkedAt={checkedAt} />}
         {access && (
           <div className="accessPanel">
             <small>STATION ACCESS</small>
@@ -235,7 +325,9 @@ export function TripSheet({
         <div className="tripTotal">
           <strong className="ticketMinutes">{minutes(trip.totalMin)}</strong>
           <p>
-            <strong>minutes door to door</strong>To {destination.name}
+            <strong>
+              {home.locationPrecision === "development" ? "minutes from development pin" : "minutes door to door"}
+            </strong>To {destination.name}
           </p>
         </div>
         <small className="tripKicker">ESTIMATED COMMUTE</small>

@@ -40,7 +40,7 @@ OSRM, Nominatim.
 
 ## Public atlas
 
-Pinpad is the account-free rental atlas, with its own static build and a fictional public snapshot. See the [Pinpad setup and desktop walkthrough](atlas/README.md).
+Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads available BeLive rooms and Sepang council apartment notices without signing in. Each result links to the operator’s offer or the council’s dated notice. See the [current sources and local preview](atlas/README.md#current-rental-notices).
 
 ## Commands
 

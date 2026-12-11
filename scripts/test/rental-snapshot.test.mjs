@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { malaysiaDay, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
+
+const programme = {
+  id: "dbkl-test", name: "Fictional project", area: "Test district", type: "Public housing",
+  price: 100, lng: 101.7, lat: 3.1, kind: "programme", priceBasis: "Test scheme rate",
+  locationPrecision: "development", source: { name: "DBKL", url: "https://www.dbkl.gov.my/example" },
+};
+const listing = {
+  ...programme, id: "sepang-test", kind: "listing", closesOn: "2027-01-15",
+  source: { name: "MPSepang", url: "https://epharta.mpsepang.gov.my/home/advertisement_premis#:~:text=Test" },
+};
+const wrap = (...homes) => ({ schemaVersion: 1, checkedAt: "2026-12-11T17:10:00Z", homes });
+
+test("accept only the intended public fields, publisher and record type", () => {
+  assert.deepEqual(validateRentalSources(wrap(programme), "programme"), wrap(programme));
+  assert.deepEqual(validateRentalSources(wrap(listing), "listing"), wrap(listing));
+  for (const bad of [
+    { ...programme, contactName: "example" }, { ...programme, source: { ...programme.source, contact: "example" } },
+    { ...programme, lng: null }, { ...programme, price: -1 }, { ...programme, lat: 40 },
+    { ...programme, source: { name: "DBKL", url: "https://example.org/example" } },
+    { ...programme, source: { name: "DBKL", url: "https://user@www.dbkl.gov.my/example" } }, listing,
+  ]) assert.throws(() => validateRentalSources(wrap(bad), "programme"));
+  assert.throws(() => validateRentalSources(wrap(programme, programme), "programme"));
+  assert.throws(() => validateRentalSources({ ...wrap(programme), raw: [] }, "programme"));
+});
+
+test("expired or absent notices are compatible with a valid empty result", () => {
+  assert.equal(validateRentalSources(wrap(), "listing").homes.length, 0);
+  assert.throws(() => validateRentalSources(wrap(), "programme"));
+  assert.throws(() => validateRentalSources(wrap({ ...listing, closesOn: "2026-02-30" }), "listing"));
+  assert.throws(() => validateRentalSources(wrap({ ...listing, source: {name: "MPSepang", url: "https://epharta.mpsepang.gov.my/elsewhere"} }), "listing"));
+  assert.equal(malaysiaDay(new Date("2027-01-15T15:59:59Z")), "2027-01-15");
+  assert.equal(malaysiaDay(new Date("2027-01-15T16:00:00Z")), "2027-01-16");
+});
+
+const market = {
+  ...programme, id: "belive-test", name: "Example room", kind: "listing", priceBasis: "Advertised from",
+  source: { name: "BeLive", url: "https://www.belive.asia/booking-v2/fictional-room" },
+};
+
+test("local market rooms expire independently of council closing dates", async (t) => {
+  const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { readLocalNotices } = await import("../../atlas/lib/local-notices.mjs");
+  const dir = await mkdtemp(join(tmpdir(), "rental-sources-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.equal(await readLocalNotices(dir), null);
+  await writeFile(join(dir, "belive.json"), JSON.stringify(wrap(market)));
+  await writeFile(join(dir, "sepang.json"), JSON.stringify(wrap(listing)));
+  const all = await readLocalNotices(dir, new Date("2026-12-11T17:11:00Z"));
+  assert.deepEqual(all.homes.map((home) => home.source.name), ["BeLive", "MPSepang"]);
+  assert.equal(all.homes[0].freshThrough, "2026-12-14T17:10:00.000Z");
+  assert.equal(all.homes[0].checkedAt, wrap().checkedAt);
+  assert.equal((await readLocalNotices(dir, new Date(all.homes[0].freshThrough))).homes.length, 1);
+  assert.equal((await readLocalNotices(dir, new Date("2027-01-15T15:59:59Z"))).homes.length, 1);
+  assert.equal((await readLocalNotices(dir, new Date("2027-01-15T16:00:00Z"))).homes.length, 0);
+  assert.throws(() => validateRentalSources(wrap({ ...market, photo: "invalid" }), "listing"));
+  assert.throws(() => validateRentalSources(wrap({ ...market, source: { ...market.source, url: "https://www.belive.asia/user/profile" } }), "listing"));
+});
