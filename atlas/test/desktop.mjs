@@ -61,6 +61,12 @@ try {
   const initialPin = page.getByRole("button", { name: "Change destination, Petronas Twin Towers" });
   await initialPin.waitFor();
   assert.equal(await initialPin.innerText(), "");
+  const header = page.getByRole("banner");
+  assert.match(await header.innerText(), /\bPinpad\b/);
+  assert.match(await page.title(), /^Pinpad/);
+  assert.equal(await header.getByRole("button", { name: /Rental atlas|Trip sheet/ }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Pick on map", exact: true }).innerText(), "");
+  assert.equal(await page.getByRole("button", { name: "Search or paste", exact: true }).innerText(), "");
   const cards = page.locator(".rowTitle");
   const bars = page.getByRole("img", { name: "Matching rentals by travel time" });
   const barTitles = bars.locator("span[title]");
@@ -90,10 +96,16 @@ try {
   assert.equal(await page.locator(":focus").getAttribute("id"), "limit");
   await breakdown.waitFor({ state: "hidden" });
   assert.equal(await page.locator(".pin").count(), 5);
-  await page
-    .getByRole("button", { name: /Bayu Apartment.*Bukit Bintang/ })
-    .click();
-  await page.getByRole("button", { name: "View trip" }).click();
+  const bayuCard = page.getByRole("button", { name: /Bayu Apartment.*Bukit Bintang/ });
+  assert.match(await bayuCard.locator(".rowTime").innerText(), /^\d+ min$/);
+  assert.equal(await bayuCard.locator(".rowTime svg").count(), 0);
+  const browse = page.getByRole("button", { name: "Browse rentals" });
+  await bayuCard.press("Enter");
+  await page.getByRole("heading", { name: "Bayu Apartment" }).waitFor();
+  assert(await browse.evaluate(el => document.activeElement === el));
+  assert.equal(await page.locator("#sheet").getByText("Selected rental", { exact: true }).count(), 0);
+  assert.equal(await page.getByRole("group", { name: "Rental photos" }).count(), 0);
+  assert.equal(await page.locator("#sheet .sheetPhoto").count(), 1);
   await page.getByRole("button", { name: "Show station walk" }).click();
   assert.equal(
     await page
@@ -101,7 +113,30 @@ try {
       .getAttribute("aria-pressed"),
     "true",
   );
-  await page.getByRole("button", { name: "Browse rentals" }).click();
+  await browse.click();
+  assert(await bayuCard.evaluate(el => document.activeElement === el));
+  await page.getByRole("button", { name: "Close listing preview" }).click();
+  await page.getByRole("button", { name: /^Bayu Apartment · RM/ }).click();
+  assert.equal(await browse.count(), 0);
+  await page.getByRole("button", { name: "View trip" }).click();
+  await page.getByRole("heading", { name: "Bayu Apartment" }).waitFor();
+  await browse.click();
+
+  const jatiCard = page.getByRole("button", { name: /^Jati Courtyard.*Private room/ });
+  await jatiCard.click();
+  const gallery = page.getByRole("group", { name: "Rental photos" });
+  const firstPhoto = gallery.getByRole("button", { name: "Photo 1 of 2" });
+  const secondPhoto = gallery.getByRole("button", { name: "Photo 2 of 2" });
+  const currentPhoto = page.locator('[aria-current="true"]');
+  await firstPhoto.and(currentPhoto).waitFor();
+  await secondPhoto.click();
+  await secondPhoto.and(currentPhoto).waitFor();
+  const eveningPhoto = gallery.getByRole("img", { name: "Jati Courtyard, photo 2 of 2" });
+  assert.equal(await eveningPhoto.getAttribute("src"), "/assets/rooms/sena.jpg");
+  await browse.click();
+  await jatiCard.click();
+  await firstPhoto.and(currentPhoto).waitFor();
+  await browse.click();
 
   await page.getByRole("button", { name: /^Filters/ }).click();
   const form = page.getByRole("dialog", { name: "Rental filters" });
@@ -136,7 +171,7 @@ try {
     await input.press("Enter");
     await input.waitFor({ state: "hidden" });
   }
-  const travelLimit = page.getByRole("slider", { name: "Commute limit" });
+  const travelLimit = page.getByRole("slider", { name: "Commute time" });
   const allBars = await barTitles.evaluateAll((items) => items.map((item) => item.title));
   assert.equal(await travelLimit.inputValue(), "30");
   assert.deepEqual(await page.locator(".timeBounds span").allTextContents(), ["15 min", "90 min"]);
@@ -152,14 +187,13 @@ try {
   const pala = page.getByRole("button", { name: /Pala Terrace.*42 min/ });
   await pala.waitFor();
   await pala.click();
-  await page.getByRole("button", { name: "View trip" }).click();
   assert.match(await page.locator(".legs").innerText(), /Ampang Point/i);
   await page.getByRole("button", { name: "Browse rentals" }).click();
 
   await page.keyboard.press("Control+k");
   await input.fill("Bukit Bintang");
   await page.waitForFunction(() => document.querySelectorAll("#destinationResults li").length === 7);
-  await input.press("ArrowUp"); // Wrap to the last option, below the initial scroll area.
+  await input.press("ArrowUp"); // Wrap to the last option.
   await page.waitForFunction(() => {
     const list = document.getElementById("destinationResults");
     const item = list.querySelector('[aria-selected="true"]');
@@ -194,7 +228,7 @@ try {
   assert.equal(await destinationName.innerText(), "Pinned location");
 
   await search("3.11, 101.69");
-  const range = page.getByRole("slider", { name: "Commute limit" });
+  const range = page.getByRole("slider", { name: "Commute time" });
   await range.focus();
   await range.press("End");
   assert.equal(await range.inputValue(), "90");
@@ -287,7 +321,6 @@ try {
   const pilotWalks = await (await page.request.get(url + "/assets/entrance-walks.json")).json();
   async function inspectTrip(home, suffix) {
     await page.getByRole("button", { name: new RegExp(home + ".*" + suffix) }).click();
-    await page.getByRole("button", { name: "View trip" }).click();
   }
   async function assertEntranceOnMap(id, accessOnly) {
     const { shape, entrance } = pilotWalks.homes[id].walk;
@@ -303,7 +336,6 @@ try {
     await pinnedDoor.dispose();
   }
   const showStationWalk = page.getByRole("button", { name: "Show station walk" });
-  const browse = page.getByRole("button", { name: "Browse rentals" });
   await applyWalkLimit("10");
   await assertMatches(["Bayu Apartment", "Kiara Rooms"]);
   await inspectTrip("Bayu Apartment", "Entrance A");
@@ -430,6 +462,50 @@ try {
   const homesBox = await page.locator("#rows").boundingBox(), controlsBox = await page.locator(".setup").boundingBox();
   assert(homesBox.x >= controlsBox.x + controlsBox.width - 1 && homesBox.height >= 80);
   assert(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth));
+
+  await page.setViewportSize({ width: 390, height: 420 });
+  const layers = page.getByRole("button", { name: "Transit layers", exact: true });
+  await layers.click();
+  const mapLine = page.getByRole("combobox", { name: "Filter by line", exact: true });
+  await mapLine.waitFor();
+  assert(await mapLine.evaluate(select => {
+    const panel = select.closest(".atlasLayers");
+    const map = select.closest("#map").getBoundingClientRect();
+    const bounds = panel.getBoundingClientRect();
+    return panel.scrollWidth <= panel.clientWidth &&
+      select.getBoundingClientRect().right < bounds.right &&
+      bounds.right <= map.right && bounds.bottom <= map.bottom;
+  }));
+  const buses = page.getByRole("checkbox", { name: "City buses" });
+  await buses.uncheck();
+  assert(!(await buses.isChecked()));
+  await mapLine.selectOption("KJ");
+  await mapLine.waitFor({ state: "hidden" });
+  assert.equal(await linePicker.inputValue(), "KJ");
+  assert(await layers.evaluate(el => document.activeElement === el));
+
+  await page.keyboard.press("Control+k");
+  await input.fill("Bukit Bintang");
+  const searchDialog = page.getByRole("dialog", { name: "Commute destination" });
+  await page.waitForFunction(() => document.querySelectorAll("#destinationResults li").length === 7);
+  assert(await searchDialog.evaluate(dialog => {
+    const dialogBox = dialog.getBoundingClientRect();
+    const inputBox = dialog.querySelector("input").getBoundingClientRect();
+    const footer = dialog.querySelector("footer").getBoundingClientRect();
+    return dialogBox.left >= 0 && dialogBox.right <= window.innerWidth &&
+      dialogBox.top >= 0 && dialogBox.bottom <= window.innerHeight &&
+      inputBox.right < dialogBox.right && footer.bottom <= dialogBox.bottom &&
+      dialog.scrollWidth <= dialog.clientWidth;
+  }));
+  await input.press("ArrowUp");
+  await page.waitForFunction(() => {
+    const list = document.getElementById("destinationResults");
+    const selected = list.querySelector('[aria-selected="true"]');
+    return selected === list.lastElementChild &&
+      selected.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1;
+  });
+  await input.press("Escape");
+  await searchDialog.waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
   console.log("Desktop atlas passed on Chromium " + browser.version() + ".");
 } finally {

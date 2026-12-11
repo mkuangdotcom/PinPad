@@ -77,5 +77,5 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, "127.0.0.1", () =>
-  console.log("StayKL atlas · http://127.0.0.1:" + server.address().port),
+  console.log("Pinpad · http://127.0.0.1:" + server.address().port),
 );
