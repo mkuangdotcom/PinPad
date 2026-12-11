@@ -41,6 +41,13 @@ begin
   assert (select array_agg(price_rm order by id) = array[875,900]::numeric[]
           from public.price_history where listing_id = observed.id);
   assert (select count(*) = 1 from public.price_history where listing_id = another->>'id');
+  begin
+    perform public.save_scraped_listings(jsonb_build_array(item || '{"source_id":"unrelated"}'));
+    raise exception 'Expected the conflicting identifier to be rejected';
+  exception when unique_violation then
+    null;
+  end;
+  assert not exists (select from public.listings where source_id = 'unrelated' and source = 'ibilik');
 end;
 $$;
 rollback;

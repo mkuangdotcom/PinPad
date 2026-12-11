@@ -52,6 +52,9 @@ create table if not exists walk_cache (
 );
 
 -- upgrades for databases created before these columns existed (no-ops on fresh ones)
+alter table listings add column if not exists gender text;
+alter table listings add column if not exists min_term_months integer;
+alter table listings add column if not exists is_fav boolean not null default false;
 alter table listings add column if not exists phone text;
 alter table listings add column if not exists contact_name text;
 
@@ -104,16 +107,20 @@ begin
       item.room_type, item.property_name, item.area, item.address, item.lat, item.lng,
       item.photos, item.furnished, item.available_from, item.gender, item.min_term_months,
       item.phone, item.contact_name, item.notes, item.first_seen, item.last_seen
-    ) on conflict (source, source_id) do nothing;
+    ) on conflict do nothing;
 
     if found then
       created := created + 1;
       insert into public.price_history(listing_id, price_rm, seen_at)
       values (item.id, item.price_rm, item.first_seen);
     else
-      -- Compare with the actual price under lock. Concurrent retries record it once.
-      select * into strict previous from public.listings
+      -- An identical concurrent insert can conflict on either unique index.
+      -- Only update the row that matches the source identity.
+      select * into previous from public.listings
       where source = item.source and source_id = item.source_id for update;
+      if not found then
+        raise unique_violation using message = 'Listing ID could not be matched to its source record';
+      end if;
       updated := updated + 1;
       if item.last_seen < previous.last_seen then continue; end if;
 

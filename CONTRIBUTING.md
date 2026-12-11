@@ -48,3 +48,6 @@ to save a rent and its history in one transaction. On a disposable local databas
 with the Supabase roles and schema installed, run
 `psql -v ON_ERROR_STOP=1 -f scripts/test/supabase-prices.sql` to check rollback,
 retries and manual visibility changes. The test rolls back its fictional records.
+On a fresh disposable database,
+`pgbench -n -c 8 -j 8 -t 100 -D n=0 -f scripts/test/supabase-concurrent.sql`
+checks eight clients inserting the same rentals. It leaves 100 fictional records.

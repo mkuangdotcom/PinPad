@@ -77,9 +77,11 @@ Before the next Supabase scrape, apply the updated [schema](supabase/schema.sql)
 in the SQL editor. It adds a private function that saves each batch of rentals
 and their price changes together. A failed batch can be retried.
 
-Local installs read their existing `listings.json` and `price-history.json`.
-The first successful write saves both in `.data/listings-store.json`. The
-originals contain the data as it stood at migration.
+When upgrading a local JSON store, stop the older app and any running or
+scheduled scraper (including the Mac job). Restart them on the updated version.
+The first successful write imports `listings.json` and `price-history.json`
+into `.data/listings-store.json`. Older versions still write to the original
+files, while the updated app reads the new snapshot.
 
 ## Deploying (one-time, ~15 minutes)
 
