@@ -1,23 +1,24 @@
 import * as cheerio from "cheerio";
-import type { Listing, RoomType } from "../../lib/types";
+import type { RoomType } from "../../lib/types";
 import { fetchText } from "../lib/http";
 import { extractGender, extractMinTerm } from "../lib/extract";
 import { normalizePhoneMY } from "../../lib/contact";
+import { SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
 
 const BASE = "https://www.ibilik.com";
 
-export interface SourceAdapter {
-  name: Listing["source"];
-  /** Returns detail-page URLs for an area index page (1-based). */
-  listPage(area: string, page: number): Promise<{ url: string; sourceId: string }[]>;
-  /** Fetches and parses one listing's detail page. Returns null if unparseable.
-   *  `prev` is the stored row from earlier runs, for fields the source only
-   *  publishes intermittently (e.g. mudah phones). */
-  fetchDetail(url: string, sourceId: string, prev?: Listing): Promise<Listing | null>;
-  /** True when fetchDetail costs no network request — skip the freshness shortcut. */
-  alwaysRefreshDetails?: boolean;
-  /** Release resources (e.g. a headless browser) after the run. */
-  close?(): Promise<void>;
+export function parseIBilikListingPage(html: string) {
+  const $ = cheerio.load(html);
+  const links = new Map<string, ListingLink>();
+  $('a[href^="/room-rentals/"]').each((_, el) => {
+    const href = $(el).attr("href") ?? "";
+    const m = href.match(/^\/room-rentals\/([0-9a-f-]{36})\//);
+    if (m) links.set(m[1], { url: `${BASE}${href}`, sourceId: m[1] });
+  });
+  // We have no verified empty-results template. A challenge page, changed markup
+  // or genuinely empty page can all produce zero matches.
+  if (!links.size) throw new SourceError("no recognizable listing links in HTML");
+  return { links: [...links.values()], itemCount: links.size };
 }
 
 export const ibilik: SourceAdapter = {
@@ -28,15 +29,7 @@ export const ibilik: SourceAdapter = {
       page === 1
         ? `${BASE}/locations/malaysia/${area}/room-rentals?sort=most-recent`
         : `${BASE}/locations/malaysia/${area}/room-rentals/page/${page}?sort=most-recent`;
-    const html = await fetchText(url);
-    const $ = cheerio.load(html);
-    const out = new Map<string, { url: string; sourceId: string }>();
-    $('a[href^="/room-rentals/"]').each((_, el) => {
-      const href = $(el).attr("href") ?? "";
-      const m = href.match(/^\/room-rentals\/([0-9a-f-]{36})\//);
-      if (m) out.set(m[1], { url: `${BASE}${href}`, sourceId: m[1] });
-    });
-    return [...out.values()];
+    return parseIBilikListingPage(await fetchText(url));
   },
 
   async fetchDetail(url, sourceId) {
