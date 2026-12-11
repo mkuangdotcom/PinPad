@@ -362,7 +362,7 @@ export default function Atlas({ homes, cutoff }) {
                 </div>
                 <button type="button" className="areaSwitch" role="switch" aria-checked={showArea}
                   onClick={() => setShowArea(value => !value)}>
-                  Show commute area <span className="switch" aria-hidden="true" />
+                  Commute area <span className="switch" aria-hidden="true" />
                 </button>
               </section>
               <section className="listHead">

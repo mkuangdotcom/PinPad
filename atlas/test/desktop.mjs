@@ -358,7 +358,7 @@ try {
   await page.goto(url + "/?morning=klcc&departure=07:49");
   const workplace = page.getByRole("combobox", { name: "Morning workplace" });
   const departure = page.getByRole("combobox", { name: "Leave home at" });
-  const areaToggle = page.getByRole("switch", { name: "Show commute area" });
+  const areaToggle = page.getByRole("switch", { name: "Commute area" });
   await workplace.waitFor();
   const firstArea = await waitForArea(30);
   assert.equal(cellsWithin(firstArea.cells, 30), 341);
