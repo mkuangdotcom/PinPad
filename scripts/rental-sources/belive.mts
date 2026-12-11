@@ -91,9 +91,9 @@ function monthlyRent(text: string, expected: RegExp, url: string) {
 }
 
 function roomPhotoUrl(src?: string) {
-  if (!src) return null;
-  const image = URL.parse(src, origin);
-  const original = image?.origin === origin && image.pathname === "/_next/image"
+  if (!src || !URL.canParse(src, origin)) return null;
+  const image = new URL(src, origin);
+  const original = image.origin === origin && image.pathname === "/_next/image"
     ? image.searchParams.get("url")
     : src;
   return original && isPublisherPhoto("BeLive", original) ? original : null;

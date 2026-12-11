@@ -29,17 +29,18 @@ function Photo({ src, alternatives = [], width = 72, height = 72, className = ""
       <Icon name="home" />
     </span>
   );
+  const external = image.startsWith("https://");
   return (
     <Image
       unoptimized
       width={width}
       height={height}
       className={className}
-      src={image.startsWith("https://") ? image : "/" + image}
+      src={external ? image : "/" + image}
       alt={alt}
       title={title}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed((previous) => previous.includes(image) ? previous : [...previous, image])}
+      referrerPolicy={external ? "no-referrer" : undefined}
+      onError={external ? () => setFailed((previous) => previous.includes(image) ? previous : [...previous, image]) : undefined}
       draggable={false}
     />
   );

@@ -128,7 +128,10 @@ export function parseSepangNotice(html: string, checkedAt: Date) {
       `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
     );
     const photos = [...new Set(cells.eq(1).find("img[src]").toArray()
-      .map((image) => URL.parse($(image).attr("src") ?? "", noticeUrl)?.href)
+      .map((image) => {
+        const src = $(image).attr("src");
+        return src && URL.canParse(src, noticeUrl) ? new URL(src, noticeUrl).href : null;
+      })
       .filter((url): url is string => isPublisherPhoto("MPSepang", url)))].slice(0, 8);
     homes.push({
       ...(photos.length ? { photos, photoScope: "notice" as const } : {}),

@@ -1,5 +1,17 @@
 # Stay — KL rentals by rail commute
 
+## Try the rental map
+
+From a fresh clone, install Node.js 22 or newer with npm, then run this in the repository folder.
+
+```sh
+npm run demo
+```
+
+Open the local URL printed in the terminal. The command installs the locked dependencies on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
+
+## Private workspace
+
 Personal, private map for hunting rooms and units in Kuala Lumpur. Every listing is
 plotted against the full KL rail network with a computed door-to-door commute to the
 destination (default: First Avenue, Bandar Utama — drag the yellow pin or search an
@@ -37,16 +49,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and the PR workflow,
 One account gates the site: `ADMIN_USERNAME` + `SITE_PASSWORD`. Everything runs on
 free tiers: Vercel Hobby, Supabase free, data.gov.my GTFS, OpenFreeMap, FOSSGIS
 OSRM, Nominatim.
-
-## Try the rental map
-
-From a fresh clone, install Node.js 22 or newer with npm, then run this in the repository folder.
-
-```sh
-npm run demo
-```
-
-Open the local URL printed in the terminal. The command installs the locked dependencies on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
 
 ## Public atlas
 
