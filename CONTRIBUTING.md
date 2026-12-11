@@ -34,3 +34,11 @@ For code changes, run the checks relevant to the work, such as `npm run lint`,
 `npx tsc --noEmit` and `npm run build`. For map changes, include a desktop
 Playwright walkthrough. Headless Chromium needs `--use-gl=swiftshader` and
 `--enable-unsafe-swiftshader` for MapLibre.
+
+## Check the scraper database
+
+In GitHub Actions, open **Scrape listings**, choose **Run workflow**, and select
+**Only check Supabase connectivity and table access**. The job sends a read-only
+request to the listings table. A successful check confirms the configured endpoint
+and key can read that table. If DNS lookup fails, verify the project is active
+and compare its current project URL with the repository’s `SUPABASE_URL` secret.
