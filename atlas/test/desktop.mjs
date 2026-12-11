@@ -136,16 +136,16 @@ try {
     await input.press("Enter");
     await input.waitFor({ state: "hidden" });
   }
-  const travelLimit = page.getByRole("slider", { name: "Travel time limit" });
+  const travelLimit = page.getByRole("slider", { name: "Commute limit" });
   const allBars = await barTitles.evaluateAll((items) => items.map((item) => item.title));
   assert.equal(await travelLimit.inputValue(), "30");
-  assert.equal(await page.locator(".timeReference").innerText(), "60 min");
+  assert.deepEqual(await page.locator(".timeBounds span").allTextContents(), ["15 min", "90 min"]);
   await travelLimit.focus();
   await travelLimit.press("Home");
-  assert.equal(await travelLimit.inputValue(), "5");
+  assert.equal(await travelLimit.inputValue(), "15");
   await travelLimit.press("ArrowRight");
-  assert.equal(await travelLimit.inputValue(), "6");
-  assert.equal(await travelLimit.getAttribute("aria-valuetext"), "6 minutes");
+  assert.equal(await travelLimit.inputValue(), "16");
+  assert.equal(await travelLimit.getAttribute("aria-valuetext"), "16 minutes");
   await assertHistogramCount();
   assert.deepEqual(await barTitles.evaluateAll((items) => items.map((item) => item.title)), allBars);
   await travelLimit.fill("45");
@@ -194,7 +194,7 @@ try {
   assert.equal(await destinationName.innerText(), "Pinned location");
 
   await search("3.11, 101.69");
-  const range = page.getByRole("slider", { name: "Travel time limit" });
+  const range = page.getByRole("slider", { name: "Commute limit" });
   await range.focus();
   await range.press("End");
   assert.equal(await range.inputValue(), "90");
@@ -358,7 +358,7 @@ try {
   await page.goto(url + "/?morning=klcc&departure=07:49");
   const workplace = page.getByRole("combobox", { name: "Morning workplace" });
   const departure = page.getByRole("combobox", { name: "Leave home at" });
-  const areaToggle = page.getByRole("button", { name: "Travel-time colours" });
+  const areaToggle = page.getByRole("switch", { name: "Show commute area" });
   await workplace.waitFor();
   const firstArea = await waitForArea(30);
   assert.equal(cellsWithin(firstArea.cells, 30), 341);
@@ -390,7 +390,7 @@ try {
 
   // A mouse drag from the thumb exercises the same continuous control as a renter.
   const sliderBox = await travelLimit.boundingBox();
-  await page.mouse.move(sliderBox.x + 5 + (sliderBox.width - 10) * 25 / 85, sliderBox.y + sliderBox.height / 2);
+  await page.mouse.move(sliderBox.x + 8 + (sliderBox.width - 16) * (30 - 15) / (90 - 15), sliderBox.y + sliderBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(sliderBox.x + sliderBox.width, sliderBox.y + sliderBox.height / 2, { steps: 9 });
   await page.mouse.up();
@@ -398,12 +398,18 @@ try {
   assert.equal(wide.updates, at750.updates);
   assert(cellsWithin(wide.cells, 90) > cellsWithin(wide.cells, 30));
   assert(wide.cells[40] > 0 && wide.cells[65] > 0);
-  await areaToggle.click();
-  await waitForArea(90, false);
   const allHomes = await cards.allTextContents();
-  await areaToggle.click();
-  await waitForArea(90);
+  await areaToggle.focus();
+  await areaToggle.press("Space");
+  await waitForArea(90, false);
+  assert.equal(await areaToggle.isChecked(), false);
   await assertMatches(allHomes);
+  await travelLimit.fill("30");
+  await waitForArea(30, false);
+  await assertMatches(within30);
+  await areaToggle.click();
+  await waitForArea(30);
+  await assertMatches(within30);
   await linePicker.selectOption("KGL");
   await inspectTrip("Bayu Apartment", "Entrance A");
   await showStationWalk.click();
@@ -428,6 +434,20 @@ try {
   await travelLimit.fill("15");
   await waitForArea(15);
   await assertMatches(await cards.allTextContents());
+
+  await page.goto(url + "/?place=bandar-utama&limit=60");
+  await page.getByRole("button", { name: "Change destination, Bandar Utama · First Avenue" }).waitFor();
+  await waitForArea(60);
+  const bandarHomes = await cards.allTextContents();
+  assert.equal(bandarHomes.length, 15);
+  await areaToggle.click();
+  await waitForArea(60, false);
+  await assertMatches(bandarHomes);
+  await travelLimit.fill("15");
+  await waitForArea(15, false);
+  await assertMatches([]);
+  await areaToggle.click();
+  await waitForArea(15);
 
   for (const path of [
     "/admin",

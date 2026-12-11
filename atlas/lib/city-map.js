@@ -4,6 +4,7 @@ import maplibregl from "maplibre-gl";
 import { districtLabels, landmarks, shelter } from "./places.js";
 import {
   basemap,
+  busOpacity,
   transitLayers,
   collection,
   point,
@@ -32,8 +33,8 @@ export class CityMap {
     this.native = new maplibregl.Map({
       container,
       style: basemap(coverage),
-      center: [101.7086, 3.1554],
-      zoom: 14.38,
+      center: [101.663, 3.128],
+      zoom: 11.15,
       minZoom: 9,
       maxZoom: 18.2,
       maxBounds: [
@@ -270,11 +271,7 @@ export class CityMap {
     for (const layer of this.layers) {
       const type = m.getLayer(layer.id).type;
       if (type === "line") {
-        const original = layer.id.endsWith("-case")
-          ? 1
-          : isBus(layer.mode)
-            ? 0.66
-            : 0.95;
+        const original = isBus(layer.mode) ? busOpacity : 1;
         m.setPaintProperty(
           layer.id,
           "line-opacity",

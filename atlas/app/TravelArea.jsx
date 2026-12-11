@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AREA_COLORS, areaSeeds, gridFeatures } from "../../lib/travelTime";
+import { areaSeeds, gridFeatures } from "../../lib/travelTime";
 import { morningPlaces } from "../lib/morning-places";
 import { MAX_TRAVEL_TIME } from "../lib/model";
 
@@ -16,8 +16,7 @@ async function loadMorningArea(id, signal, serviceDate) {
 }
 
 const empty = { type: "FeatureCollection", features: [] };
-export function TravelArea({ map, graph, routing, morningId, frame, limit, serviceDate }) {
-  const [enabled, setEnabled] = useState(true);
+export function TravelArea({ map, graph, routing, morningId, frame, limit, serviceDate, enabled }) {
   const [ready, setReady] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const cache = useRef(new Map());
@@ -58,15 +57,10 @@ export function TravelArea({ map, graph, routing, morningId, frame, limit, servi
     }
   }, [map, limit, enabled]);
 
-  return <div className="reach-key">
-    <button type="button" aria-label="Travel-time colours" aria-pressed={enabled} onClick={() => setEnabled(!enabled)}
-      title="Show or hide the estimated travel-time area">
-      <span className="reach-key-title">Travel-time colours <i aria-hidden>{enabled ? "✓" : "+"}</i></span>
-      {enabled && <><span aria-hidden className="reach-gradient" style={{ background: `linear-gradient(to right, ${AREA_COLORS.green}, ${AREA_COLORS.amber} 33%, ${AREA_COLORS.red} 67%, ${AREA_COLORS.deepRed})` }}/>
-        <span className="reach-scale"><span>15</span><span>40</span><span>65</span><span>90 min</span></span></>}
-    </button>
-    {enabled && (!active || active.error) && <small role="status">{active?.error
-      ? <button onClick={() => setAttempt(n => n + 1)}>Area unavailable · Retry</button>
-      : "Loading area…"}</small>}
-  </div>;
+  if (!enabled || (active && !active.error)) return null;
+  return <small className="areaStatus" role="status">
+    {active?.error
+      ? <button onClick={() => setAttempt(n => n + 1)}>Commute area unavailable · Retry</button>
+      : "Drawing commute area…"}
+  </small>;
 }
