@@ -372,9 +372,23 @@ try {
   assert.equal(first.fill.paint["fill-opacity"], 0.22);
   const homes = await cards.allTextContents();
   assert.equal(homes.length, 15);
+  await page.emulateMedia({ forcedColors: "active" });
+  async function switchPaint() {
+    return areaToggle.locator(".switch").evaluate(track => ({
+      track: getComputedStyle(track).backgroundColor,
+      thumb: getComputedStyle(track, "::after").backgroundColor,
+      position: getComputedStyle(track, "::after").transform,
+    }));
+  }
+  const onPaint = await switchPaint();
+  assert.notEqual(onPaint.thumb, onPaint.track);
   await areaToggle.focus();
   await areaToggle.press("Space");
   await waitForArea(60, false);
+  const offPaint = await switchPaint();
+  assert.notEqual(offPaint.thumb, offPaint.track);
+  assert.notEqual(offPaint.position, onPaint.position);
+  await page.emulateMedia({ forcedColors: "none" });
   await assertMatches(homes);
   await travelLimit.fill("15");
   await waitForArea(15, false);
