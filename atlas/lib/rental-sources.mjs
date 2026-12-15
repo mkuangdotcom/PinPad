@@ -41,6 +41,10 @@ function originalUrl(source, programme) {
     return url.hostname === "speedhome.com" && /^\/details\/[a-z0-9_-]+-[a-z0-9]+\/?$/i.test(url.pathname)
       && !url.hash && !url.search;
   }
+  if (source.name === "Roomz") {
+    return url.hostname === "roomz.asia" && /^\/my\/rent\/(?:room|property)\/[a-z]{6}\/[^/?#]+$/.test(url.pathname)
+      && !url.hash && !url.search;
+  }
   return source.name === "MPSepang" && url.hostname === "epharta.mpsepang.gov.my"
     && url.pathname === "/home/advertisement_premis" && !url.search;
 }
@@ -54,6 +58,10 @@ export function isPublisherPhoto(publisher, value) {
   }
   if (publisher === "SpeedHome") {
     return /^https:\/\/image\.speedhome\.com\/speedrent-backend\/images\/property\/[a-z0-9_-]+\/[a-z0-9_-]+-medium\.jpg$/i.test(value);
+  }
+  // Roomz serves gallery images only through signed links that expire.
+  if (publisher === "Roomz") {
+    return /^https:\/\/roomz-my-production\.oss-ap-southeast-3\.aliyuncs\.com\/(?:room|property)_photos\/\d+\/\d+\/[A-Za-z0-9_%=-]+-preview\.(?:jpe?g|png|webp)\?Expires=\d+&OSSAccessKeyId=[A-Za-z0-9]+&Signature=[A-Za-z0-9%]+$/.test(value);
   }
   return publisher === "MPSepang" && /^https:\/\/epharta\.mpsepang\.gov\.my\/iklan\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$/i.test(value);
 }
@@ -74,6 +82,8 @@ export function validateRentalSources(snapshot, kind) {
   for (const home of snapshot.homes) {
     const council = !programme && home?.source?.name === "MPSepang";
     const speedHome = !programme && home?.source?.name === "SpeedHome";
+    const roomz = !programme && home?.source?.name === "Roomz";
+    const publisherPin = speedHome || roomz;
     const expected = [...commonFields];
     if (council) expected.push("closesOn");
     if (speedHome && Object.hasOwn(home, "availableFrom")) {
@@ -82,7 +92,7 @@ export function validateRentalSources(snapshot, kind) {
     }
     if (!programme && home && Object.hasOwn(home, "photos")) {
       expected.push("photos", "photoScope");
-      const validScope = council ? home.photoScope === "notice" : speedHome ? home.photoScope === "listing"
+      const validScope = council ? home.photoScope === "notice" : publisherPin ? home.photoScope === "listing"
         : ["room-type", "building"].includes(home.photoScope);
       if (!validScope || !Array.isArray(home.photos) || !home.photos.length || home.photos.length > 8
         || new Set(home.photos).size !== home.photos.length || !home.photos.every((url) => isPublisherPhoto(home.source?.name, url))) {
@@ -90,14 +100,15 @@ export function validateRentalSources(snapshot, kind) {
       }
     }
     const idPattern = programme ? /^dbkl-[a-z0-9-]+$/ : council ? /^sepang-[a-z0-9-]+$/
-      : speedHome ? /^speedhome-\d+$/ : /^belive-[a-z0-9-]+$/;
+      : speedHome ? /^speedhome-\d+$/ : roomz ? /^roomz-(?:room|property)-[a-z]{6}$/ : /^belive-[a-z0-9-]+$/;
     if (!fieldsMatch(home, expected) || home.kind !== kind || typeof home.id !== "string"
       || !idPattern.test(home.id)
-      || ids.has(home.id) || home.locationPrecision !== (speedHome ? "publisher" : "development")
+      || ids.has(home.id) || home.locationPrecision !== (publisherPin ? "publisher" : "development")
       || ![home.name, home.area, home.type, home.priceBasis].every(plainLabel)
       || ![home.price, home.lng, home.lat].every(Number.isFinite) || home.price <= 0
       || !inArea(home)
-      || !originalUrl(home.source, programme) || (council && !validDate(home.closesOn))) {
+      || !originalUrl(home.source, programme) || (council && !validDate(home.closesOn))
+      || (roomz && !home.source.url.includes(`/my/rent/${home.id.split("-")[1]}/${home.id.split("-")[2]}/`))) {
       throw Error("Invalid rental source record");
     }
     ids.add(home.id);

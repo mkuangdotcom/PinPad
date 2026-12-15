@@ -20,11 +20,12 @@
     "scrape:test": "tsx --test scripts/test/scraper.test.ts scripts/test/storage.test.mjs scripts/test/supabase.test.ts scripts/test/file-prices.test.ts",
     "atlas:test": "tsx --test atlas/test/routing.test.ts && node atlas/test/desktop.mjs",
     "rentals:refresh": "node scripts/rental-sources/refresh.mjs",
-    "rentals:test": "node --import tsx --test scripts/test/sepang.test.mts scripts/test/rental-snapshot.test.mjs scripts/test/belive.test.mts scripts/test/speedhome-atlas.test.mjs",
+    "rentals:test": "node --import tsx --test scripts/test/sepang.test.mts scripts/test/rental-snapshot.test.mjs scripts/test/belive.test.mts scripts/test/speedhome-atlas.test.mjs scripts/test/roomz.test.mts",
     "atlas:local-rentals": "node atlas/preview.mjs --local-rentals",
     "rentals:sepang": "node scripts/rental-sources/refresh.mjs sepang",
     "rentals:speedhome": "node scripts/rental-sources/refresh.mjs speedhome",
-    "rentals:belive": "node scripts/rental-sources/refresh.mjs belive"
+    "rentals:belive": "node scripts/rental-sources/refresh.mjs belive",
+    "rentals:roomz": "node scripts/rental-sources/refresh.mjs roomz"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",
