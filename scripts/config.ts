@@ -4,8 +4,7 @@
  * Focused on corridors along the rail lines that reach Bandar Utama.
  */
 export const IBILIK_AREAS = [
-  "selangor/petaling-jaya",
-  "selangor/bandar-utama",
+  "selangor/petaling-jaya", // includes Bandar Utama since iBilik merged the area
   "kuala-lumpur/ttdi",
   "kuala-lumpur/damansara-heights",
   "kuala-lumpur/bangsar",
