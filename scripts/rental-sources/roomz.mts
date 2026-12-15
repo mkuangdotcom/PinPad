@@ -1,11 +1,12 @@
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { load } from "cheerio";
 import { inArea } from "../../atlas/lib/bounds.mjs";
-import { isPublisherPhoto } from "../../atlas/lib/rental-sources.mjs";
-import { MAX_PAGES_PER_AREA, REQUEST_DELAY_MS, USER_AGENT } from "../config";
+import { isPublisherPhoto, validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
+import { DETAIL_REFRESH_HOURS, MAX_PAGES_PER_AREA, REQUEST_DELAY_MS, USER_AGENT } from "../config";
 import { writeListingSnapshot } from "./write-snapshot.mjs";
 
 const origin = "https://roomz.asia";
@@ -13,12 +14,23 @@ const publisher = "Roomz";
 const kinds = ["room", "property"] as const;
 type Kind = (typeof kinds)[number];
 
-type Location = { name: string; lat: number; lng: number };
-export const ROOMZ_LOCATIONS: readonly Location[] = [{ name: "Bukit Jalil, WP Kuala Lumpur", lat: 3.058, lng: 101.678 }];
+// Each search name is the label Roomz uses on its location page. The centre is the
+// nearest rail station and the radius covers the district that Roomz files under it.
+type Location = { name: string; lat: number; lng: number; radiusKm: number };
+export const ROOMZ_LOCATIONS: readonly Location[] = [
+  { name: "Bukit Jalil, WP Kuala Lumpur", lat: 3.058, lng: 101.678, radiusKm: 3 },
+  { name: "Sri Petaling, WP Kuala Lumpur", lat: 3.0614, lng: 101.6871, radiusKm: 3 },
+  { name: "Cheras, WP Kuala Lumpur", lat: 3.1045, lng: 101.7322, radiusKm: 5 },
+  { name: "Wangsa Maju, WP Kuala Lumpur", lat: 3.2058, lng: 101.7318, radiusKm: 3 },
+  { name: "KL Sentral, WP Kuala Lumpur", lat: 3.1344, lng: 101.6863, radiusKm: 2.5 },
+  { name: "Petaling Jaya, Selangor", lat: 3.1043, lng: 101.6377, radiusKm: 6 },
+];
 
-// Ads without a linked Roomz building can carry a geocoder fallback, such as the
-// Kuala Lumpur city centroid, instead of the home's position.
-const UNLINKED_PIN_MAX_KM = 3;
+// Ads without a linked Roomz building can carry a geocoder fallback instead of the
+// home's position. These points held unrelated buildings in the December 2026 check:
+// the Kuala Lumpur city centroid, and a Pudu point given to Bukit Jalil ads.
+const FALLBACK_PINS = [{ lat: 3.139, lng: 101.6869 }, { lat: 3.1269, lng: 101.7172 }];
+const FALLBACK_PIN_KM = 0.05;
 
 function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const rad = Math.PI / 180;
@@ -119,7 +131,8 @@ export function parseListing(html: string, url: string, sourceId: string, near: 
   const mapScript = html.slice(html.indexOf("const latitude"), html.indexOf("const latitude") + 4000);
   const area = scriptString(mapScript, "city")?.trim() || "Klang Valley";
   const building = /poiData:\s*\{/.test(mapScript) ? scriptString(mapScript.slice(mapScript.search(/poiData:\s*\{/)), "name")?.trim() : null;
-  if (!building && kmBetween(home, near) > UNLINKED_PIN_MAX_KM) return "unverified";
+  if (!building && (kmBetween(home, near) > near.radiusKm
+    || FALLBACK_PINS.some((pin) => kmBetween(home, pin) < FALLBACK_PIN_KM))) return "unverified";
   const roomType = feature(html, "Room Type");
   const type = kind === "property" ? "Whole unit"
     : roomType && roomTypes.test(roomType) ? roomType[0] + roomType.slice(1).toLowerCase() : "Room";
@@ -149,9 +162,17 @@ export async function refreshRoomz(
   maxPages = MAX_PAGES_PER_AREA,
 ) {
   const homes = new Map<string, Home>();
-  const read = new Set<string>();
-  let unverified = 0;
+  // Settled ads were kept or excluded. An unverified ad stays open so a later area
+  // that also lists it can accept its pin, reusing the page already fetched.
+  const settled = new Set<string>();
+  const unverifiedPages = new Map<string, string>();
+  const recent = await recentHomes(output);
+  let reused = 0;
+  const areas: { name: string; listed: number; unverified: number }[] = [];
   for (const location of locations) {
+    const area = { name: location.name, listed: 0, unverified: 0 };
+    areas.push(area);
+    const checkedHere = new Set<string>();
     for (const kind of kinds) {
       const seenHere = new Set<string>();
       for (let page = 1; page <= maxPages; page++) {
@@ -159,24 +180,55 @@ export async function refreshRoomz(
         if (!links.length || links.every((link) => seenHere.has(link.sourceId))) break;
         for (const { sourceId, url } of links) {
           seenHere.add(sourceId);
-          if (read.has(url)) continue;
-          read.add(url);
-          const home = parseListing(await fetchPage(url), url, sourceId, location);
-          if (home === "unverified") unverified++;
-          else if (home) homes.set(home.id, home);
+          if (settled.has(url) || checkedHere.has(url)) continue;
+          checkedHere.add(url);
+          area.listed++;
+          const known = recent.get(url);
+          if (known) {
+            reused++;
+            settled.add(url);
+            homes.set(known.id, known);
+            continue;
+          }
+          const html = unverifiedPages.get(url) ?? await fetchPage(url);
+          const home = parseListing(html, url, sourceId, location);
+          if (home === "unverified") {
+            unverifiedPages.set(url, html);
+            area.unverified++;
+            continue;
+          }
+          unverifiedPages.delete(url);
+          settled.add(url);
+          if (home) homes.set(home.id, home);
         }
       }
     }
   }
+  const unverified = unverifiedPages.size;
   const snapshot = { schemaVersion: 1, checkedAt: new Date().toISOString(), homes: [...homes.values()] };
   await writeListingSnapshot(output, snapshot);
-  return { snapshot, unverified };
+  return { snapshot, unverified, reused, areas };
+}
+
+// Ads kept by a refresh within the detail window are reused without opening them again.
+async function recentHomes(output: string) {
+  const recent = new Map<string, Home>();
+  let previous: { checkedAt: string; homes: Home[] };
+  try {
+    previous = validateRentalSources(JSON.parse(await readFile(output, "utf8")), "listing");
+  } catch {
+    return recent;
+  }
+  const age = Date.now() - Date.parse(previous.checkedAt);
+  if (age < 0 || age >= DETAIL_REFRESH_HOURS * 3600_000) return recent;
+  for (const home of previous.homes) if (home.source.name === publisher) recent.set(home.source.url, home);
+  return recent;
 }
 
 async function main() {
   const { values } = parseArgs({ options: { output: { type: "string", default: ".data/rental-sources/roomz.json" } } });
   let previousRequest = 0;
-  const { snapshot, unverified } = await refreshRoomz(values.output, async (url) => {
+  const { snapshot, unverified, reused, areas } = await refreshRoomz(values.output, async (url) => {
     const wait = previousRequest + REQUEST_DELAY_MS + Math.random() * 600 - Date.now();
     if (wait > 0) await sleep(wait);
     previousRequest = Date.now();
@@ -188,8 +240,10 @@ async function main() {
     if (!response.ok) throw Error(`Roomz HTTP ${response.status} for ${url}`);
     return response.text();
   });
+  for (const area of areas) console.log(`Roomz ${area.name}: ${area.listed} ads listed, ${area.unverified} with an unverified map pin here`);
   console.log(`Roomz: ${snapshot.homes.length} listings checked at ${snapshot.checkedAt}`
-    + (unverified ? `, ${unverified} skipped with an unverified map pin` : ""));
+    + (unverified ? `, ${unverified} skipped with an unverified map pin` : "")
+    + (reused ? `, ${reused} reused from the last ${DETAIL_REFRESH_HOURS} hours` : ""));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

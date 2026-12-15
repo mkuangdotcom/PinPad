@@ -54,7 +54,7 @@ OSRM, Nominatim.
 
 ## Public atlas
 
-Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads advertised SpeedHome rentals in Kuala Lumpur and Petaling Jaya, a Roomz pilot for Bukit Jalil, BeLive rooms and Sepang council apartment notices without signing in. Each result links to its original offer. Open **Map data** for each publisher’s count and refresh time. See the [current sources and local preview](atlas/README.md#current-rental-notices).
+Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads advertised SpeedHome rentals in Kuala Lumpur and Petaling Jaya, Roomz rentals in six rail-side areas, BeLive rooms and Sepang council apartment notices without signing in. Each result links to its original offer. Open **Map data** for each publisher’s count and refresh time. See the [current sources and local preview](atlas/README.md#current-rental-notices).
 
 ## Commands
 
