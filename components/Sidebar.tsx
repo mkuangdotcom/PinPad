@@ -61,7 +61,7 @@ export function Sidebar(p: Props) {
     arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
 
   return (
-    <aside className="flex h-full w-full flex-col border-r border-edge bg-ink">
+    <aside className="flex h-full w-full flex-col border-r border-edge bg-ink [@media(max-height:64rem)]:block [@media(max-height:64rem)]:overflow-y-auto">
       {/* brand */}
       <header className="flex items-center justify-between border-b border-edge px-4 py-3">
         <h1 className="text-[17px] font-bold tracking-[0.14em]">

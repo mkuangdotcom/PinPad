@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { hasUnverifiedMudahPin } from "@/lib/mudah-location";
 import { emptyOutreach, type Listing, type Outreach, type WalkCache } from "@/lib/types";
 import {
   RailGraph,
@@ -172,6 +173,7 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
   const commutes = useMemo(() => {
     const m = new Map<string, Commute | null>();
     for (const l of listings) {
+      if (hasUnverifiedMudahPin(l)) continue;
       m.set(l.id, graph.commuteFrom(l.lat, l.lng, routing, walkCache[l.id]));
     }
     return m;
@@ -203,7 +205,7 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
 
   const points = useMemo<ListingPoint[]>(
     () =>
-      filtered.map((l) => ({
+      filtered.filter((l) => !hasUnverifiedMudahPin(l)).map((l) => ({
         id: l.id,
         lat: l.lat,
         lng: l.lng,
@@ -293,7 +295,7 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
           listings={points}
           colorMode={colorMode}
           priceStops={priceStops}
-          selected={selected ? { id: selected.id, lat: selected.lat, lng: selected.lng } : null}
+          selected={selected && !hasUnverifiedMudahPin(selected) ? { id: selected.id, lat: selected.lat, lng: selected.lng } : null}
           office={office}
           busVisible={busEnabled}
           heatmap={heatData}

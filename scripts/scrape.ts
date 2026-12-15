@@ -19,6 +19,7 @@ import {
 import { ibilik } from "./adapters/ibilik";
 import { mudah } from "./adapters/mudah";
 import { speedhome } from "./adapters/speedhome";
+import { hasUnverifiedMudahPin } from "../lib/mudah-location";
 import { scrapeSource } from "./lib/scrape-source";
 import type { SourceAdapter } from "./lib/source";
 import type { Listing, WalkEntry } from "../lib/types";
@@ -77,6 +78,23 @@ async function main() {
     return 1;
   }
 
+  // A later ad refresh may replace the old sports-office pin with a real
+  // neighbourhood. Discard its walking routes before that replacement is saved.
+  if (!dryRun && sourceNames.includes("mudah")) {
+    const unverified = existing.filter(hasUnverifiedMudahPin);
+    if (unverified.length) {
+      try {
+        const walks = await storage.db.getWalkCache();
+        for (const listing of unverified) {
+          if (walks[listing.id]?.length) await storage.db.clearWalkEntries(listing.id);
+        }
+      } catch {
+        console.error("Could not clear walks for unverified Mudah locations. Retry the refresh.");
+        return 1;
+      }
+    }
+  }
+
   let hadErrors = false;
   let hadSuccessfulScan = false;
   for (const name of sourceNames) {
@@ -117,7 +135,7 @@ async function computeWalkTimes(budget: number) {
   const graph = new RailGraph(graphData);
 
   const [listings, cache] = await Promise.all([db.listListings(), db.getWalkCache()]);
-  const pending = listings.filter((l) => l.isActive && !cache[l.id]?.some((e) => e.routed));
+  const pending = listings.filter((l) => l.isActive && !hasUnverifiedMudahPin(l) && !cache[l.id]?.some((e) => e.routed));
   console.log(`\n=== walk times: ${pending.length} listings need routing (budget ${budget}) ===`);
 
   let checked = 0;

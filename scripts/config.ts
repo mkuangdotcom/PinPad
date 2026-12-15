@@ -22,21 +22,19 @@ export const IBILIK_AREAS = [
 ];
 
 /**
- * mudah.my paths (rooms: 40 ads/page; apartments: 15/page). Coordinates are
- * area-centroids — see scripts/adapters/mudah.ts. The roommate_gender_id
- * variants re-list the same ads filtered by Tenant Preference, which is how
- * gender restrictions are learned without any detail-page fetches — keep the
- * unfiltered path FIRST so the filtered passes only annotate.
+ * Current Mudah directories cover rooms and apartments/condominiums. The filtered
+ * room searches can return additional ads. Start with the unfiltered directory;
+ * the adapter counts each source ID once and uses neighbourhood-level pins.
  */
 export const MUDAH_AREAS = [
   "kuala-lumpur/rooms-for-rent",
   "kuala-lumpur/rooms-for-rent?roommate_gender_id=2",
   "kuala-lumpur/rooms-for-rent?roommate_gender_id=1",
-  "kuala-lumpur/apartments-condos-for-rent",
+  "kuala-lumpur/apartment-condominium-for-rent",
   "selangor/rooms-for-rent",
   "selangor/rooms-for-rent?roommate_gender_id=2",
   "selangor/rooms-for-rent?roommate_gender_id=1",
-  "selangor/apartments-condos-for-rent",
+  "selangor/apartment-condominium-for-rent",
 ];
 
 /** SpeedHome region slugs under speedhome.com/rent/<region> (40/page, structured). */
