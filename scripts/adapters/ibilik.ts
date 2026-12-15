@@ -1,11 +1,13 @@
 import * as cheerio from "cheerio";
-import type { RoomType } from "../../lib/types";
+import type { Listing, RoomType } from "../../lib/types";
+import { offsetAreaPin } from "../../lib/area-pin";
 import { fetchText } from "../lib/http";
 import { extractGender, extractMinTerm } from "../lib/extract";
 import { normalizePhoneMY } from "../../lib/contact";
 import { SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
 
 const BASE = "https://www.ibilik.com";
+const PHOTO = /^https:\/\/(?:assets-prod|legacy-assets)\.ibilik\.com\/[^\s"',)\\]+\.(?:jpe?g|png|webp)$/i;
 
 export function parseIBilikListingPage(html: string) {
   const $ = cheerio.load(html);
@@ -15,99 +17,99 @@ export function parseIBilikListingPage(html: string) {
     const m = href.match(/^\/room-rentals\/([0-9a-f-]{36})\//);
     if (m) links.set(m[1], { url: `${BASE}${href}`, sourceId: m[1] });
   });
-  // We have no verified empty-results template. A challenge page, changed markup
-  // or genuinely empty page can all produce zero matches.
-  if (!links.size) throw new SourceError("no recognizable listing links in HTML");
+  if (!links.size) {
+    if (/\bNo rentals available\b/.test($("body").text())) return { links: [], itemCount: 0 };
+    throw new SourceError("no recognizable listing links in HTML");
+  }
   return { links: [...links.values()], itemCount: links.size };
+}
+
+type ProductData = {
+  "@type"?: string | string[];
+  name?: string;
+  image?: unknown;
+  address?: { addressLocality?: string };
+  geo?: { latitude?: number | string; longitude?: number | string };
+  offers?: { priceSpecification?: { price?: number | string; unitCode?: string } };
+};
+
+const roomTypes: Record<string, RoomType> = { MASTER: "master", MEDIUM: "medium", MIDDLE: "medium", SINGLE: "small", SMALL: "small" };
+
+export function parseIBilikDetail(html: string, url: string, sourceId: string): Listing | null {
+  const $ = cheerio.load(html);
+  const product = $('script[type="application/ld+json"]').toArray()
+    .map((script) => {
+      try {
+        return JSON.parse($(script).text()) as ProductData;
+      } catch {
+        return null;
+      }
+    })
+    .find((entry) => {
+      const type = entry?.["@type"];
+      return Array.isArray(type) ? type.includes("Accommodation") : type === "Accommodation";
+    });
+  const title = product?.name?.trim() || $("h1").first().text().trim();
+  const spec = product?.offers?.priceSpecification;
+  const priceRm = Number(spec?.price);
+  let lat = Number(product?.geo?.latitude);
+  let lng = Number(product?.geo?.longitude);
+  if (!title || spec?.unitCode !== "MON" || !Number.isFinite(priceRm) || priceRm <= 0) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 0.8 || lat > 7.5) return null;
+
+  // The listing record beside the map pin states whether the advertiser gave an
+  // address. Without one, iBilik places the pin at the centre of the area.
+  const record = html.match(/longitude:(-?\d+(?:\.\d+)?),latitude:(-?\d+(?:\.\d+)?),address:(null|"([^"\\]{1,200})")/);
+  const areaOnly = !record?.[4]?.trim();
+  if (areaOnly) ({ lat, lng } = offsetAreaPin({ lat, lng }, sourceId));
+
+  const images = Array.isArray(product?.image) ? product.image : [product?.image];
+  const photos = [...new Set(images.filter((src): src is string => typeof src === "string" && PHOTO.test(src)))].slice(0, 8);
+  const area = product?.address?.addressLocality?.trim() || null;
+  const owner = html.match(/(?:ownerProfile|agentProfile):\$R\[\d+\]=\{id:"[^"]+",fullName:"([^"\\]{1,60})"/);
+  const wa = $('a[href^="https://wa.me/"]').first().attr("href")?.match(/^https:\/\/wa\.me\/(\+?\d{8,15})/);
+  const roomKind = html.match(/roomType:"([A-Z]+)"/)?.[1];
+  const studio = /isStudio:!0/.test(html);
+  const now = new Date().toISOString();
+
+  return {
+    id: `ibilik_${sourceId}`,
+    source: "ibilik",
+    sourceId,
+    url,
+    title,
+    priceRm,
+    roomType: studio ? "studio" : (roomKind && roomTypes[roomKind]) || guessRoomType(title),
+    propertyName: guessPropertyName(title),
+    area,
+    address: areaOnly ? null : record![4].trim(),
+    lat,
+    lng,
+    pinPrecision: areaOnly ? "area" : null,
+    photos,
+    furnished: /fully\s?furnish/i.test(html) ? "Fully furnished" : /partial(ly)?\s?furnish/i.test(html) ? "Partially furnished" : null,
+    availableFrom: null,
+    gender: extractGender(title),
+    minTermMonths: extractMinTerm(title),
+    phone: normalizePhoneMY(wa?.[1]),
+    contactName: owner?.[1]?.trim() || null,
+    notes: areaOnly ? `Pin is approximate (${area ?? "area"} area — the ad gives no address).` : null,
+    firstSeen: now,
+    lastSeen: now,
+    isActive: true,
+  };
 }
 
 export const ibilik: SourceAdapter = {
   name: "ibilik",
 
   async listPage(area, page) {
-    const url =
-      page === 1
-        ? `${BASE}/locations/malaysia/${area}/room-rentals?sort=most-recent`
-        : `${BASE}/locations/malaysia/${area}/room-rentals/page/${page}?sort=most-recent`;
+    const url = `${BASE}/locations/malaysia/${area}/search?sort=most-recent${page > 1 ? `&page=${page}` : ""}`;
     return parseIBilikListingPage(await fetchText(url));
   },
 
   async fetchDetail(url, sourceId) {
-    const html = await fetchText(url);
-    const $ = cheerio.load(html);
-    // RSC flight data escapes quotes; unescape once so regexes work on plain JSON
-    const flat = html.replace(/\\"/g, '"');
-
-    const title = $("h1").first().text().trim() || $('meta[property="og:title"]').attr("content")?.trim();
-    if (!title) return null;
-
-    const priceMatch =
-      flat.match(/"price":(\d+(?:\.\d+)?),"priceUnit":"month"/) ??
-      $("body")
-        .text()
-        .match(/RM\s?([0-9,]+)\s*(?:\/|per\s)?\s*month/i);
-    const priceRm = priceMatch ? Number(String(priceMatch[1]).replace(/,/g, "")) : NaN;
-
-    const coordMatch = flat.match(/query=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{2,3}\.\d+)/);
-    if (!coordMatch) return null;
-    const lat = Number(coordMatch[1]);
-    const lng = Number(coordMatch[2]);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 0.8 || lat > 7.5) return null;
-
-    const photos = new Set<string>();
-    for (const m of flat.matchAll(
-      /https:\/\/(?:assets-prod|legacy-assets)\.ibilik\.com\/[^\s"',)\\]+\.(?:jpe?g|png|webp)/g
-    )) {
-      photos.add(m[0]);
-      if (photos.size >= 8) break;
-    }
-
-    // breadcrumb: /locations/malaysia/<region>/<area>/room-rentals
-    let area: string | null = null;
-    $('a[href^="/locations/malaysia/"]').each((_, el) => {
-      const m = ($(el).attr("href") ?? "").match(
-        /^\/locations\/malaysia\/[a-z-]+\/([a-z0-9-]+)\/room-rentals$/
-      );
-      if (m) area = m[1];
-    });
-    const prettyArea = area
-      ? (area as string).replace(/-/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())
-      : null;
-
-    // contactOptions in the flight data: prefer the WHATSAPP channel, fall back to PHONE
-    const wa = flat.match(/"channel":"WHATSAPP","contactValue":"([+\d][\d ()-]{7,18})"/);
-    const tel = flat.match(/"channel":"PHONE","contactValue":"([+\d][\d ()-]{7,18})"/);
-    const phone = normalizePhoneMY(wa?.[1] ?? tel?.[1]);
-    const agent = flat.match(/"agentName":"([^"\\]{1,60})"/);
-
-    const now = new Date().toISOString();
-    if (!Number.isFinite(priceRm) || priceRm <= 0) return null;
-
-    return {
-      id: `ibilik_${sourceId}`,
-      source: "ibilik",
-      sourceId,
-      url,
-      title,
-      priceRm,
-      roomType: guessRoomType(title),
-      propertyName: guessPropertyName(title),
-      area: prettyArea,
-      address: null,
-      lat,
-      lng,
-      photos: [...photos],
-      furnished: /fully\s?furnish/i.test(flat) ? "Fully furnished" : /partial(ly)?\s?furnish/i.test(flat) ? "Partially furnished" : null,
-      availableFrom: null,
-      gender: extractGender(title),
-      minTermMonths: extractMinTerm(title),
-      phone,
-      contactName: agent?.[1]?.trim() || null,
-      notes: null,
-      firstSeen: now,
-      lastSeen: now,
-      isActive: true,
-    };
+    return parseIBilikDetail(await fetchText(url), url, sourceId);
   },
 };
 

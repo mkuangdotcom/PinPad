@@ -5,7 +5,8 @@ import type { Gender, RoomType } from "../../lib/types";
 import { SourceError, type ListingLink, type SourceAdapter } from "../lib/source";
 import { mudahDirectoryUrl, matchesMudahDirectory, parseMudahDirectory, type MudahAd } from "./mudah-directory";
 import { REQUEST_DELAY_MS, USER_AGENT, MUDAH_MAX_KM_FROM_CENTER } from "../config";
-import { isCityOnlyMudahArea, offsetMudahPin } from "../../lib/mudah-location";
+import { offsetAreaPin } from "../../lib/area-pin";
+import { isCityOnlyMudahArea } from "../../lib/mudah-location";
 import { haversineMeters } from "../../lib/geo";
 import { extractGender, extractMinTerm } from "../lib/extract";
 import { normalizePhoneMY, phoneFromText } from "../../lib/contact";
@@ -164,7 +165,7 @@ export const mudah: SourceAdapter = {
     if (haversineMeters(centroid.lat, centroid.lng, GEO_CENTER.lat, GEO_CENTER.lng) > MUDAH_MAX_KM_FROM_CENTER * 1000) {
       return "excluded"; // outside the commutable conurbation
     }
-    const pin = offsetMudahPin(centroid, sourceId);
+    const pin = offsetAreaPin(centroid, sourceId);
 
     const photos: string[] = [];
     const base = ad.imageBase ?? "https://img.rnudah.com/images";

@@ -22,6 +22,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     if (patch[k] !== undefined && !Number.isFinite(Number(patch[k]))) delete patch[k];
     else if (patch[k] !== undefined) patch[k] = Number(patch[k]);
   }
+  // a pin placed by hand is no longer the source's area centre
+  if (patch.lat !== undefined || patch.lng !== undefined) patch.pinPrecision = null;
   await db.updateListing(id, patch);
   // moved pin → cached walk times are wrong; drop them so commutes fall back to
   // estimates until the nightly scrape re-routes this listing

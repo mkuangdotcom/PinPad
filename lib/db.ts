@@ -209,6 +209,7 @@ function rowToListing(r: Record<string, unknown>): Listing {
     address: r.address as string | null,
     lat: r.lat as number,
     lng: r.lng as number,
+    pinPrecision: r.pin_precision === "area" ? "area" : null,
     photos: (r.photos ?? []) as string[],
     furnished: r.furnished as string | null,
     availableFrom: r.available_from as string | null,
@@ -238,6 +239,7 @@ function listingToRow(l: Partial<Listing>): Record<string, unknown> {
   if (l.address !== undefined) row.address = l.address;
   if (l.lat !== undefined) row.lat = l.lat;
   if (l.lng !== undefined) row.lng = l.lng;
+  if (l.pinPrecision !== undefined) row.pin_precision = l.pinPrecision;
   if (l.photos !== undefined) row.photos = l.photos;
   if (l.furnished !== undefined) row.furnished = l.furnished;
   if (l.availableFrom !== undefined) row.available_from = l.availableFrom;

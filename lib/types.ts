@@ -18,6 +18,8 @@ export interface Listing {
   address: string | null;
   lat: number;
   lng: number;
+  /** "area" = the source placed the pin at an area centre, so no station walk is computed */
+  pinPrecision?: "area" | null;
   photos: string[];
   furnished: string | null;
   availableFrom: string | null;
