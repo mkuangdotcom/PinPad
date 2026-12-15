@@ -95,15 +95,18 @@ jobs:
           - publisher: BeLive
             source: belive
             test: scripts/test/belive.test.mts
+            timeout: 8
           - publisher: SpeedHome
             source: speedhome
             test: scripts/test/speedhome-atlas.test.mjs
+            timeout: 8
           - publisher: Roomz
             source: roomz
             test: scripts/test/roomz.test.mts
+            timeout: 20
     if: ${{ inputs.task == 'rental_sources' && !inputs.storage_check_only }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: ${{ matrix.timeout }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
