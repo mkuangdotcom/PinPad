@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import maplibregl, { Map as MLMap, Marker, MapMouseEvent } from "maplibre-gl";
 import type { RailData } from "@/lib/railGraph";
 
@@ -103,7 +103,9 @@ export function MapView({
   const loadedRef = useRef(false);
   // keep latest props readable from stable event handlers and the async load callback
   const propsRef = useRef({ onSelect, onOfficeMove, listings, colorMode, priceStops, visibleLines, busVisible, heatmap, heatmapMax });
-  propsRef.current = { onSelect, onOfficeMove, listings, colorMode, priceStops, visibleLines, busVisible, heatmap, heatmapMax };
+  useLayoutEffect(() => {
+    propsRef.current = { onSelect, onOfficeMove, listings, colorMode, priceStops, visibleLines, busVisible, heatmap, heatmapMax };
+  });
 
   /* ------------------------- init (once) ------------------------- */
   useEffect(() => {

@@ -52,6 +52,8 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
       const saved = localStorage.getItem(OFFICE_KEY);
       if (saved) {
         const { lat, lng, label } = JSON.parse(saved);
+        // Saved preferences live in localStorage, which only exists after hydration.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setOffice({ lat, lng });
         setOfficeLabel(label ?? null);
       }

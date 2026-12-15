@@ -1,5 +1,6 @@
 "use client";
 
+import { useNow } from "@/lib/useNow";
 import { useMemo } from "react";
 import type { Listing } from "@/lib/types";
 import { median } from "@/lib/filters";
@@ -20,10 +21,12 @@ export function StatsPanel({
     [listings]
   );
 
+  const now = useNow();
   const newCount = useMemo(() => {
-    const cutoff = Date.now() - 864e5;
+    if (!now) return 0;
+    const cutoff = now - 864e5;
     return listings.filter((l) => new Date(l.firstSeen).getTime() > cutoff).length;
-  }, [listings]);
+  }, [listings, now]);
 
   const hist = useMemo(() => {
     if (prices.length < 2) return null;

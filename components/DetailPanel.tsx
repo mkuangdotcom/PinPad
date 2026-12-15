@@ -1,5 +1,6 @@
 "use client";
 
+import { useNow } from "@/lib/useNow";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Listing, Outreach, OutreachStatus } from "@/lib/types";
@@ -298,10 +299,12 @@ function PriceHistorySection({ id }: { id: string }) {
 /** Step line: prices hold between observations, so steps are the honest form. */
 function PriceStepChart({ points }: { points: PricePoint[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  const now = useNow();
   const W = 292, H = 108, L = 42, R = 10, T = 12, B = 20;
 
   const t0 = new Date(points[0].seenAt).getTime();
-  const t1 = Date.now(); // price still current → extend the last step to today
+  // price still current → extend the last step to today
+  const t1 = Math.max(now, new Date(points[points.length - 1].seenAt).getTime());
   const prices = points.map((p) => p.priceRm);
   let lo = Math.min(...prices), hi = Math.max(...prices);
   const pad = Math.max((hi - lo) * 0.15, hi * 0.02);
