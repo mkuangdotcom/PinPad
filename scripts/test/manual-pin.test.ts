@@ -49,7 +49,16 @@ test("a scrape keeps a pin placed by hand and still updates the rest of the list
     await db.upsertListings([scraped()]);
     await db.upsertListings([scraped({ id: "ibilik_other", sourceId: "other", lat: 3.1, lng: 101.6 })]);
 
-    await db.updateListing("ibilik_fictional", { lat: 3.1462, lng: 101.6283, pinPrecision: "manual" });
+    const { NextRequest } = await import("next/server");
+    const { PATCH } = await import("../../app/api/listings/[id]/route");
+    const edit = (body: object) => PATCH(
+      new NextRequest("http://localhost/api/listings/ibilik_fictional", { method: "PATCH", body: JSON.stringify(body) }),
+      { params: Promise.resolve({ id: "ibilik_fictional" }) },
+    );
+    await edit({ notes: "Fictional note", lat: 3.1504, lng: 101.625 });
+    const unchanged = (await db.listListings()).find((row) => row.id === "ibilik_fictional");
+    assert.deepEqual([unchanged?.pinPrecision, unchanged?.notes], ["area", "Fictional note"]);
+    await edit({ lat: "3.1462", lng: 101.6283 });
     await db.upsertListings([scraped({ priceRm: 650, lastSeen: "2026-12-02T00:00:00.000Z" })]);
     await db.upsertListings([scraped({ id: "ibilik_other", sourceId: "other", lat: 3.2, lng: 101.7, lastSeen: "2026-12-02T00:00:00.000Z" })]);
 

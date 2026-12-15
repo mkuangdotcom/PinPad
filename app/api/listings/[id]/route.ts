@@ -22,12 +22,18 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     if (patch[k] !== undefined && !Number.isFinite(Number(patch[k]))) delete patch[k];
     else if (patch[k] !== undefined) patch[k] = Number(patch[k]);
   }
-  // a pin placed by hand replaces the source's pin, and later scrapes keep it
-  if (patch.lat !== undefined || patch.lng !== undefined) patch.pinPrecision = "manual";
+  // The edit form resends unchanged coordinates, so only a real move counts.
+  let moved = false;
+  if (patch.lat !== undefined || patch.lng !== undefined) {
+    const current = (await db.listListings()).find((l) => l.id === id);
+    moved = !current || (patch.lat ?? current.lat) !== current.lat || (patch.lng ?? current.lng) !== current.lng;
+    // a pin placed by hand replaces the source's pin, and later scrapes keep it
+    if (moved) patch.pinPrecision = "manual";
+  }
   await db.updateListing(id, patch);
   // moved pin → cached walk times are wrong; drop them so commutes fall back to
   // estimates until the nightly scrape re-routes this listing
-  if (patch.lat !== undefined || patch.lng !== undefined) await db.clearWalkEntries(id);
+  if (moved) await db.clearWalkEntries(id);
   return NextResponse.json({ ok: true });
 }
 
