@@ -361,7 +361,8 @@ h1 {
   background: var(--area-gradient, linear-gradient(90deg, var(--teal) var(--progress), #dce3da var(--progress)));
   pointer-events: none;
 }
-#limit {
+#limit,
+#area-limit {
   appearance: none;
   position: relative;
   display: block;
@@ -371,13 +372,16 @@ h1 {
   cursor: pointer;
   margin: 0;
 }
-#limit:focus-visible {
+#limit:focus-visible,
+#area-limit:focus-visible {
   outline: none;
 }
-#limit::-webkit-slider-runnable-track {
+#limit::-webkit-slider-runnable-track,
+#area-limit::-webkit-slider-runnable-track {
   height: var(--thumb-size);
 }
-#limit::-webkit-slider-thumb {
+#limit::-webkit-slider-thumb,
+#area-limit::-webkit-slider-thumb {
   appearance: none;
   width: var(--thumb-size);
   height: var(--thumb-size);
@@ -386,15 +390,18 @@ h1 {
   border: 3px solid var(--paper);
   box-shadow: 0 0 0 1.4px #425f53, 0 2px 4px #18291e35;
 }
-#limit:focus-visible::-webkit-slider-thumb {
+#limit:focus-visible::-webkit-slider-thumb,
+#area-limit:focus-visible::-webkit-slider-thumb {
   outline: 2px solid #21877b;
   outline-offset: 1px;
 }
-#limit::-moz-range-track {
+#limit::-moz-range-track,
+#area-limit::-moz-range-track {
   height: var(--thumb-size);
   background: transparent;
 }
-#limit::-moz-range-thumb {
+#limit::-moz-range-thumb,
+#area-limit::-moz-range-thumb {
   box-sizing: border-box;
   width: var(--thumb-size);
   height: var(--thumb-size);
@@ -403,7 +410,8 @@ h1 {
   border: 3px solid var(--paper);
   box-shadow: 0 0 0 1.4px #425f53, 0 2px 4px #18291e35;
 }
-#limit:focus-visible::-moz-range-thumb {
+#limit:focus-visible::-moz-range-thumb,
+#area-limit:focus-visible::-moz-range-thumb {
   outline: 2px solid #21877b;
   outline-offset: 1px;
 }
@@ -442,21 +450,28 @@ h1 {
   .timeSlider::before {
     display: none;
   }
-  #limit {
+  #limit,
+  #area-limit {
     appearance: auto;
   }
   #limit::-webkit-slider-runnable-track,
-  #limit::-webkit-slider-thumb {
+  #area-limit::-webkit-slider-runnable-track,
+  #limit::-webkit-slider-thumb,
+  #area-limit::-webkit-slider-thumb {
     all: revert;
   }
   #limit::-moz-range-track,
-  #limit::-moz-range-thumb {
+  #area-limit::-moz-range-track,
+  #limit::-moz-range-thumb,
+  #area-limit::-moz-range-thumb {
     all: revert;
   }
-  #limit:focus-visible::-webkit-slider-thumb {
+  #limit:focus-visible::-webkit-slider-thumb,
+  #area-limit:focus-visible::-webkit-slider-thumb {
     outline-color: Highlight;
   }
-  #limit:focus-visible::-moz-range-thumb {
+  #limit:focus-visible::-moz-range-thumb,
+  #area-limit:focus-visible::-moz-range-thumb {
     outline-color: Highlight;
   }
 }
@@ -1099,6 +1114,27 @@ h1 {
 .rentalSource svg {
   width: 12px;
   height: 12px;
+}
+.ticketAccess {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px 8px;
+  color: #3c6854;
+  font-size: 11px;
+}
+.ticketAccess svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.ticketAccess span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.areaLimit .timeHead {
+  margin-top: 8px;
 }
 .ticket .rentalSource {
   padding: 0 14px 10px;

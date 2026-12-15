@@ -25,7 +25,9 @@ Open Jati Courtyard and swipe its photos or select a dot below them.
 
 The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. **Show station walk** ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
 
-Drag **Commute time** between 15 and 90 minutes. Pale shading shows which areas fit. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to hide the shading. The slider still filters rental pins and the list. [Try First Avenue at 60 minutes](http://127.0.0.1:4181/?place=bandar-utama&limit=60)
+Drag **Commute time** between 15 and 90 minutes to filter rental pins and the list. **Commute area** shades the places you can reach and has its own **Area within** slider, so the shading and the rental filter can differ. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to hide the shading. Links can set both with `limit` and `area`. A link with only `limit` starts the area at the same value. [Try First Avenue with a 30-minute filter and a 60-minute area](http://127.0.0.1:4181/?place=bandar-utama&limit=30&area=60)
+
+Selecting a pin opens a preview with the rent, total commute and the estimated walk to the nearest station, matching the list. **View trip** opens the full journey.
 
 ## Current rental notices
 

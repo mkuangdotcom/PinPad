@@ -205,7 +205,7 @@ function RentalPhotos({ home }) {
   );
 }
 export function TripPreview({ result, checkedAt, lines, onTrip, onClose }) {
-  const { home, trip } = result;
+  const { home, trip, access } = result;
   const line = lines.get(trip.legs.find((l) => l.type === "ride")?.route);
   return (
     <div id="preview">
@@ -232,6 +232,15 @@ export function TripPreview({ result, checkedAt, lines, onTrip, onClose }) {
             <span className="dotTitle">MINUTES</span>
           </div>
         </div>
+        {access && (
+          <p className="ticketAccess">
+            <Icon name="walk" />
+            <span>
+              {accessMinutes(access)} to {accessTitle(access)}
+              {access.entranceUnverified && " · Entrance unverified"}
+            </span>
+          </p>
+        )}
         {home.source && <RentalSource home={home} checkedAt={checkedAt} />}
         <div className="ticketFoot">
           <span>
