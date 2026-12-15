@@ -138,7 +138,8 @@ async function computeWalkTimes(budget: number) {
   const [listings, cache] = await Promise.all([db.listListings(), db.getWalkCache()]);
   const pending = listings.filter((l) =>
     l.isActive && !hasUnverifiedMudahPin(l) && !hasAreaOnlyPin(l) && !cache[l.id]?.some((e) => e.routed));
-  for (const l of listings) if (hasAreaOnlyPin(l) && cache[l.id]?.length) await db.clearWalkEntries(l.id);
+  const staleWalks = listings.filter((l) => hasAreaOnlyPin(l) && cache[l.id]?.length).map((l) => l.id);
+  if (staleWalks.length) await db.clearWalkEntries(staleWalks);
   console.log(`\n=== walk times: ${pending.length} listings need routing (budget ${budget}) ===`);
 
   let checked = 0;

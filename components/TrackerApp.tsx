@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { hasAreaOnlyPin } from "@/lib/area-pin";
 import { hasUnverifiedMudahPin } from "@/lib/mudah-location";
 import type { Listing, Outreach, OutreachChannel, OutreachStatus, WalkCache } from "@/lib/types";
 import {
@@ -176,7 +177,7 @@ export function TrackerApp({ graphData }: { graphData: RailGraphData }) {
   const byId = useMemo(() => new Map(listings.map((l) => [l.id, l])), [listings]);
 
   const autoCommute = (l: Listing): number | null => {
-    if (hasUnverifiedMudahPin(l)) return null;
+    if (hasUnverifiedMudahPin(l) || hasAreaOnlyPin(l)) return null;
     const c = graph.commuteFrom(l.lat, l.lng, routing, walkCache[l.id]);
     return c ? Math.round(c.totalMin) : null;
   };

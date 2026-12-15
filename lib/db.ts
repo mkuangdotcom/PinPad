@@ -21,7 +21,7 @@ export interface Db {
   getWalkCache(): Promise<WalkCache>;
   setWalkEntries(listingId: string, entries: WalkEntry[]): Promise<void>;
   /** Drop a listing's cached walk times (after its coordinates change); the nightly scrape re-routes it. */
-  clearWalkEntries(listingId: string): Promise<void>;
+  clearWalkEntries(listingIds: string | string[]): Promise<void>;
   addPricePoints(points: PricePoint[]): Promise<void>;
   listPriceHistory(): Promise<PricePoint[]>;
   listOutreach(): Promise<Outreach[]>;
@@ -169,9 +169,9 @@ const fileDb: Db = {
     writeJson("walk-cache.json", cache);
   },
 
-  async clearWalkEntries(listingId) {
+  async clearWalkEntries(listingIds) {
     const cache = readJson<WalkCache>("walk-cache.json", {});
-    delete cache[listingId];
+    for (const id of [listingIds].flat()) delete cache[id];
     writeJson("walk-cache.json", cache);
   },
 
@@ -363,9 +363,13 @@ function makeSupabaseDb(client: SupabaseClient): Db {
       if (error) throw error;
     },
 
-    async clearWalkEntries(listingId) {
-      const { error } = await client.from("walk_cache").delete().eq("listing_id", listingId);
-      if (error) throw error;
+    async clearWalkEntries(listingIds) {
+      const ids = [listingIds].flat();
+      // Keep each filter well inside PostgREST's URL length limit.
+      for (let i = 0; i < ids.length; i += 100) {
+        const { error } = await client.from("walk_cache").delete().in("listing_id", ids.slice(i, i + 100));
+        if (error) throw error;
+      }
     },
 
     async addPricePoints(points) {
