@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { hasAreaOnlyPin } from "@/lib/area-pin";
 import { hasUnverifiedMudahPin } from "@/lib/mudah-location";
 import { emptyOutreach, type Listing, type Outreach, type WalkCache } from "@/lib/types";
 import {
@@ -173,7 +174,7 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
   const commutes = useMemo(() => {
     const m = new Map<string, Commute | null>();
     for (const l of listings) {
-      if (hasUnverifiedMudahPin(l)) continue;
+      if (hasUnverifiedMudahPin(l) || hasAreaOnlyPin(l)) continue;
       m.set(l.id, graph.commuteFrom(l.lat, l.lng, routing, walkCache[l.id]));
     }
     return m;
@@ -212,7 +213,7 @@ export function MapApp({ rail, graphData }: { rail: RailData; graphData: RailGra
         price: l.priceRm,
         commute: commutes.get(l.id) ? Math.round(commutes.get(l.id)!.totalMin) : -1,
         active: l.isActive,
-        approx: l.source === "mudah",
+        approx: (l.source === "mudah" && l.pinPrecision !== "manual") || hasAreaOnlyPin(l),
       })),
     [filtered, commutes]
   );

@@ -1,6 +1,6 @@
 /**
  * Scraper configuration. Areas are iBilik location paths under
- * https://www.ibilik.com/locations/malaysia/<area>/room-rentals
+ * https://www.ibilik.com/locations/malaysia/<area>/search
  * Focused on corridors along the rail lines that reach Bandar Utama.
  */
 export const IBILIK_AREAS = [

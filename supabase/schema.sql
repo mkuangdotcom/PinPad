@@ -15,6 +15,7 @@ create table if not exists listings (
   address        text,
   lat            double precision not null,
   lng            double precision not null,
+  pin_precision  text,     -- 'area' = source pin is an area centre (no station walk); 'manual' = moved by hand
   photos         jsonb not null default '[]',
   furnished      text,
   available_from text,
@@ -57,6 +58,7 @@ alter table listings add column if not exists min_term_months integer;
 alter table listings add column if not exists is_fav boolean not null default false;
 alter table listings add column if not exists phone text;
 alter table listings add column if not exists contact_name text;
+alter table listings add column if not exists pin_precision text;
 
 -- outreach tracker: one row per listing you've contacted (or queued)
 create table if not exists outreach (
@@ -100,12 +102,12 @@ begin
   loop
     insert into public.listings (
       id, source, source_id, url, title, price_rm, room_type, property_name, area,
-      address, lat, lng, photos, furnished, available_from, gender, min_term_months,
+      address, lat, lng, pin_precision, photos, furnished, available_from, gender, min_term_months,
       phone, contact_name, notes, first_seen, last_seen
     ) values (
       item.id, item.source, item.source_id, item.url, item.title, item.price_rm,
       item.room_type, item.property_name, item.area, item.address, item.lat, item.lng,
-      item.photos, item.furnished, item.available_from, item.gender, item.min_term_months,
+      item.pin_precision, item.photos, item.furnished, item.available_from, item.gender, item.min_term_months,
       item.phone, item.contact_name, item.notes, item.first_seen, item.last_seen
     ) on conflict do nothing;
 
@@ -127,7 +129,11 @@ begin
       update public.listings set
         url = item.url, title = item.title, price_rm = item.price_rm,
         room_type = item.room_type, property_name = item.property_name, area = item.area,
-        address = item.address, lat = item.lat, lng = item.lng, photos = item.photos,
+        address = item.address,
+        lat = case when previous.pin_precision = 'manual' then previous.lat else item.lat end,
+        lng = case when previous.pin_precision = 'manual' then previous.lng else item.lng end,
+        pin_precision = case when previous.pin_precision = 'manual' then 'manual' else item.pin_precision end,
+        photos = item.photos,
         furnished = item.furnished, available_from = item.available_from, gender = item.gender,
         min_term_months = item.min_term_months, phone = coalesce(item.phone, previous.phone),
         contact_name = coalesce(item.contact_name, previous.contact_name),
