@@ -40,6 +40,7 @@ export function DetailPanel({
   const photos = l.photos.filter(Boolean);
   const unverifiedPin = hasUnverifiedMudahPin(l);
   const areaPin = hasAreaOnlyPin(l);
+  const notes = l.pinPrecision === "manual" && l.notes?.startsWith("Pin is approximate") ? "Pin placed by hand." : l.notes;
 
   /* first outreach from the WhatsApp button — record it, keep any existing state */
   const markContacted = () => {
@@ -163,13 +164,13 @@ export function DetailPanel({
           <Row k="Last seen" v={new Date(l.lastSeen).toLocaleDateString("en-MY")} />
         </dl>
 
-        {(unverifiedPin || areaPin || l.notes) && (
+        {(unverifiedPin || areaPin || notes) && (
           <p className="mt-3 rounded-lg bg-panel p-2.5 text-[12px] leading-relaxed text-muted">
             {unverifiedPin
               ? "Location unverified. Choose a building pin to see the station walk."
               : areaPin
                 ? `Area-level location${l.area ? ` (${l.area})` : ""}. The ad gives no address, so there is no station walk. Move the pin to the building to see one.`
-                : l.notes}
+                : notes}
           </p>
         )}
 

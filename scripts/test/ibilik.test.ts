@@ -28,6 +28,7 @@ test("reads iBilik search links and recognises the empty results page", () => {
   const links = parseIBilikListingPage(`<a href="/room-rentals/${sourceId}/fictional">a</a><a href="/room-rentals/${sourceId}/fictional">b</a>`);
   assert.deepEqual(links, { links: [{ url: `https://www.ibilik.com/room-rentals/${sourceId}/fictional`, sourceId }], itemCount: 1 });
   assert.deepEqual(parseIBilikListingPage("<main><p>No rentals available</p></main>"), { links: [], itemCount: 0 });
+  assert.deepEqual(parseIBilikListingPage("<main><span>Filters</span>No rentals available</main>"), { links: [], itemCount: 0 });
   assert.throws(() => parseIBilikListingPage("<main>Please verify you are human</main>"), /no recognizable listing links/);
 });
 

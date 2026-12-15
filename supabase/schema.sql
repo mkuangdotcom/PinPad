@@ -15,7 +15,7 @@ create table if not exists listings (
   address        text,
   lat            double precision not null,
   lng            double precision not null,
-  pin_precision  text,     -- 'area' = source pin is an area centre (no station walk)
+  pin_precision  text,     -- 'area' = source pin is an area centre (no station walk); 'manual' = moved by hand
   photos         jsonb not null default '[]',
   furnished      text,
   available_from text,
@@ -129,7 +129,10 @@ begin
       update public.listings set
         url = item.url, title = item.title, price_rm = item.price_rm,
         room_type = item.room_type, property_name = item.property_name, area = item.area,
-        address = item.address, lat = item.lat, lng = item.lng, pin_precision = item.pin_precision,
+        address = item.address,
+        lat = case when previous.pin_precision = 'manual' then previous.lat else item.lat end,
+        lng = case when previous.pin_precision = 'manual' then previous.lng else item.lng end,
+        pin_precision = case when previous.pin_precision = 'manual' then 'manual' else item.pin_precision end,
         photos = item.photos,
         furnished = item.furnished, available_from = item.available_from, gender = item.gender,
         min_term_months = item.min_term_months, phone = coalesce(item.phone, previous.phone),

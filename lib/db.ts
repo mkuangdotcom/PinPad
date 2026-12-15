@@ -121,6 +121,9 @@ const fileDb: Db = {
             // a scrape that couldn't see the contact must not erase one we have
             phone: row.phone ?? existing.phone ?? null,
             contactName: row.contactName ?? existing.contactName ?? null,
+            ...(existing.pinPrecision === "manual"
+              ? { lat: existing.lat, lng: existing.lng, pinPrecision: "manual" as const }
+              : {}),
           });
         } else {
           byKey.set(key, { ...row, isActive: true, isFav: false });
@@ -209,7 +212,7 @@ function rowToListing(r: Record<string, unknown>): Listing {
     address: r.address as string | null,
     lat: r.lat as number,
     lng: r.lng as number,
-    pinPrecision: r.pin_precision === "area" ? "area" : null,
+    pinPrecision: r.pin_precision === "area" || r.pin_precision === "manual" ? r.pin_precision : null,
     photos: (r.photos ?? []) as string[],
     furnished: r.furnished as string | null,
     availableFrom: r.available_from as string | null,

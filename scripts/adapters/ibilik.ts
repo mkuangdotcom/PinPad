@@ -18,7 +18,7 @@ export function parseIBilikListingPage(html: string) {
     if (m) links.set(m[1], { url: `${BASE}${href}`, sourceId: m[1] });
   });
   if (!links.size) {
-    if (/\bNo rentals available\b/.test($("body").text())) return { links: [], itemCount: 0 };
+    if ($("body").text().includes("No rentals available")) return { links: [], itemCount: 0 };
     throw new SourceError("no recognizable listing links in HTML");
   }
   return { links: [...links.values()], itemCount: links.size };
