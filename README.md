@@ -24,7 +24,9 @@ A walk estimate is only as good as the pin. Pinpad shows a station walk only whe
 | [DBKL](https://archive.data.gov.my/data/ms_MY/dataset/ppr-pa-sewa-jual) | 4 housing programmes, checked 12 December 2026 (MYT) | Development pin |
 | [SpeedHome](https://speedhome.com/rent/kuala-lumpur) | Not in this snapshot. It blocks data-centre networks, so refresh it from a home connection | Publisher pin |
 
-To publish a new snapshot, run `npm run rentals:refresh`, then `npm run rentals:snapshot`. A source that fails keeps its earlier listings with their own scrape date. The private tracker's iBilik and Mudah listings stay in its own store. See [Private tracker](#private-tracker).
+To publish a new snapshot, run `npm run rentals:refresh`, then `npm run rentals:snapshot`. A source that fails keeps its earlier listings with their own scrape date.
+
+The same run refreshed the private tracker with 444 iBilik and 388 Mudah listings. Both publish only area-level locations, so they appear without station walks. They stay in the tracker's own store with contact numbers and never enter the snapshot. See [Private tracker](#private-tracker).
 
 ## Try it
 
