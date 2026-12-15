@@ -13,7 +13,18 @@ const publisher = "Roomz";
 const kinds = ["room", "property"] as const;
 type Kind = (typeof kinds)[number];
 
-export const ROOMZ_LOCATIONS = ["Bukit Jalil, WP Kuala Lumpur"];
+type Location = { name: string; lat: number; lng: number };
+export const ROOMZ_LOCATIONS: readonly Location[] = [{ name: "Bukit Jalil, WP Kuala Lumpur", lat: 3.058, lng: 101.678 }];
+
+// Ads without a linked Roomz building can carry a geocoder fallback, such as the
+// Kuala Lumpur city centroid, instead of the home's position.
+const UNLINKED_PIN_MAX_KM = 3;
+
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = Math.PI / 180;
+  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
+  return Math.hypot(x, (b.lat - a.lat) * rad) * 6371;
+}
 
 const listingPath = /^\/my\/rent\/(room|property)\/([a-z]{6})\/[^/?#]+$/;
 const roomTypes = /^(Master|Middle|Single|Small|Medium|Queen|Studio|Soho)\s+Room$/i;
@@ -73,7 +84,7 @@ function clip(text: string, length = 120) {
   return plain.length > length ? plain.slice(0, length - 1).trimEnd() + "…" : plain;
 }
 
-export function parseListing(html: string, url: string, sourceId: string): Home | null {
+export function parseListing(html: string, url: string, sourceId: string, near: Location): Home | "unverified" | null {
   const kind = listingPath.exec(new URL(url).pathname)?.[1] as Kind | undefined;
   if (!kind) throw Error(`Unrecognised Roomz listing URL ${url}`);
   const $ = load(html);
@@ -97,6 +108,7 @@ export function parseListing(html: string, url: string, sourceId: string): Home 
   const mapScript = html.slice(html.indexOf("const latitude"), html.indexOf("const latitude") + 4000);
   const area = scriptString(mapScript, "city")?.trim() || "Klang Valley";
   const building = /poiData:\s*\{/.test(mapScript) ? scriptString(mapScript.slice(mapScript.search(/poiData:\s*\{/)), "name")?.trim() : null;
+  if (!building && kmBetween(home, near) > UNLINKED_PIN_MAX_KM) return "unverified";
   const roomType = feature(html, "Room Type");
   const type = kind === "property" ? "Whole unit"
     : roomType && roomTypes.test(roomType) ? roomType[0] + roomType.slice(1).toLowerCase() : "Room";
@@ -122,36 +134,38 @@ export function parseListing(html: string, url: string, sourceId: string): Home 
 export async function refreshRoomz(
   output: string,
   fetchPage: (url: string) => Promise<string>,
-  locations: readonly string[] = ROOMZ_LOCATIONS,
+  locations: readonly Location[] = ROOMZ_LOCATIONS,
   maxPages = MAX_PAGES_PER_AREA,
 ) {
   const homes = new Map<string, Home>();
   const read = new Set<string>();
+  let unverified = 0;
   for (const location of locations) {
     for (const kind of kinds) {
       const seenHere = new Set<string>();
       for (let page = 1; page <= maxPages; page++) {
-        const links = parseSearchPage(await fetchPage(searchUrl(kind, location, page)), kind);
+        const links = parseSearchPage(await fetchPage(searchUrl(kind, location.name, page)), kind);
         if (!links.length || links.every((link) => seenHere.has(link.sourceId))) break;
         for (const { sourceId, url } of links) {
           seenHere.add(sourceId);
           if (read.has(url)) continue;
           read.add(url);
-          const home = parseListing(await fetchPage(url), url, sourceId);
-          if (home) homes.set(home.id, home);
+          const home = parseListing(await fetchPage(url), url, sourceId, location);
+          if (home === "unverified") unverified++;
+          else if (home) homes.set(home.id, home);
         }
       }
     }
   }
   const snapshot = { schemaVersion: 1, checkedAt: new Date().toISOString(), homes: [...homes.values()] };
   await writeListingSnapshot(output, snapshot);
-  return snapshot;
+  return { snapshot, unverified };
 }
 
 async function main() {
   const { values } = parseArgs({ options: { output: { type: "string", default: ".data/rental-sources/roomz.json" } } });
   let previousRequest = 0;
-  const snapshot = await refreshRoomz(values.output, async (url) => {
+  const { snapshot, unverified } = await refreshRoomz(values.output, async (url) => {
     const wait = previousRequest + REQUEST_DELAY_MS + Math.random() * 600 - Date.now();
     if (wait > 0) await sleep(wait);
     previousRequest = Date.now();
@@ -163,7 +177,8 @@ async function main() {
     if (!response.ok) throw Error(`Roomz HTTP ${response.status} for ${url}`);
     return response.text();
   });
-  console.log(`Roomz: ${snapshot.homes.length} listings checked at ${snapshot.checkedAt}`);
+  console.log(`Roomz: ${snapshot.homes.length} listings checked at ${snapshot.checkedAt}`
+    + (unverified ? `, ${unverified} skipped with an unverified map pin` : ""));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

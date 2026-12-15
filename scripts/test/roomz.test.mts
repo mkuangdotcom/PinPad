@@ -7,7 +7,8 @@ import { readLocalNotices } from "../../atlas/lib/local-notices.mjs";
 import { validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
 import { parseListing, parseSearchPage, refreshRoomz, searchUrl } from "../rental-sources/roomz.mjs";
 
-const location = "Bukit Jalil, WP Kuala Lumpur";
+const near = { name: "Bukit Jalil, WP Kuala Lumpur", lat: 3.058, lng: 101.678 };
+const location = near.name;
 const roomUrl = "https://roomz.asia/my/rent/room/abcdef/fictional-middle-room-near-lrt";
 const unitUrl = "https://roomz.asia/my/rent/property/ghijkl/fictional-condo-unit";
 const photo = "https://roomz-my-production.oss-ap-southeast-3.aliyuncs.com/room_photos/1/2/Fictional-metaZm9v%3D--preview.jpg"
@@ -18,7 +19,7 @@ function feature(label: string, value: string) {
 }
 
 function listing({ kind = "room", headline = "Fictional middle room near LRT", price = "RM&nbsp;1,250.00", lat = "3.0581",
-  land = "For Residential", roomType = "Middle Room", poi = "Fictional Court" } = {}) {
+  lng = "101.6912", land = "For Residential", roomType = "Middle Room", poi = "Fictional Court" } = {}) {
   const poiData = poi ? `poiData: { id: 1, name: '${poi.replace("'", "\\'")}', address: 'Fictional Court, Bukit Jalil' }` : "";
   return `<h1>${headline}</h1>
     <div class="text-2xl">${price}<span class="font-normal">/&nbsp;month</span></div>
@@ -28,7 +29,7 @@ function listing({ kind = "room", headline = "Fictional middle room near LRT", p
     ${feature("Building Type", "Condominium")}${feature("Land Title", land)}${kind === "room" ? feature("Room Type", roomType) : ""}
     <script>
       const latitude = ${lat};
-      const longitude = 101.6912;
+      const longitude = ${lng};
       const listingData = { headline: 'x', address: 'WP Kuala Lumpur', city: 'Bukit Jalil', state: 'WP Kuala Lumpur', ${poiData} };
     </script>
     <div>Nearby Listings RM&nbsp;99.00 <span>/&nbsp;month</span></div>`;
@@ -49,17 +50,26 @@ test("reads Roomz search links for one listing kind and recognises the end of re
 });
 
 test("keeps the monthly rent, publisher pin, building and signed listing photos", () => {
-  assert.deepEqual(parseListing(listing(), roomUrl, "abcdef"), {
+  assert.deepEqual(parseListing(listing(), roomUrl, "abcdef", near), {
     id: "roomz-room-abcdef", kind: "listing", name: "Fictional Court · Middle room", area: "Bukit Jalil",
     type: "Middle room", price: 1250, lat: 3.0581, lng: 101.6912, source: { name: "Roomz", url: roomUrl },
     locationPrecision: "publisher", priceBasis: "Advertised monthly rent", photos: [photo], photoScope: "listing",
   });
-  const unit = parseListing(listing({ kind: "property", headline: "Fictional  condo\nunit", poi: "" }), unitUrl, "ghijkl");
-  assert.equal(unit?.name, "Fictional condo unit");
-  assert.equal(unit?.type, "Whole unit");
-  assert.equal(parseListing(listing({ land: "For Commercial" }), roomUrl, "abcdef"), null);
-  assert.equal(parseListing(listing({ lat: "5.4100" }), roomUrl, "abcdef"), null);
-  assert.throws(() => parseListing(listing({ price: "Contact owner" }), roomUrl, "abcdef"), /monthly rent/);
+  const unit = parseListing(listing({ kind: "property", headline: "Fictional  condo\nunit", poi: "" }), unitUrl, "ghijkl", near);
+  assert.ok(unit && unit !== "unverified");
+  assert.equal(unit.name, "Fictional condo unit");
+  assert.equal(unit.type, "Whole unit");
+  assert.equal(parseListing(listing({ land: "For Commercial" }), roomUrl, "abcdef", near), null);
+  assert.equal(parseListing(listing({ lat: "5.4100" }), roomUrl, "abcdef", near), null);
+  assert.throws(() => parseListing(listing({ price: "Contact owner" }), roomUrl, "abcdef", near), /monthly rent/);
+});
+
+test("skips an ad without a linked building when its pin is far from the searched area", () => {
+  const cityCentre = { lat: "3.1390", lng: "101.6869" };
+  assert.equal(parseListing(listing({ ...cityCentre, poi: "" }), roomUrl, "abcdef", near), "unverified");
+  const linked = parseListing(listing(cityCentre), roomUrl, "abcdef", near);
+  assert.ok(linked && linked !== "unverified");
+  assert.equal(linked.lat, 3.139);
 });
 
 test("keeps the last successful Roomz file when a page breaks and expires it after 72 hours", async (t) => {
@@ -81,8 +91,9 @@ test("keeps the last successful Roomz file when a page breaks and expires it aft
     if (html === undefined) throw Error("unexpected request " + url);
     return html;
   };
-  const snapshot = await refreshRoomz(file, fetchPage);
+  const { snapshot, unverified } = await refreshRoomz(file, fetchPage);
   assert.deepEqual(snapshot.homes.map((home) => home.id), ["roomz-room-abcdef", "roomz-property-ghijkl"]);
+  assert.equal(unverified, 0);
   assert.equal(requested.filter((url) => url === roomUrl).length, 1);
   validateRentalSources(snapshot, "listing");
   for (const changes of [
