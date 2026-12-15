@@ -25,8 +25,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   // The edit form resends unchanged coordinates, so only a real move counts.
   let moved = false;
   if (patch.lat !== undefined || patch.lng !== undefined) {
-    const current = (await db.listListings()).find((l) => l.id === id);
-    moved = !current || (patch.lat ?? current.lat) !== current.lat || (patch.lng ?? current.lng) !== current.lng;
+    const current = await db.getListing(id);
+    if (!current) return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+    moved = (patch.lat ?? current.lat) !== current.lat || (patch.lng ?? current.lng) !== current.lng;
     // a pin placed by hand replaces the source's pin, and later scrapes keep it
     if (moved) patch.pinPrecision = "manual";
   }

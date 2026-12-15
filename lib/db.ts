@@ -12,6 +12,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface Db {
   listListings(): Promise<Listing[]>;
+  getListing(id: string): Promise<Listing | null>;
   /** Insert-or-update scraped details and prices, preserving operator-controlled flags. */
   upsertListings(rows: Listing[]): Promise<{ created: number; updated: number }>;
   createListing(row: Listing): Promise<void>;
@@ -97,6 +98,10 @@ async function updateListingsStore<T>(update: (store: ListingsStore) => T): Prom
 const fileDb: Db = {
   async listListings() {
     return readListingsStore()?.listings ?? readJson<Listing[]>("listings.json", []);
+  },
+
+  async getListing(id) {
+    return (await this.listListings()).find((l) => l.id === id) ?? null;
   },
 
   async upsertListings(rows) {
@@ -306,6 +311,12 @@ function makeSupabaseDb(client: SupabaseClient): Db {
     async createListing(row) {
       const { error } = await client.from("listings").insert(listingToRow(row));
       if (error) throw error;
+    },
+
+    async getListing(id) {
+      const { data, error } = await client.from("listings").select("*").eq("id", id).maybeSingle();
+      if (error) throw error;
+      return data ? rowToListing(data) : null;
     },
 
     async updateListing(id, patch) {
