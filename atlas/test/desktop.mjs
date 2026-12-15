@@ -174,9 +174,17 @@ try {
     await input.waitFor({ state: "hidden" });
   }
   const travelLimit = page.getByRole("slider", { name: "Commute time" });
+  const areaLimit = page.getByRole("slider", { name: "Area within" });
   const allBars = await barTitles.evaluateAll((items) => items.map((item) => item.title));
   assert.equal(await travelLimit.inputValue(), "30");
-  assert.deepEqual(await page.locator(".timeBounds span").allTextContents(), ["15 min", "90 min"]);
+  assert.deepEqual(await page.locator(".timeBounds").first().locator("span").allTextContents(), ["15 min", "90 min"]);
+  assert.equal(await areaLimit.inputValue(), "30");
+  await areaLimit.focus();
+  await areaLimit.press("End");
+  assert.equal(await areaLimit.inputValue(), "90");
+  await areaLimit.press("ArrowLeft");
+  assert.equal(await areaLimit.getAttribute("aria-valuetext"), "89 minutes");
+  await areaLimit.fill("30");
   await travelLimit.focus();
   await travelLimit.press("Home");
   assert.equal(await travelLimit.inputValue(), "15");
@@ -354,6 +362,12 @@ try {
 
   await applyWalkLimit("15");
   await assertMatches(["Bayu Apartment", "Jati Courtyard", "Balau Flat", "Kiara Rooms", "Ara Apartment"]);
+  await page.getByRole("button", { name: /^Balau Flat · RM/ }).press("Enter");
+  const balauPreview = page.getByRole("article", { name: "Selected rental preview" });
+  const balauWalk = await balauPreview.locator(".ticketAccess").innerText();
+  assert.match(balauWalk, /min est\. to .*Entrance F/);
+  assert.equal(balauWalk, await page.locator(".row", { hasText: "Balau Flat" }).locator(".rowStation").innerText());
+  await balauPreview.getByRole("button", { name: "Close listing preview" }).click();
   await inspectTrip("Balau Flat", "Entrance F");
   await showStationWalk.click();
   await assertEntranceOnMap("balau", true);
@@ -424,12 +438,18 @@ try {
   assert.notEqual(offPaint.position, onPaint.position);
   await page.emulateMedia({ forcedColors: "none" });
   await assertMatches(homes);
+  assert.equal(await areaLimit.count(), 0);
   await travelLimit.fill("15");
-  await waitForArea(15, false);
+  await waitForArea(60, false);
   await assertMatches([]);
   await areaToggle.click();
+  assert.equal(await areaLimit.inputValue(), "60");
+  await areaLimit.fill("15");
   await waitForArea(15);
+  await assertMatches([]);
   await travelLimit.fill("90");
+  await waitForArea(15);
+  await areaLimit.fill("90");
   const wide = await waitForArea(90);
   assert.equal(wide.updates, first.updates);
   assert.equal(await cards.count(), 16);
@@ -437,6 +457,11 @@ try {
   await search("3.151, 101.711");
   await page.waitForFunction(old => window.travelArea.updates > old && window.travelArea.cells.some(n => n), wide.updates);
   await waitForArea(90);
+
+  await page.goto(url + "/?dataset=sample&place=bandar-utama&limit=60&area=45");
+  await waitForArea(45);
+  assert.equal(await travelLimit.inputValue(), "60");
+  assert.equal(await areaLimit.inputValue(), "45");
 
   await page.goto(url + "/?dataset=sample&line=KGL&place=bandar-utama&limit=60");
   await waitForArea(60);
@@ -502,6 +527,11 @@ try {
     return { url: sourceUrl.href, text };
   }
   const previewSource = await readSource(preview);
+  const previewName = await preview.locator("h3").innerText();
+  const previewRow = page.locator(".row").filter({ has: page.locator(".rowTitle", { hasText: previewName }) }).first();
+  assert.equal(await previewRow.count(), 1);
+  const rowWalk = await previewRow.locator(".rowStation").allInnerTexts();
+  assert.deepEqual(await preview.locator(".ticketAccess").allInnerTexts(), rowWalk);
   assert.equal(await preview.locator("img").count(), 0);
   await preview.getByRole("button", { name: "View trip" }).click();
   const sheet = page.locator("#sheet");
