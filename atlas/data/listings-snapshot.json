@@ -1,0 +1,3322 @@
+{
+  "schemaVersion": 1,
+  "scrapedAt": "2026-12-15T14:06:15.827Z",
+  "sources": [
+    {
+      "name": "Roomz",
+      "checkedAt": "2026-12-15T14:06:15.827Z",
+      "count": 195
+    },
+    {
+      "name": "BeLive",
+      "checkedAt": "2026-12-15T14:02:54.415Z",
+      "count": 8
+    },
+    {
+      "name": "MPSepang",
+      "checkedAt": "2026-12-15T14:02:52.408Z",
+      "count": 3
+    }
+  ],
+  "homes": [
+    {
+      "id": "belive-03956e798ba215e957e987f3",
+      "kind": "listing",
+      "name": "Platinum Splendor · Single Bed · Common Bathroom (female-only unit)",
+      "area": "Semarak",
+      "lng": 101.7251993,
+      "lat": 3.1812166,
+      "type": "Room",
+      "price": 480,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/platinum-splendor-for-rent-ZmM1NzBiYzYtODY1Yi00ZDViLTlhYzEtZjFmOGQwMzE4MmI3"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "belive-0d517f66de2adecee2c03ca9",
+      "kind": "listing",
+      "name": "Platinum Splendor · Queen Bed · Private Bathroom (female-only unit)",
+      "area": "Semarak",
+      "lng": 101.7251993,
+      "lat": 3.1812166,
+      "type": "Room",
+      "price": 1180,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/platinum-splendor-for-rent-MWY3YWY5ODQtYmE5NS00NDRmLTkwZjUtOWMzYmFkNWY5YmM2"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "belive-28c0c8e4b51132a97f19e25f",
+      "kind": "listing",
+      "name": "Astoria Ampang · Queen Bed · Common Bathroom (male-only unit)",
+      "area": "Ampang",
+      "lng": 101.7485793,
+      "lat": 3.1625986,
+      "type": "Room",
+      "price": 880,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/astoria-ampang-for-rent-NGI3NmQyMzQtMWUwOC00ZDlhLTg1ZDktNjQ2YmYyYzQyMDlh"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "belive-2b010127137d064a2fd98535",
+      "kind": "listing",
+      "name": "Platinum Splendor · Single Bed · Common Bathroom",
+      "area": "Semarak",
+      "lng": 101.7251993,
+      "lat": 3.1812166,
+      "type": "Room",
+      "price": 780,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/platinum-splendor-for-rent-MGM4MzA2MmYtYjcwNS00MjA5LWE4NmEtOTQzYjczZGRhYTU1"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "belive-523450b0aeb53c9ed1f75fc1",
+      "kind": "listing",
+      "name": "Neu Suites · Studio",
+      "area": "Kuala Lumpur",
+      "lng": 101.7372437,
+      "lat": 3.1630399,
+      "type": "Studio",
+      "price": 1380,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/neu-suites-for-rent-ZTRhYWJhMzQtZmQ0MC00ZDJkLTkzZTItNGE3MzBhYmJlNmRl"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "belive-93df4d54dc1ff8d4d4c44b09",
+      "kind": "listing",
+      "name": "Neu Suites · Master Room",
+      "area": "Kuala Lumpur",
+      "lng": 101.7372437,
+      "lat": 3.1630399,
+      "type": "Room",
+      "price": 980,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/neu-suites-for-rent-ZTBlM2U4ZDAtZmFjMC00OTA3LTg3YmItZjg4NDMzNzA4ZDAy"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "belive-f246ecd99542cb0fef3844aa",
+      "kind": "listing",
+      "name": "Astoria Ampang · Single Bed · Common Bathroom (female-only unit)",
+      "area": "Ampang",
+      "lng": 101.7485793,
+      "lat": 3.1625986,
+      "type": "Room",
+      "price": 830,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/astoria-ampang-for-rent-M2I5OWE1OGMtNDFjOC00MzM5LThmNzMtNGQ3YWI1NWU3MmRk"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "id": "belive-fcf73353116800e81c6f1194",
+      "kind": "listing",
+      "name": "Astoria Ampang · Single Bed · Common Bathroom (male-only unit)",
+      "area": "Ampang",
+      "lng": 101.7485793,
+      "lat": 3.1625986,
+      "type": "Room",
+      "price": 830,
+      "source": {
+        "name": "BeLive",
+        "url": "https://www.belive.asia/booking-v2/astoria-ampang-for-rent-Yjg3MmRlNjItZjg5Yi00YzQ1LWFjODQtMTY0NTVmZGM0NzZh"
+      },
+      "priceBasis": "Advertised starting monthly price. Rent varies with the tenancy term.",
+      "locationPrecision": "development"
+    },
+    {
+      "name": "Pangsapuri Siantan · A-G-18",
+      "area": "Putra Perdana",
+      "lat": 2.94664,
+      "lng": 101.62081,
+      "id": "sepang-siantan-a-g-18",
+      "type": "Apartment",
+      "price": 700,
+      "kind": "listing",
+      "locationPrecision": "development",
+      "priceBasis": "Minimum monthly bid",
+      "source": {
+        "name": "MPSepang",
+        "url": "https://epharta.mpsepang.gov.my/home/advertisement_premis#:~:text=Pangsapuri%20Siantan%2C%20Putra%20Perdana%20%28Unit%20A%2DG%2D18%29"
+      },
+      "closesOn": "2027-01-15"
+    },
+    {
+      "name": "Pangsapuri Siantan · J-1-16",
+      "area": "Putra Perdana",
+      "lat": 2.94664,
+      "lng": 101.62081,
+      "id": "sepang-siantan-j-1-16",
+      "type": "Apartment",
+      "price": 600,
+      "kind": "listing",
+      "locationPrecision": "development",
+      "priceBasis": "Minimum monthly bid",
+      "source": {
+        "name": "MPSepang",
+        "url": "https://epharta.mpsepang.gov.my/home/advertisement_premis#:~:text=Pangsapuri%20Siantan%2C%20Putra%20Perdana%20%28Unit%20J%2D1%2D16%29"
+      },
+      "closesOn": "2027-01-15"
+    },
+    {
+      "name": "Pangsapuri Siantan · K-2-02",
+      "area": "Putra Perdana",
+      "lat": 2.94664,
+      "lng": 101.62081,
+      "id": "sepang-siantan-k-2-02",
+      "type": "Apartment",
+      "price": 500,
+      "kind": "listing",
+      "locationPrecision": "development",
+      "priceBasis": "Minimum monthly bid",
+      "source": {
+        "name": "MPSepang",
+        "url": "https://epharta.mpsepang.gov.my/home/advertisement_premis#:~:text=Pangsapuri%20Siantan%2C%20Putra%20Perdana%20%28Unit%20K%2D2%2D02%29"
+      },
+      "closesOn": "2027-01-15"
+    },
+    {
+      "id": "roomz-property-bdvjwm",
+      "kind": "listing",
+      "name": "M Vertica Residences · Whole unit",
+      "area": "Cheras",
+      "type": "Whole unit",
+      "price": 3300,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/bdvjwm/fully-furnished-maluri-3-bedroom-whole-unit-high-floor"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-bdvybm",
+      "kind": "listing",
+      "name": "Zenith Residences · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 2000,
+      "lat": 3.1043,
+      "lng": 101.5918,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/bdvybm/zenith-residence-kelana-jaya-for-rent-by-1-12-2026"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-clqmoz",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 650,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/clqmoz/apartment-permai-damansara-damai-block-k-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-clqvxz",
+      "kind": "listing",
+      "name": "The Potpourri · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 2600,
+      "lat": 3.1139,
+      "lng": 101.5788,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/clqvxz/the-potpourri-ara-damansara-2r1b-sublet-link-bridge-to-citta-mall"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-ffjurp",
+      "kind": "listing",
+      "name": "Petaling jaya Riana green Tropicana condo for rent",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 2100,
+      "lat": 3.1078,
+      "lng": 101.6416,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/ffjurp/petaling-jaya-riana-green-tropicana-condo-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-fottzr",
+      "kind": "listing",
+      "name": "Avenue D&#039;Vogue · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 1399,
+      "lat": 3.1142,
+      "lng": 101.6393,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/fottzr/avenue-d-vogue-pj-seksyen-13-nearby-jaya-one-jaya-33-bac-college"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-gggmil",
+      "kind": "listing",
+      "name": "Pinnacle,Fully Furnished Condo Near Bukit Jalil And Sri Petaling",
+      "area": "Sri Petaling",
+      "type": "Whole unit",
+      "price": 2800,
+      "lat": 3.0679,
+      "lng": 101.6942,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/gggmil/pinnacle-fully-furnished-condo-near-bukit-jalil-and-sri-petaling"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-gpsqai",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 650,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/gpsqai/apartment-permai-damansara-damai-block-b-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-hrfosj",
+      "kind": "listing",
+      "name": "The Sentral Residences · Whole unit",
+      "area": "KL Sentral",
+      "type": "Whole unit",
+      "price": 3800,
+      "lat": 3.1369,
+      "lng": 101.6899,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/hrfosj/the-sentral-residence-fully-furnished-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-iuplgs",
+      "kind": "listing",
+      "name": "Dataran Sunway Kota Damansara · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 18000,
+      "lat": 3.1512,
+      "lng": 101.5932,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/iuplgs/dataran-sunway-giza-mall-kota-damansara-selangor-shop-lot-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-jtrsxf",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 630,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/jtrsxf/apartment-permai-damansara-damai-block-b-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-knpmad",
+      "kind": "listing",
+      "name": "Sunway Velocity Two · Whole unit",
+      "area": "Cheras",
+      "type": "Whole unit",
+      "price": 3000,
+      "lat": 3.1286,
+      "lng": 101.7251,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/knpmad/well-design-furnished-cozy-1bedrooms-unit-walk-to-maluri-cochrane-mrt-trx-kl-sentral"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-lbnbde",
+      "kind": "listing",
+      "name": "Sri Pelangi Condominium · Whole unit",
+      "area": "Wangsa Maju",
+      "type": "Whole unit",
+      "price": 1800,
+      "lat": 3.1969,
+      "lng": 101.7129,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/lbnbde/fully-furnished-whole-unit-lease-sri-pelangi-condominium-setapak"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-lbnwae",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 800,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/lbnwae/apartment-permai-damansara-damai-block-k-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-nvmayb",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 630,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/nvmayb/apartment-permai-damansara-damai-block-b-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-nvmdmb",
+      "kind": "listing",
+      "name": "Verando Residence, Petaling Jaya",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 2800,
+      "lat": 3.0812,
+      "lng": 101.6265,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/nvmdmb/verando-residence-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-nvmkwb",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 850,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/nvmkwb/apartment-permai-damansara-damai-block-k-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-oduwxr",
+      "kind": "listing",
+      "name": "Residensi Bintang Bukit Jalil · Whole unit",
+      "area": "Bukit Jalil",
+      "type": "Whole unit",
+      "price": 2400,
+      "lat": 3.0465,
+      "lng": 101.6607,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/oduwxr/bukit-jalil-residensi-bintang-nearby-pavilion-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-oqrdxr",
+      "kind": "listing",
+      "name": "3 bedroom 2 bathroom condominium for rent at M Vertica KL City Residences",
+      "area": "Cheras",
+      "type": "Whole unit",
+      "price": 3500,
+      "lat": 3.1197,
+      "lng": 101.7281,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/oqrdxr/3-bedroom-2-bathroom-condominium-for-rent-at-m-vertica-kl-city-residences"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-pzcliu",
+      "kind": "listing",
+      "name": "Edelweiss @ Tropicana Gardens · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 2700,
+      "lat": 3.1493,
+      "lng": 101.5909,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/pzcliu/edelweiss-kota-damansara-furnished-studio-room-near-surian-mrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-rxopst",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 850,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/rxopst/apartment-permai-damansara-damai-block-b-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-rxoxot",
+      "kind": "listing",
+      "name": "Parkhill Residence @ Bukit Jalil – Fully Furnished Unit for Rent",
+      "area": "Bukit Jalil",
+      "type": "Whole unit",
+      "price": 2650,
+      "lat": 3.0554,
+      "lng": 101.696,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/rxoxot/parkhill-residence-bukit-jalil-fully-furnished-unit-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-tgxsao",
+      "kind": "listing",
+      "name": "Lavile KL · Whole unit",
+      "area": "Cheras",
+      "type": "Whole unit",
+      "price": 3395,
+      "lat": 3.1272,
+      "lng": 101.7281,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/tgxsao/lavile-kl"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-tjlsoe",
+      "kind": "listing",
+      "name": "Zenith Residences · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 2600,
+      "lat": 3.1043,
+      "lng": 101.5918,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/tjlsoe/immediate-listed-by-owner-zenith-residences-condo-990sf-3r2b-fully-2cp-kelana-jaya-ss7-lrt-pj"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-wakjdy",
+      "kind": "listing",
+      "name": "Sri Manja Court · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 1800,
+      "lat": 3.0725,
+      "lng": 101.6463,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/wakjdy/sri-manja-court-apartment-for-rent-at-pj-rm1-800"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-property-xsizlg",
+      "kind": "listing",
+      "name": "Apartment Permai · Whole unit",
+      "area": "Petaling Jaya",
+      "type": "Whole unit",
+      "price": 800,
+      "lat": 3.1952,
+      "lng": 101.5887,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/property/xsizlg/apartment-permai-damansara-damai-block-b-petaling-jaya"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-agfomh",
+      "kind": "listing",
+      "name": "Pinnacle Sri Petaling · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 1300,
+      "lat": 3.0676,
+      "lng": 101.694,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/agfomh/master-room-for-rent-private-ensuite-bathroom-fully-furnished-at-pinnacle-sri-petaling"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-aggoqh",
+      "kind": "listing",
+      "name": "Single room for rental RM380 including bills",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 380,
+      "lat": 3.1459,
+      "lng": 101.703,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/aggoqh/single-room-for-rental-rm380-including-bills"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-agguvh",
+      "kind": "listing",
+      "name": "Endah Regal · Master room",
+      "area": "Sri Petaling",
+      "type": "Master room",
+      "price": 799,
+      "lat": 3.0634,
+      "lng": 101.6981,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/agguvh/free-1-month-female-master-room-endah-regal-near-lrt-stadium-apu-imu-tpm-astro-pavillion"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-aggyxh",
+      "kind": "listing",
+      "name": "Amaya Maluri · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.1274,
+      "lng": 101.7291,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/aggyxh/female-unit-rm600-mrt-maluri"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-agixqh",
+      "kind": "listing",
+      "name": "Residensi Majestic Maxim · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 850,
+      "lat": 3.0773,
+      "lng": 101.7422,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/agixqh/room-for-rent-cheras-majestic-maxim-walking-distance-to-shop"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-agoyih",
+      "kind": "listing",
+      "name": "OUG Parklane · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/agoyih/low-deposit-bilik-sewa-sri-petaling-old-klang-road-oug-kuchai-lama-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-aryfnh",
+      "kind": "listing",
+      "name": "Mutiara Residency · Single room",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.1288,
+      "lng": 101.6829,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/aryfnh/single-room-for-rent-at-mutiara-residency"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-awqfhx",
+      "kind": "listing",
+      "name": "Suasana Lumayan Condominium · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.0963,
+      "lng": 101.7165,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/awqfhx/middle-room-for-rent-at-suasana-lumayan-prefer-female-ppukm-oneworld-hanxin-komune-all-female-housemate-inc-utility-big-window-lake-view-permaisuri"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bdiytm",
+      "kind": "listing",
+      "name": "Mutiara Residency · Middle room",
+      "area": "KL Sentral",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.1288,
+      "lng": 101.6824,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bdiytm/middle-room-for-rent-at-brickfields-kl-sentral"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bharkm",
+      "kind": "listing",
+      "name": "Amaya Maluri · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.1274,
+      "lng": 101.7291,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bharkm/amaya-maluri-mrt-lrt-next-to-sunway-velocity-aeon-maluri-fully-furnished-ready-move-in"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhhbcm",
+      "kind": "listing",
+      "name": "Risen Residence · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 850,
+      "lat": 3.0962,
+      "lng": 101.7395,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhhbcm/furnished-middle-room-for-rent-maxim-risen-cheras-rm850"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhhdlm",
+      "kind": "listing",
+      "name": "OUG Parklane · Master room",
+      "area": "Sri Petaling",
+      "type": "Master room",
+      "price": 850,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhhdlm/%EF%B8%8F-near-muhibbah-lrt-fully-furnished-master-room-oug-parklane-%EF%B8%8F"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhhuom",
+      "kind": "listing",
+      "name": "Parkhill Residence · Master room",
+      "area": "Bukit Jalil",
+      "type": "Master room",
+      "price": 1200,
+      "lat": 3.0558,
+      "lng": 101.6957,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhhuom/master-room-parkhill-residence-lrt-bukit-jalil-apu-college-fully-ac"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhhzgm",
+      "kind": "listing",
+      "name": "Taman Sri Endah Apartments · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 530,
+      "lat": 3.064,
+      "lng": 101.6902,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhhzgm/sri-endah-apartment-large-room"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhjwlm",
+      "kind": "listing",
+      "name": "🏠 5 Mins Drive to MRT Phileo Damansara & Seventeen Mall | Middle Room @ PJ Seksyen 19",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 680,
+      "lat": 3.1264,
+      "lng": 101.6275,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhjwlm/5-mins-drive-to-mrt-phileo-damansara-seventeen-mall-middle-room-pj-seksyen-19"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhjyem",
+      "kind": "listing",
+      "name": "🏠 SS2 PJ Medium Room with Attached Bathroom | 5 Mins Walk to SS2 Food Street & 5 Mins Drive to LRT",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.116,
+      "lng": 101.6186,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhjyem/ss2-pj-medium-room-with-attached-bathroom-5-mins-walk-to-ss2-food-street-5-mins-drive-to-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhkxfm",
+      "kind": "listing",
+      "name": "Sunway Belfield · Single room",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 1350,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhkxfm/sunway-belfield-middle-room-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-bhycsm",
+      "kind": "listing",
+      "name": "Saville Cheras · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 700,
+      "lat": 3.062,
+      "lng": 101.7734,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/bhycsm/next-to-mrt-large-single-room-at-saville-cheras"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-cvbpyz",
+      "kind": "listing",
+      "name": "Sri Petaling · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 490,
+      "lat": 3.0679,
+      "lng": 101.6929,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/cvbpyz/low-deposit-bilik-sewa-sri-petaling-old-klang-road-oug-kuchai-lama-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-cvdehz",
+      "kind": "listing",
+      "name": "The Havre · Single room",
+      "area": "Bukit Jalil",
+      "type": "Single room",
+      "price": 650,
+      "lat": 3.0566,
+      "lng": 101.6661,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/cvdehz/single-room-for-rent-at-the-havre-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-cvdygz",
+      "kind": "listing",
+      "name": "Verando Residence · Middle room",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 1000,
+      "lat": 3.0813,
+      "lng": 101.6259,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/cvdygz/comfy-balcony-room-for-rent-at-verando-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-cvmrlz",
+      "kind": "listing",
+      "name": "OUG Parklane · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 550,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/cvmrlz/fully-furnished-room-for-rent-at-oug-parklane-near-muhibbah-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-cvnchz",
+      "kind": "listing",
+      "name": "Sunway Belfield · Middle room",
+      "area": "KL Sentral",
+      "type": "Middle room",
+      "price": 1700,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/cvnchz/male-only-middle-room-for-rent-car-park-and-utilities-included-sunway-belfield"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-dfmyvw",
+      "kind": "listing",
+      "name": "PV21 · Middle room",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.1996,
+      "lng": 101.7193,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/dfmyvw/move-in-ready-pv21-just-bring-your-luggage"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-dfphxw",
+      "kind": "listing",
+      "name": "M Vertica Residences · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 850,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/dfphxw/m-vertica-variety-room-for-rent-walking-distance-to-mrt-maluri"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-dfqmdw",
+      "kind": "listing",
+      "name": "Suasana Sentral Condominium · Single room",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 850,
+      "lat": 3.1317,
+      "lng": 101.6847,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/dfqmdw/suasana-sentral-condo-near-kl-sentral-room-rent-short-walk-to-monorail-menara-shell-nu-sentral"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-dfvqpw",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1600,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/dfvqpw/kl-city-centre-master-bedroom-for-rent-sunway-belfield-%EF%B8%8Fcovered-walkway-to-monorail"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-dngjwg",
+      "kind": "listing",
+      "name": "Endah Regal · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 550,
+      "lat": 3.0641,
+      "lng": 101.698,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/dngjwg/single-room-endah-regal-condominium-sri-petaling-bukit-jalil-nearby-apu-imu-include-utility"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-drfbgw",
+      "kind": "listing",
+      "name": "Single room for rental RM380 including bills",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 380,
+      "lat": 3.1459,
+      "lng": 101.703,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/drfbgw/single-room-for-rental-rm380-including-bills"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-drjtvw",
+      "kind": "listing",
+      "name": "The Havre · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 850,
+      "lat": 3.0566,
+      "lng": 101.6661,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/drjtvw/middle-room-for-rent-the-havre-bukit-jalil-near-pavilion-bukit-jalil-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-drrjlw",
+      "kind": "listing",
+      "name": "The Hamilton · Middle room",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.1973,
+      "lng": 101.738,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/drrjlw/zero-depo-300m-walk-to-lrt-last-balcony-room-don-t-miss-out-%EF%B8%8F-the-hamilton"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-drrmgw",
+      "kind": "listing",
+      "name": "Arena Green Apartment · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 700,
+      "lat": 3.0535,
+      "lng": 101.6872,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/drrmgw/room-near-apu-arena-green-bukit-jalil-rm700-all-in-from-1-jan"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-drymzw",
+      "kind": "listing",
+      "name": "Medan Connaught · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.0759,
+      "lng": 101.7444,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/drymzw/single-room-utilities-included-10-min-walk-to-mrt-taman-connaught-nice-food-at-gf"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-edlpwn",
+      "kind": "listing",
+      "name": "Pangsapuri Green Avenue · Single room",
+      "area": "Bukit Jalil",
+      "type": "Single room",
+      "price": 750,
+      "lat": 3.0599,
+      "lng": 101.6744,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/edlpwn/medium-female-room-for-rent-green-avenue-condominium-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ekadhn",
+      "kind": "listing",
+      "name": "M Vertica Residences · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 750,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ekadhn/m-vertica-residence-tower-a-single-bedroom-at-highest-level-with-great-view-female-tenant-unit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ekakrn",
+      "kind": "listing",
+      "name": "Pv13 condominium · Middle room",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.2018,
+      "lng": 101.7152,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ekakrn/zero-deposit-pv13-small-medium-room-for-rent-wangsa-maju"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ekkewn",
+      "kind": "listing",
+      "name": "Pelangi Damansara Condominium G-K · Single room",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.1537,
+      "lng": 101.6045,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ekkewn/single-room-for-rent-at-pelangi-damansara-condominium-near-to-kota-damansara-kl"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ekktpn",
+      "kind": "listing",
+      "name": "Parkhill Residence · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0558,
+      "lng": 101.6957,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ekktpn/medium-room-with-balcony-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ekwqwn",
+      "kind": "listing",
+      "name": "Sri Petaling · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0679,
+      "lng": 101.6929,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ekwqwn/bilik-sewa-sri-petaling-old-klang-road-oug-kuchai-lama-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-fpismr",
+      "kind": "listing",
+      "name": "Sunway Belfield · Single room",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 1250,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/fpismr/comfy-single-room-rm1250-sunway-belfield-condo-jalan-belfield-kl-walk-to-merdeka-118"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-fppqwr",
+      "kind": "listing",
+      "name": "Mercu Jalil · Single room",
+      "area": "Bukit Jalil",
+      "type": "Single room",
+      "price": 499,
+      "lat": 3.048,
+      "lng": 101.6609,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/fppqwr/free-1-month-female-single-room-mercu-jalil-near-lrt-alam-sutera-pavilion-bukit-jalil-tzu-chi-school"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-fptetr",
+      "kind": "listing",
+      "name": "Single Female Room For Rent @ Green Avenue, Bukit Jalil",
+      "area": "Bukit Jalil",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.0604,
+      "lng": 101.6745,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/fptetr/single-female-room-for-rent-green-avenue-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-glebji",
+      "kind": "listing",
+      "name": "Verando Residence · Master room",
+      "area": "Petaling Jaya",
+      "type": "Master room",
+      "price": 1250,
+      "lat": 3.0813,
+      "lng": 101.6259,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/glebji/comfy-master-room-for-rent-at-verando-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-glelki",
+      "kind": "listing",
+      "name": "The Holmes 1 · Master room",
+      "area": "Cheras",
+      "type": "Master room",
+      "price": 850,
+      "lat": 3.0928,
+      "lng": 101.722,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/glelki/master-holmes-1-2-hukm-ppukm-bandar-tun-razak-permaisuri-cheras"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-glzoni",
+      "kind": "listing",
+      "name": "Bukit Jalil · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0533,
+      "lng": 101.6802,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/glzoni/low-deposit-bilik-sewa-sri-petaling-old-klang-road-oug-kuchai-lama-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-gpnqni",
+      "kind": "listing",
+      "name": "Pangsapuri Green Avenue · Single room",
+      "area": "Bukit Jalil",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0599,
+      "lng": 101.6744,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/gpnqni/jan-27-single-room-for-rent-at-green-avenue-condominium"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-gpsfzi",
+      "kind": "listing",
+      "name": "Middle room Miharja Apartment for rent at Taman Miharja Fasa 2. 300m/3 Min Walk. Opposite Sunway Velocity",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 500,
+      "lat": 3.1246,
+      "lng": 101.7142,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/gpsfzi/middle-room-miharja-apartment-for-rent-at-taman-miharja-fasa-2-300m-3-min-walk-opposite-sunway-velocity"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-higarj",
+      "kind": "listing",
+      "name": "OUG Parklane · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 700,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/higarj/fully-furnished-room-for-rent-at-oug-parklane-near-muhibbah-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-hiihrj",
+      "kind": "listing",
+      "name": "You Vista · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0745,
+      "lng": 101.7629,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/hiihrj/small-room-for-rent-in-cheras-you-vista-1-month-deposit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-hisogj",
+      "kind": "listing",
+      "name": "M Vertica Residences · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 950,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/hisogj/m-vertica-residence-tower-a-big-medium-bedroom-highest-level-with-great-view-female-tenant-unit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-hitgqj",
+      "kind": "listing",
+      "name": "Verando Residence · Middle room",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 1200,
+      "lat": 3.0813,
+      "lng": 101.6259,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/hitgqj/comfy-balcony-female-room-for-rent-at-verando-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ichuqs",
+      "kind": "listing",
+      "name": "Endah Regal · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0638,
+      "lng": 101.6986,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ichuqs/air-cond-room-include-utility-at-endah-regal-condominium-sri-petaling-bukit-jalil-nearby-apu-imu"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ieegks",
+      "kind": "listing",
+      "name": "The Holmes 2 · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.0883,
+      "lng": 101.7203,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ieegks/single-room-at-the-holmes-2-bandar-tun-razak"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ieevus",
+      "kind": "listing",
+      "name": "OUG Parklane · Master room",
+      "area": "Sri Petaling",
+      "type": "Master room",
+      "price": 850,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ieevus/%EF%B8%8F-cozy-room-fully-furnished-couple-room-oug-parklane"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ienlos",
+      "kind": "listing",
+      "name": "🏠 5 Mins Drive to TTDI MRT | Walk to 3 Damansara Mall | SS2 PJ Room",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.1193,
+      "lng": 101.619,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ienlos/5-mins-drive-to-ttdi-mrt-walk-to-3-damansara-mall-ss2-pj-room"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ienzrs",
+      "kind": "listing",
+      "name": "🏠 Room for Rent @ SS2 PJ | 10 Mins Walk to LRT Taman Bahagia & SS2 Food Market",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 620,
+      "lat": 3.1121,
+      "lng": 101.6179,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ienzrs/room-for-rent-ss2-pj-10-mins-walk-to-lrt-taman-bahagia-ss2-food-market"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ieqxas",
+      "kind": "listing",
+      "name": "Verando Residence · Single room",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 780,
+      "lat": 3.0813,
+      "lng": 101.6259,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ieqxas/comfy-single-room-for-rent-at-verando-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ieztks",
+      "kind": "listing",
+      "name": "Kinrara Mas Condominium · Master room",
+      "area": "Bukit Jalil",
+      "type": "Master room",
+      "price": 800,
+      "lat": 3.0608,
+      "lng": 101.6494,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ieztks/master-room-for-rent-in-kinrara-mas-condo-with-private-bathroom"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jiaqmf",
+      "kind": "listing",
+      "name": "Mutiara Residency · Middle room",
+      "area": "KL Sentral",
+      "type": "Middle room",
+      "price": 1100,
+      "lat": 3.1289,
+      "lng": 101.6821,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jiaqmf/mutiara-residency-master-room-with-private-bathroom-rent-near-nu-sentral-brickfield"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jorayf",
+      "kind": "listing",
+      "name": "Parkhill Residence · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0554,
+      "lng": 101.696,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jorayf/middle-room-parkhill-residence-lrt-bukit-jalil-apu-brand-new-fully-furnished"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jspcgf",
+      "kind": "listing",
+      "name": "Platinum OUG Residence - B · Master room",
+      "area": "Bukit Jalil",
+      "type": "Master room",
+      "price": 1000,
+      "lat": 3.0639,
+      "lng": 101.6606,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jspcgf/available-room-for-rent-in-bukit-jalil-oug"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jspuxf",
+      "kind": "listing",
+      "name": "Pv13 condominium · Master room",
+      "area": "Wangsa Maju",
+      "type": "Master room",
+      "price": 1100,
+      "lat": 3.2018,
+      "lng": 101.7152,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jspuxf/zero-deposit-pv13-master-room-for-rent-wangsa-maju"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jspxjf",
+      "kind": "listing",
+      "name": "🏠 PJ SS2 Room Available | 5 Mins Drive to Jaya One & The Starling Mall | Easy Access to 1 Utama",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.1153,
+      "lng": 101.621,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jspxjf/pj-ss2-room-available-5-mins-drive-to-jaya-one-the-starling-mall-easy-access-to-1-utama"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jssjyf",
+      "kind": "listing",
+      "name": "Residensi Amansuri City Sentral · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 600,
+      "lat": 3.0996,
+      "lng": 101.7066,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jssjyf/fully-furnished-room-cheras-walk-to-lrt-ktm-salak-selatan-near-trx-mid-valley"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jstpuf",
+      "kind": "listing",
+      "name": "OUG Parklane · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jstpuf/bilik-sewa-sri-petaling-old-klang-road-oug-kuchai-lama-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-jymdff",
+      "kind": "listing",
+      "name": "Endah Regal · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.0639,
+      "lng": 101.6985,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/jymdff/endah-regal-condominium-sri-petaling-bukit-jalil-nearby-apu-imu-include-utility"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-kjpgka",
+      "kind": "listing",
+      "name": "FREE Carpark + Utilities Room for rent at Sri Petaling",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 700,
+      "lat": 3.0685,
+      "lng": 101.6855,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/kjpgka/free-carpark-utilities-room-for-rent-at-sri-petaling"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-krxbla",
+      "kind": "listing",
+      "name": "Middle room for rent at Miharja Apartment. 100m / 3mins walk to MRT/LRT Maluri. Opposite Sunway Velocity. AEON Maluri",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 500,
+      "lat": 3.1241,
+      "lng": 101.7262,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/krxbla/middle-room-for-rent-at-miharja-apartment-100m-3mins-walk-to-mrt-lrt-maluri-opposite-sunway-velocity-aeon-maluri"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-kxgpsa",
+      "kind": "listing",
+      "name": "PV21 · Master room",
+      "area": "Wangsa Maju",
+      "type": "Master room",
+      "price": 800,
+      "lat": 3.1996,
+      "lng": 101.7193,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/kxgpsa/zero-deposit-pv21-master-room-for-rent-wangsa-maju"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-kxgrfa",
+      "kind": "listing",
+      "name": "M Vertica Residences · Master room",
+      "area": "Cheras",
+      "type": "Master room",
+      "price": 1300,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/kxgrfa/nice-fully-furnished-master-room-for-rent-at-m-vertica-dec-2026-intake"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-kxgtra",
+      "kind": "listing",
+      "name": "🏠 5 Mins Drive to Taman Bahagia LRT | Medium Room @ SS2 PJ",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 630,
+      "lat": 3.1178,
+      "lng": 101.6199,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/kxgtra/5-mins-drive-to-taman-bahagia-lrt-medium-room-ss2-pj"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-kxxffa",
+      "kind": "listing",
+      "name": "Nidoz Residences @ Desa Petaling · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.0859,
+      "lng": 101.6998,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/kxxffa/nidoz-residence-desa-petaling-cheras-medium-room-1-for-rent-mix-unit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-kxxvva",
+      "kind": "listing",
+      "name": "Amaya Maluri · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 650,
+      "lat": 3.1274,
+      "lng": 101.7291,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/kxxvva/amaya-maluri-mrt-lrt-aeon-sunway-velocity-ready-move-in"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-lbdrfe",
+      "kind": "listing",
+      "name": "Casa Green · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 850,
+      "lat": 3.0646,
+      "lng": 101.6638,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/lbdrfe/middle-balcony-room-for-rent-at-casa-green-bukit-jalil-twin-sharing-bathroom-all-female-only-included-utility-bills-swimming-pool-view-pavillion-muhibbah-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-lvwhhe",
+      "kind": "listing",
+      "name": "M Vertica Residences · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 830,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/lvwhhe/m-vertica-fully-furnished-middle-room-nearby-cheras-maluri-kuala-lumpur-pudu-taman-pertama-miharja"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-lydjoe",
+      "kind": "listing",
+      "name": "Sunway Belfield · Single room",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 1250,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/lydjoe/cosy-high-floor-single-room-at-sunway-belfield-walk-to-mrt-merdeka"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-lydpqe",
+      "kind": "listing",
+      "name": "Suasana Sentral Loft · Middle room",
+      "area": "KL Sentral",
+      "type": "Middle room",
+      "price": 1200,
+      "lat": 3.131,
+      "lng": 101.684,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/lydpqe/suasana-sentral-loft-female-unit-ready-move-in-fully-furnished"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-lykahe",
+      "kind": "listing",
+      "name": "The Hamilton · Middle room",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.1973,
+      "lng": 101.738,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/lykahe/new-renodepo-female-unit%EF%B8%8Fmedium-room-the-hamilton-wangsa-maju-lrt-kelana-jaya-line-sri-rampai-lrt-kl-ampang"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-lyylne",
+      "kind": "listing",
+      "name": "You Vista · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0745,
+      "lng": 101.7629,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/lyylne/small-room-for-rent-in-cheras-you-vista-1-month-deposit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-lyyoge",
+      "kind": "listing",
+      "name": "OUG Parklane · Master room",
+      "area": "Sri Petaling",
+      "type": "Master room",
+      "price": 850,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/lyyoge/fully-furnished-room-for-rent-at-oug-parklane-near-muhibbah-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-meihvq",
+      "kind": "listing",
+      "name": "Casa Green · Master room",
+      "area": "Bukit Jalil",
+      "type": "Master room",
+      "price": 1050,
+      "lat": 3.0644,
+      "lng": 101.6642,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/meihvq/master-room-for-rent-at-casa-green-bukit-jalil-with-private-bathroom-all-female-only-included-utility-bills-swimming-pool-view-pavillion-muhibbah-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-mhbstv",
+      "kind": "listing",
+      "name": "M Astra Residence · Master room",
+      "area": "Wangsa Maju",
+      "type": "Master room",
+      "price": 1050,
+      "lat": 3.1978,
+      "lng": 101.7246,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/mhbstv/m-astra-setapak-fully-furnish-master-room-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-mjftev",
+      "kind": "listing",
+      "name": "Risen Residence · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.0962,
+      "lng": 101.7395,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/mjftev/maxim-risen-cheras-single-room-rm650-6-mins-walk-to-mrt-taman-mutiara"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-mjhchv",
+      "kind": "listing",
+      "name": "OUG Parklane · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/mjhchv/1month-depo-fully-furnished-room-near-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-mjjcav",
+      "kind": "listing",
+      "name": "Endah Regal · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 550,
+      "lat": 3.0634,
+      "lng": 101.6981,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/mjjcav/single-room-endah-regal-condominium-sri-petaling-bukit-jalil-nearby-apu-imu-include-utility"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-mjjmxv",
+      "kind": "listing",
+      "name": "M Astra Residence · Single room",
+      "area": "Wangsa Maju",
+      "type": "Single room",
+      "price": 650,
+      "lat": 3.1978,
+      "lng": 101.7246,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/mjjmxv/m-astra-small-room-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-mlokvq",
+      "kind": "listing",
+      "name": "Middle Room - Condo at Sri Petaling / Bukit Jalil nearby APU & IMU. Include Utility.",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.0641,
+      "lng": 101.698,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/mlokvq/middle-room-condo-at-sri-petaling-bukit-jalil-nearby-apu-imu-include-utility"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-mwswwv",
+      "kind": "listing",
+      "name": "Master room for rent at The Hamstead prefer 👩female",
+      "area": "Cheras",
+      "type": "Master room",
+      "price": 900,
+      "lat": 3.0801,
+      "lng": 101.7171,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/mwswwv/master-room-for-rent-at-the-hamstead-prefer-female"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-naalcb",
+      "kind": "listing",
+      "name": "M Astra Residence · Middle room",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.1978,
+      "lng": 101.7246,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/naalcb/m-astra-medium-room-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-naanqb",
+      "kind": "listing",
+      "name": "OUG Parklane · Master room",
+      "area": "Sri Petaling",
+      "type": "Master room",
+      "price": 800,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/naanqb/master-room-for-rent-near-muhibbah-lrt-near-mid-valley-pavilion-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-naaofb",
+      "kind": "listing",
+      "name": "Mercu Jalil · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.048,
+      "lng": 101.6609,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/naaofb/mercu-jalil-fully-furnished-medium-room-for-rent-nearby-to-lrt-station-pavillion-bukit-jalil-sri-petaling-kuala-lumpur"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-nahadb",
+      "kind": "listing",
+      "name": "🏠 5 Mins Walk to SStwo Mall | Room for Rent in SS2, PJ",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.1215,
+      "lng": 101.624,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/nahadb/5-mins-walk-to-sstwo-mall-room-for-rent-in-ss2-pj"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-nahymb",
+      "kind": "listing",
+      "name": "🏠 SS2 Room for Rent | 10 Mins Walk to Taman Bahagia LRT | Near SS2 Food Street",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 400,
+      "lat": 3.1154,
+      "lng": 101.621,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/nahymb/ss2-room-for-rent-10-mins-walk-to-taman-bahagia-lrt-near-ss2-food-street"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-naycub",
+      "kind": "listing",
+      "name": "OUG Parklane · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/naycub/room-for-rent-oug-parklane-near-lrt-muhibbah-station"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-nkeizb",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1600,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/nkeizb/sunway-belfield-master-bedroom-for-rent-%EF%B8%8Fwalking-distance-to-monorail"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-nkymnb",
+      "kind": "listing",
+      "name": "Vista Komanwel C · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.0579,
+      "lng": 101.6863,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/nkymnb/medium-female-room-for-rent-vista-komanwel-c-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-nwhijb",
+      "kind": "listing",
+      "name": "Block C · Middle room",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 950,
+      "lat": 3.2181,
+      "lng": 101.7242,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/nwhijb/pv9-medium-aircond-room-for-rent-include-utilities-mix-gender"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-osippx",
+      "kind": "listing",
+      "name": "Parkhill Residence · Master room",
+      "area": "Bukit Jalil",
+      "type": "Master room",
+      "price": 1200,
+      "lat": 3.0554,
+      "lng": 101.696,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/osippx/master-room-parkhill-residence-lrt-bukit-jalil-apu-brand-new-fully-furnished"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-osltyx",
+      "kind": "listing",
+      "name": "Middle room for rent at Kelana Mahkota Condominium",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 600,
+      "lat": 3.1025,
+      "lng": 101.5929,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/osltyx/middle-room-for-rent-at-kelana-mahkota-condominium"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ouiajx",
+      "kind": "listing",
+      "name": "Pangsapuri Green Avenue · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 700,
+      "lat": 3.0599,
+      "lng": 101.6744,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ouiajx/middle-room-for-rent-at-green-avenue-condominium"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ozqpix",
+      "kind": "listing",
+      "name": "🏠 Walk 10 Mins to Megah Rise Mall | 4 Mins Drive to LRT Taman Bahagia | Taman SEA PJ Room",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 580,
+      "lat": 3.118,
+      "lng": 101.6144,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ozqpix/walk-10-mins-to-megah-rise-mall-4-mins-drive-to-lrt-taman-bahagia-taman-sea-pj-room"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ozqusx",
+      "kind": "listing",
+      "name": "🏠 SS2 PJ Room for Rent | Near Taman Bahagia LRT, Starling Mall & 1 Utama | 1 Month Deposit Only",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 510,
+      "lat": 3.1132,
+      "lng": 101.618,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ozqusx/ss2-pj-room-for-rent-near-taman-bahagia-lrt-starling-mall-1-utama-1-month-deposit-only"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ozuisx",
+      "kind": "listing",
+      "name": "Sunway Belfield · Single room",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 1250,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ozuisx/cosy-single-room-rm1250-at-sunway-belfield-jalan-belfield-kuala-lumpur-near-mrt-merdeka"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ozzjhx",
+      "kind": "listing",
+      "name": "Cova Suites · Single room",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 400,
+      "lat": 3.1466,
+      "lng": 101.5749,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ozzjhx/single-room-rental-at-cova-suites-kota-damansara"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-pbbwqu",
+      "kind": "listing",
+      "name": "OUG Parklane · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/pbbwqu/1month-depo-fully-furnished-room-near-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-pbbylu",
+      "kind": "listing",
+      "name": "Suasana Sentral Loft · Middle room",
+      "area": "KL Sentral",
+      "type": "Middle room",
+      "price": 1300,
+      "lat": 3.131,
+      "lng": 101.684,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/pbbylu/suasana-sentral-loft-kl-sentral-medium-female-unit-fully-furnished-ready-move-in"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-pbmniu",
+      "kind": "listing",
+      "name": "🏠 SS2 Master Room | 5 Mins Drive to Atria & Tropicana City Mall | Ready to Move In!",
+      "area": "Petaling Jaya",
+      "type": "Master room",
+      "price": 750,
+      "lat": 3.1192,
+      "lng": 101.6192,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/pbmniu/ss2-master-room-5-mins-drive-to-atria-tropicana-city-mall-ready-to-move-in"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-pbncou",
+      "kind": "listing",
+      "name": "Parkhill Residence · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.0558,
+      "lng": 101.6957,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/pbncou/room-with-high-speed-internet-at-parkhill-residenc-near-astro-apu-tpm-lrt-maxisom-for-rent-at-parkhill-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-pngftu",
+      "kind": "listing",
+      "name": "Mercu Jalil · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.048,
+      "lng": 101.6609,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/pngftu/%EF%B8%8F-stay-above-m3-mall-rooms-available-m3-residency-9-mins-walk-to-lrt-tmn-melati"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qdqdxl",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1600,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qdqdxl/sunway-belfield-master-bedroom-for-rent-fully-furnished"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qmgvpl",
+      "kind": "listing",
+      "name": "Female Single room for rent at Angkasa Condominiums Tmn Connaught, Cheras (UCSI)",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0798,
+      "lng": 101.7306,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qmgvpl/female-single-room-for-rent-at-angkasa-condominiums-tmn-connaught-cheras-ucsi"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qnncel",
+      "kind": "listing",
+      "name": "Middle room for rent at Kelana Mahkota Condominium",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 600,
+      "lat": 3.1024,
+      "lng": 101.5931,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qnncel/middle-room-for-rent-at-kelana-mahkota-condominium"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qvtaml",
+      "kind": "listing",
+      "name": "152. Bilik LELAKI di Condominium Plaza Rah Kg Baru, KL dan Sekitar KL",
+      "area": "Wangsa Maju",
+      "type": "Single room",
+      "price": 300,
+      "lat": 3.2213,
+      "lng": 101.7356,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qvtaml/152-bilik-lelaki-di-condominium-plaza-rah-kg-baru-kl-dan-sekitar-kl"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qwmsel",
+      "kind": "listing",
+      "name": "Taman Sri Endah · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 650,
+      "lat": 3.0653,
+      "lng": 101.6976,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qwmsel/fully-furnished-rooms-for-rent-sri-petaling-landed-house"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qwwfxl",
+      "kind": "listing",
+      "name": "Pangsapuri Green Avenue · Single room",
+      "area": "Bukit Jalil",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0599,
+      "lng": 101.6744,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qwwfxl/single-room-br4-for-rent-at-green-avenue-condominium"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qwwqbl",
+      "kind": "listing",
+      "name": "** MIDDLE ROOM FOR RENT @Desa Setapak **",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 400,
+      "lat": 3.2057,
+      "lng": 101.7323,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qwwqbl/middle-room-for-rent-desa-setapak"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qwykjl",
+      "kind": "listing",
+      "name": "The Hamilton · Single room",
+      "area": "Wangsa Maju",
+      "type": "Single room",
+      "price": 780,
+      "lat": 3.1973,
+      "lng": 101.738,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qwykjl/zero-depo-300m-walk-to-lrt-medium-room-start-now-the-hamilton-condo-female-unit-%EF%B8%8F-lrt-link-bridge-100m-kelana-jaya-line-15min-to-klcc-15min-to-kl-central-luxury-condo-safety"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-qwyvyl",
+      "kind": "listing",
+      "name": "🏠 Medium Room @ Sea Park PJ | 10 Mins Walk to Taman Paramount LRT | Near Eateries & Wet Market",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 730,
+      "lat": 3.1085,
+      "lng": 101.6229,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/qwyvyl/medium-room-sea-park-pj-10-mins-walk-to-taman-paramount-lrt-near-eateries-wet-market"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-rgxbnt",
+      "kind": "listing",
+      "name": "Only 👩 FEMALE. SINGLE size bed. Near Bukit Jalil Sri Petaling LRT",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 480,
+      "lat": 3.0642,
+      "lng": 101.6996,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/rgxbnt/only-female-single-size-bed-near-bukit-jalil-sri-petaling-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-rifjot",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1500,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/rifjot/sunway-belfield-master-monorail-petaling-street-merdeka-118-fully-furnished"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ruigit",
+      "kind": "listing",
+      "name": "Palm Spring @ Damansara · Single room",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 600,
+      "lat": 3.1508,
+      "lng": 101.5994,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ruigit/near-to-surian-mrt-single-room-at-palm-spring-kota-damansara-fully-renovated-free-wifi-utilities-cleaning"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-rusxxt",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1500,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/rusxxt/junior-master-room-rm1500-at-sunway-belfield-jalan-belfield-kl-steps-to-merdeka-118"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ruxoit",
+      "kind": "listing",
+      "name": "PV9 Residences · Master room",
+      "area": "Wangsa Maju",
+      "type": "Master room",
+      "price": 1100,
+      "lat": 3.2178,
+      "lng": 101.7248,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ruxoit/female-unit-pv9-fully-furnished-master-room-for-rent-setapak-taman-melati"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-snbvop",
+      "kind": "listing",
+      "name": "Verando Residence · Master room",
+      "area": "Petaling Jaya",
+      "type": "Master room",
+      "price": 1400,
+      "lat": 3.0813,
+      "lng": 101.6259,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/snbvop/comfy"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-snnhcp",
+      "kind": "listing",
+      "name": "Saville Cheras · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 730,
+      "lat": 3.062,
+      "lng": 101.7734,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/snnhcp/female-unit-low-depo-3-mins-mrt-station-middle-room-saville-cheras"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-snnsdp",
+      "kind": "listing",
+      "name": "M Astra Residence · Master room",
+      "area": "Wangsa Maju",
+      "type": "Master room",
+      "price": 1200,
+      "lat": 3.1978,
+      "lng": 101.7246,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/snnsdp/m-astra-master-room-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-snqcjp",
+      "kind": "listing",
+      "name": "Pinnacle Sri Petaling · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 950,
+      "lat": 3.0676,
+      "lng": 101.694,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/snqcjp/room-to-rent-pinnacle-sri-petaling"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-snqhlp",
+      "kind": "listing",
+      "name": "OUG Parklane · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 600,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/snqhlp/newly-refurbished-middle-room-m2-oug-parklane"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-sodzpn",
+      "kind": "listing",
+      "name": "Endah Regal · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 600,
+      "lat": 3.0641,
+      "lng": 101.698,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/sodzpn/queen-size-bed-middle-room-for-rent-endah-regal-condo-sri-petaling-bukit-jalil-nearby-apu-imu-include-utility"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tccaqo",
+      "kind": "listing",
+      "name": "Parc 3 · Master room",
+      "area": "Cheras",
+      "type": "Master room",
+      "price": 1250,
+      "lat": 3.1215,
+      "lng": 101.7303,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tccaqo/walking-distance-to-sunway-velocity-maluri-mrt-lrt-fully-furnished-master-single-room"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tccmio",
+      "kind": "listing",
+      "name": "OUG Parklane · Master room",
+      "area": "Sri Petaling",
+      "type": "Master room",
+      "price": 800,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tccmio/master-room-for-rent-oug-parklane-old-klang-road-near-muhibbah-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tcurmo",
+      "kind": "listing",
+      "name": "OUG Parklane · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tcurmo/%EF%B8%8F-near-pavilion-bukit-jalil-mid-valley-fully-furnished-room-%EF%B8%8F"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tczsyo",
+      "kind": "listing",
+      "name": "🏠 Room Near SS2 Food Street | 7 Mins Walk to Murni Discovery | 6 Mins Drive to LRT Paramount",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 540,
+      "lat": 3.1245,
+      "lng": 101.6268,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tczsyo/room-near-ss2-food-street-7-mins-walk-to-murni-discovery-6-mins-drive-to-lrt-paramount"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tgleyo",
+      "kind": "listing",
+      "name": "Affordable Large Room near LRT Awan Besar",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 600,
+      "lat": 3.0625,
+      "lng": 101.669,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tgleyo/affordable-large-room-near-lrt-awan-besar"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tgzhso",
+      "kind": "listing",
+      "name": "Parkhill Residence · Master room",
+      "area": "Bukit Jalil",
+      "type": "Master room",
+      "price": 1250,
+      "lat": 3.0554,
+      "lng": 101.696,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tgzhso/master-bedroom-for-rent-at-parkhill-residence-with-private-toilet"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tuhtto",
+      "kind": "listing",
+      "name": "M Vertica Residences · Master room",
+      "area": "Cheras",
+      "type": "Master room",
+      "price": 1050,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tuhtto/klcc-trx-master-room-rental-maluri-cheras-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-tvqloe",
+      "kind": "listing",
+      "name": "ZERO DEPOSIT & FEMALE ROOM at KLCC- AMPANG PARK- KL SENTRAL & 3MINS WALKING TO LRT TRAIN",
+      "area": "KL Sentral",
+      "type": "Middle room",
+      "price": 850,
+      "lat": 3.1468,
+      "lng": 101.6958,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/tvqloe/zero-deposit-female-room-at-klcc-ampang-park-kl-sentral-3mins-walking-to-lrt-train"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ubtohc",
+      "kind": "listing",
+      "name": "Master room at Condo Kelana Mahkota",
+      "area": "Petaling Jaya",
+      "type": "Master room",
+      "price": 750,
+      "lat": 3.1026,
+      "lng": 101.5923,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ubtohc/master-room-at-condo-kelana-mahkota"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ubtuxc",
+      "kind": "listing",
+      "name": "Single room at Condo Kelana Mahkota",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 450,
+      "lat": 3.1028,
+      "lng": 101.5924,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ubtuxc/single-room-at-condo-kelana-mahkota"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-umluwc",
+      "kind": "listing",
+      "name": "Verando Residence · Middle room",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 950,
+      "lat": 3.0813,
+      "lng": 101.6259,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/umluwc/comfy-middle-room-for-rent-at-verando-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-ummaxc",
+      "kind": "listing",
+      "name": "Bandar Tasik Selatan · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 800,
+      "lat": 3.0729,
+      "lng": 101.7142,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/ummaxc/bandar-tasik-selatan"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-umnbjc",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1500,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/umnbjc/roomy-junior-master-room-rm1500-sunway-belfield-condo-jalan-belfield-kl-near-mrt-merdeka"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-umnhsc",
+      "kind": "listing",
+      "name": "OUG Parklane · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/umnhsc/fully-furnished-room-for-rent-at-oug-parklane-near-muhibbah-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-umvdjc",
+      "kind": "listing",
+      "name": "The Hamilton · Single room",
+      "area": "Wangsa Maju",
+      "type": "Single room",
+      "price": 800,
+      "lat": 3.1973,
+      "lng": 101.738,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/umvdjc/no-deposit-the-hamilton-medium-room-walk-to-lrt-only-2-min-kelana-jaya-line-medium-room-available-on-jan-jan-jan-%EF%B8%8Fworker-female-unit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-umvwfc",
+      "kind": "listing",
+      "name": "Bandar Utama City Centre · Middle room",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.1486,
+      "lng": 101.6156,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/umvwfc/year-end-promo-room-for-rent-at-bandar-utama-near-ikea-damansara"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-vffvld",
+      "kind": "listing",
+      "name": "Risen Residence · Single room",
+      "area": "Cheras",
+      "type": "Single room",
+      "price": 650,
+      "lat": 3.0962,
+      "lng": 101.7395,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/vffvld/furnished-single-room-for-rent-maxim-risen-cheras-rm650"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-vffzid",
+      "kind": "listing",
+      "name": "🏠 Middle Room with Attached Bathroom | 10 Mins Walk to Atria Mall | Damansara Jaya PJ",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 810,
+      "lat": 3.0988,
+      "lng": 101.6454,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/vffzid/middle-room-with-attached-bathroom-10-mins-walk-to-atria-mall-damansara-jaya-pj"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-vfksid",
+      "kind": "listing",
+      "name": "Pinnacle Sri Petaling · Master room",
+      "area": "Sri Petaling",
+      "type": "Master room",
+      "price": 1100,
+      "lat": 3.0676,
+      "lng": 101.694,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/vfksid/room-to-rent-pinnacle-sri-petaling"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-vfrkbd",
+      "kind": "listing",
+      "name": "🏠 Small Room @ SS21 Damansara Uptown | 8 Mins Walk to The Starling Mall!",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 560,
+      "lat": 3.1406,
+      "lng": 101.6207,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/vfrkbd/small-room-ss21-damansara-uptown-8-mins-walk-to-the-starling-mall"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-vfyrrd",
+      "kind": "listing",
+      "name": "Citizen @ Old Klang Road · Middle room",
+      "area": "Sri Petaling",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0824,
+      "lng": 101.6617,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/vfyrrd/bilik-sewa-sri-petaling-old-klang-road-oug-kuchai-lama-bukit-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-vykynd",
+      "kind": "listing",
+      "name": "The Holmes 1 · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.0927,
+      "lng": 101.7212,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/vykynd/queen-bedroom-fully-furnished-for-rent-at-the-holmes-bandar-tun-razak-hukm"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-whdvby",
+      "kind": "listing",
+      "name": "LRT Sri Rampai‼️Female Unit【Middle Room& Balcony Room】Girls Unit🍒🍒| LRT LINK BRIDGE[Lrt Sri Rampai]🔥| Very suitable…",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 750,
+      "lat": 3.1973,
+      "lng": 101.7381,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/whdvby/lrt-sri-rampai-%EF%B8%8Ffemale-unit-middle-room-balcony-room-girls-unit-lrt-link-bridge-lrt-sri-rampai-very-suitable-worker-klcc-kl-central-bangsar-ampang-2min-walk-to-mall"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-wtfpoy",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1500,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/wtfpoy/high-floor-junior-master-with-ensuite-at-sunway-belfield-near-mrt-merdeka"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-xqcbdg",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1500,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/xqcbdg/sky-high-junior-master-with-en-suite-near-mrt-merdeka"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-xqlqqg",
+      "kind": "listing",
+      "name": "🏠 Small Room @ SS2 PJ | 15 Mins Walk to Taman Bahagia LRT | 3 Mins Walk to Food Street",
+      "area": "Petaling Jaya",
+      "type": "Single room",
+      "price": 530,
+      "lat": 3.1161,
+      "lng": 101.6172,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/xqlqqg/small-room-ss2-pj-15-mins-walk-to-taman-bahagia-lrt-3-mins-walk-to-food-street"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-xqqfrg",
+      "kind": "listing",
+      "name": "Residensi Jalilmas · Single room",
+      "area": "Bukit Jalil",
+      "type": "Single room",
+      "price": 475,
+      "lat": 3.0583,
+      "lng": 101.6653,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/xqqfrg/residensi-jalilmas-private-single-room-at-bukit-jalil-kuala-lumpur"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-xqqpug",
+      "kind": "listing",
+      "name": "Nidoz Residences @ Desa Petaling · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 850,
+      "lat": 3.0859,
+      "lng": 101.6998,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/xqqpug/nidoz-residence-desa-petaling-cheras-medium-room-2-for-rent-mix-unit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-xqudag",
+      "kind": "listing",
+      "name": "Sunway Belfield · Master room",
+      "area": "KL Sentral",
+      "type": "Master room",
+      "price": 1500,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/xqudag/junior-master-room-rm1500-sunway-belfield-jalan-belfield-steps-from-merdeka-118-kl-city"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-yoxfxk",
+      "kind": "listing",
+      "name": "M Vertica Residences · Middle room",
+      "area": "Cheras",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.1187,
+      "lng": 101.7269,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/yoxfxk/m-vertica-residence-tower-a-medium-bedroom-highest-level-with-great-view-female-tenant-unit"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-yoxrgk",
+      "kind": "listing",
+      "name": "🏠 Sea Park PJ Medium Room | 5 Mins Drive to SS2 & Taman Bahagia LRT | Easy Access to UM & 1 Utama",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 700,
+      "lat": 3.1085,
+      "lng": 101.6229,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/yoxrgk/sea-park-pj-medium-room-5-mins-drive-to-ss2-taman-bahagia-lrt-easy-access-to-um-1-utama"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-yttedk",
+      "kind": "listing",
+      "name": "The Havre · Master room",
+      "area": "Bukit Jalil",
+      "type": "Master room",
+      "price": 850,
+      "lat": 3.0566,
+      "lng": 101.6661,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/yttedk/havre-condo-bukit-jalil-middlr-room-for-rent-walking-distance-to-pavilion-bkt-jalil"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zddexq",
+      "kind": "listing",
+      "name": "OUG Parklane · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0676,
+      "lng": 101.6579,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zddexq/%EF%B8%8F-near-muhibbah-lrt-fully-furnished-single-room-oug-parklane-%EF%B8%8F"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zddfbq",
+      "kind": "listing",
+      "name": "Endah Regal Block A · Single room",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 500,
+      "lat": 3.0637,
+      "lng": 101.6982,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zddfbq/3min-walking-distance-to-apu"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zddzrq",
+      "kind": "listing",
+      "name": "The Hamilton · Single room",
+      "area": "Wangsa Maju",
+      "type": "Single room",
+      "price": 650,
+      "lat": 3.1973,
+      "lng": 101.738,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zddzrq/last-small-room-depo-move-in-now-%EF%B8%8Fthe-hamilton-lrt-sri-rampai-100m-walk-to-lrt"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zdeeuq",
+      "kind": "listing",
+      "name": "Sunway Belfield · Single room",
+      "area": "KL Sentral",
+      "type": "Single room",
+      "price": 1350,
+      "lat": 3.1359,
+      "lng": 101.697,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zdeeuq/walkable-to-monorail-station-single-room-with-non-sharing-bathroomsunway-belfied-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zdnweq",
+      "kind": "listing",
+      "name": "Palm Spring @ Damansara · Middle room",
+      "area": "Petaling Jaya",
+      "type": "Middle room",
+      "price": 650,
+      "lat": 3.1508,
+      "lng": 101.5994,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zdnweq/palm-spring-kota-damansara-medium-room-for-rent"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zelpjq",
+      "kind": "listing",
+      "name": "The Hamilton · Middle room",
+      "area": "Wangsa Maju",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.1974,
+      "lng": 101.7382,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zelpjq/zero-depo-300m-walk-to-lrt-balcony-room-start-nov-the-hamilton-condo-female-unit-%EF%B8%8F-lrt-link-bridge-100m-kelana-jaya-line-15min-to-klcc-15min-to-kl-central-luxury-condo-safety"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zeoczq",
+      "kind": "listing",
+      "name": "FEMALE ROOM Near BUKIT JALIL LRT SRI PETALING LRT. 1 person",
+      "area": "Sri Petaling",
+      "type": "Single room",
+      "price": 520,
+      "lat": 3.0645,
+      "lng": 101.698,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zeoczq/female-room-near-bukit-jalil-lrt-sri-petaling-lrt-1-person"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    },
+    {
+      "id": "roomz-room-zewsmq",
+      "kind": "listing",
+      "name": "Parkhill Residence · Middle room",
+      "area": "Bukit Jalil",
+      "type": "Middle room",
+      "price": 900,
+      "lat": 3.0554,
+      "lng": 101.696,
+      "source": {
+        "name": "Roomz",
+        "url": "https://roomz.asia/my/rent/room/zewsmq/queen-room-fully-furnished-for-rent-at-parkhill-residence"
+      },
+      "locationPrecision": "publisher",
+      "priceBasis": "Advertised monthly rent"
+    }
+  ]
+}
