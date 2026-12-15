@@ -732,6 +732,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
             <p>
               See current rental listings from{" "}
               <a href="https://speedhome.com/rent/kuala-lumpur" target="_blank" rel="noopener noreferrer">SpeedHome</a>,{" "}
+              <a href="https://roomz.asia/my/location/bukit-jalil" target="_blank" rel="noopener noreferrer">Roomz Bukit Jalil</a>,{" "}
               <a href={beliveInventory} target="_blank" rel="noopener noreferrer">BeLive KLCC</a> or{" "}
               <a href={councilPortal} target="_blank" rel="noopener noreferrer">MPSepang</a>.
             </p>

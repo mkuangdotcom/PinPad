@@ -50,15 +50,15 @@ test("local market rooms expire independently of council closing dates", async (
   t.after(() => rm(dir, { recursive: true, force: true }));
   const missing = await readLocalNotices(dir);
   assert.equal(missing.checkedAt, null);
-  assert.deepEqual(missing.sources.map((source) => source.status), ["missing", "missing", "missing"]);
+  assert.deepEqual(missing.sources.map((source) => source.status), ["missing", "missing", "missing", "missing"]);
   const now = new Date("2026-12-11T17:11:00Z");
   await writeFile(join(dir, "sepang.last-failure.json"), JSON.stringify({ attemptedAt: "2026-12-11T17:09:00Z" }));
   const failure = await readLocalNotices(dir, now);
   assert.equal(failure.checkedAt, null);
-  assert.deepEqual(failure.sources.map((s) => s.status), ["missing", "failed", "missing"]);
+  assert.deepEqual(failure.sources.map((s) => s.status), ["missing", "failed", "missing", "missing"]);
   await writeFile(join(dir, "sepang.json"), JSON.stringify(wrap()));
   const empty = await readLocalNotices(dir, now);
-  assert.deepEqual(empty.sources.map((s) => s.status), ["missing", "available", "missing"]);
+  assert.deepEqual(empty.sources.map((s) => s.status), ["missing", "available", "missing", "missing"]);
   assert.equal(empty.homes.length, 0);
   await writeFile(join(dir, "belive.json"), JSON.stringify(wrap(market)));
   await writeFile(join(dir, "sepang.json"), JSON.stringify(wrap(listing)));
@@ -68,7 +68,7 @@ test("local market rooms expire independently of council closing dates", async (
   assert.equal(all.sources[0].freshThrough, all.homes[0].freshThrough);
   assert.equal(all.homes[0].freshThrough, "2026-12-14T17:10:00.000Z");
   assert.equal(all.homes[0].checkedAt, wrap().checkedAt);
-  assert.deepEqual(all.sources.map((s) => s.status), ["available", "available", "missing"]);
+  assert.deepEqual(all.sources.map((s) => s.status), ["available", "available", "missing", "missing"]);
   await writeFile(join(dir, "belive.last-failure.json"), JSON.stringify({ attemptedAt: now.toISOString() }));
   const partial = await readLocalNotices(dir, now);
   assert.equal(partial.homes.length, 2);
