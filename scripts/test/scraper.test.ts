@@ -5,7 +5,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { Listing } from "../../lib/types";
-import { hasUnverifiedMudahPin, isCityOnlyMudahArea, offsetMudahPin } from "../../lib/mudah-location";
+import { offsetAreaPin } from "../../lib/area-pin";
+import { hasUnverifiedMudahPin, isCityOnlyMudahArea } from "../../lib/mudah-location";
 import { parseIBilikListingPage } from "../adapters/ibilik";
 import { matchesMudahDirectory, mudahDirectoryUrl, parseMudahAds, parseMudahDirectory } from "../adapters/mudah-directory";
 import { parseSpeedHomeProperties } from "../adapters/speedhome";
@@ -368,7 +369,7 @@ test("Mudah city-only labels and legacy stadium-area pins cannot establish a sta
   assert(isCityOnlyMudahArea("Kuala Lumpur"));
   assert.equal(isCityOnlyMudahArea("Kuala Lumpur City Centre"), false);
   const sourceId = "101";
-  const pin = offsetMudahPin({ lat: 3.0526957, lng: 101.6925096 }, sourceId);
+  const pin = offsetAreaPin({ lat: 3.0526957, lng: 101.6925096 }, sourceId);
   const old = { source: "mudah" as const, sourceId, area: "KL City", ...pin, notes: "Pin is approximate (KL City area)." };
   assert(hasUnverifiedMudahPin(old));
   const editedText = { ...old, area: "TRX", notes: null };

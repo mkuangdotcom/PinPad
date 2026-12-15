@@ -115,8 +115,8 @@ listing's detail card too).
 
 ## How the data works (so you can trust it)
 
-- **Sources**: iBilik (exact pins), mudah.my rooms + apartments (area-level
-  pins), SpeedHome (exact pins, structured min-stay/gender), plus whatever you
+- **Sources**: iBilik (area-level pins without a station walk when the ad gives no
+  address), mudah.my rooms + apartments (area-level pins), SpeedHome (exact pins, structured min-stay/gender), plus whatever you
   add manually.
 - **Refresh**: run **Scrape listings** manually in GitHub Actions, or set up
   the optional Mac job for **9:23 AM MYT**. Use **Mark gone** in `/admin`

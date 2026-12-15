@@ -6,6 +6,7 @@ import type { Listing, Outreach, OutreachStatus } from "@/lib/types";
 import { OUTREACH_STATUS_LABELS, ROOM_TYPE_LABELS, SOURCE_LABELS } from "@/lib/types";
 import { fillTemplate, formatPhone, getTemplate, waLink } from "@/lib/contact";
 import type { Commute } from "@/lib/railGraph";
+import { hasAreaOnlyPin } from "@/lib/area-pin";
 import { hasUnverifiedMudahPin } from "@/lib/mudah-location";
 import { RouteStrip } from "./RouteStrip";
 
@@ -38,6 +39,8 @@ export function DetailPanel({
   const [copied, setCopied] = useState(false);
   const photos = l.photos.filter(Boolean);
   const unverifiedPin = hasUnverifiedMudahPin(l);
+  const areaPin = hasAreaOnlyPin(l);
+  const notes = l.pinPrecision === "manual" && l.notes?.startsWith("Pin is approximate") ? "Pin placed by hand." : l.notes;
 
   /* first outreach from the WhatsApp button — record it, keep any existing state */
   const markContacted = () => {
@@ -161,9 +164,13 @@ export function DetailPanel({
           <Row k="Last seen" v={new Date(l.lastSeen).toLocaleDateString("en-MY")} />
         </dl>
 
-        {(unverifiedPin || l.notes) && (
+        {(unverifiedPin || areaPin || notes) && (
           <p className="mt-3 rounded-lg bg-panel p-2.5 text-[12px] leading-relaxed text-muted">
-            {unverifiedPin ? "Location unverified. Choose a building pin to see the station walk." : l.notes}
+            {unverifiedPin
+              ? "Location unverified. Choose a building pin to see the station walk."
+              : areaPin
+                ? `Area-level location${l.area ? ` (${l.area})` : ""}. The ad gives no address, so there is no station walk. Move the pin to the building to see one.`
+                : notes}
           </p>
         )}
 

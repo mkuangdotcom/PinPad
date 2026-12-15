@@ -138,9 +138,11 @@ export function TrackerApp({ graphData }: { graphData: RailGraphData }) {
 
   /** Update listing fields (e.g. the real address from the owner) — the map reads the same row. */
   const patchListing = (id: string, patch: Partial<Listing>) => {
-    setListings((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    const current = listings.find((l) => l.id === id);
+    const moved = !!current && ((patch.lat ?? current.lat) !== current.lat || (patch.lng ?? current.lng) !== current.lng);
+    setListings((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch, ...(moved ? { pinPrecision: "manual" as const } : {}) } : l)));
     // moved pin → cached walk times no longer apply; recompute from the new coords
-    if (patch.lat !== undefined || patch.lng !== undefined) {
+    if (moved) {
       setWalkCache((c) => {
         const rest = { ...c };
         delete rest[id];
