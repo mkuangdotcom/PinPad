@@ -11,7 +11,10 @@ export function offsetAreaPin(centre: { lat: number; lng: number }, sourceId: st
   return { lat: centre.lat + (a - 0.5) * 2 * JITTER_DEG, lng: centre.lng + (b - 0.5) * 2 * JITTER_DEG };
 }
 
-/** The source placed this pin at an area centre, so a station walk from it would be misleading. */
-export function hasAreaOnlyPin(listing: Pick<Listing, "pinPrecision">) {
-  return listing.pinPrecision === "area";
+/**
+ * The source placed this pin at an area centre, so a station walk from it would be misleading.
+ * Mudah publishes no coordinates at all, so its saved pins count as area pins until moved by hand.
+ */
+export function hasAreaOnlyPin(listing: Pick<Listing, "pinPrecision" | "source">) {
+  return listing.pinPrecision === "area" || (listing.source === "mudah" && listing.pinPrecision !== "manual");
 }

@@ -44,7 +44,9 @@ Personal KL rental-finder map. See README.md for architecture and commands.
   and check the page’s structured result count. Current cards need no individual ad
   requests. Keep the older `__NEXT_DATA__` reader for pages that still use it.
   The apartment category is `apartment-condominium-for-rent`. Pins estimate the
-  advertised neighbourhood and carry an approximate-location note.
+  advertised neighbourhood and carry an approximate-location note. They count as
+  area pins (`hasAreaOnlyPin`), so no station walk or commute is shown until someone
+  moves the pin by hand.
 - **iBilik specifics**: area index pages live at `/locations/malaysia/<area>/search`
   (`&page=N`; an empty page says "No rentals available"). Listing pages carry a JSON-LD
   `Accommodation` with monthly rent (`unitCode: "MON"`), `geo` and photos on
