@@ -29,6 +29,9 @@ Personal KL rental-finder map. See README.md for architecture and commands.
   (build-time Google Fonts fetches fail in sandboxed environments).
 - **Storage switches on env**: no `SUPABASE_URL`/`SUPABASE_SERVICE_KEY` → JSON files
   in `.data/` (gitignored); with them → Supabase. One interface: `lib/db.ts`.
+- **`atlas/data/listings-snapshot.json` is generated** by `npm run rentals:snapshot`
+ from `.data/rental-sources/` — never hand-edit; refresh and re-run it. It must stay
+ free of photos and contact details (`validateListingSnapshot`).
 - **`data/rail*.json` are generated** by `npm run ingest:gtfs` — never hand-edit;
   re-run the script instead. They include the MRT/LRT feeder-bus network
   (rapid-bus-mrtfeeder GTFS; headways derived from weekday departures). The commute

@@ -1,6 +1,6 @@
 # Pinpad
 
-The account-free desktop atlas is a separate Next.js static export. It opens to a 2D Kuala Lumpur transit map with four DBKL public housing developments, checked **12 December 2026 (MYT)**. The catalogue documents programme locations and rents. Vacancy information comes separately from current notices. The **Sample rentals** view retains 16 fictional homes from **9 December 2026 (MYT)**. The root Next app serves the private listing and outreach workspace.
+The account-free desktop atlas is a separate Next.js static export. It opens to a 2D Kuala Lumpur transit map with the committed **Rental listings** snapshot, last scraped **15 December 2026, 10:06 PM (MYT)**. **Housing programmes** shows four DBKL public housing developments, checked **12 December 2026 (MYT)**, with programme locations and rents but no vacancy information. The **Sample rentals** view retains 16 fictional homes from **9 December 2026 (MYT)**. The root Next app serves the private listing and outreach workspace.
 
 ## Start from a fresh clone
 
@@ -29,6 +29,10 @@ Drag **Commute time** between 15 and 90 minutes to filter rental pins and the li
 
 Selecting a pin opens a preview with the rent, total commute and the estimated walk to the nearest station, matching the list. **View trip** opens the full journey.
 
+## Listing snapshot
+
+`atlas/data/listings-snapshot.json` is generated. Run `npm run rentals:snapshot` after a refresh instead of editing it. The command validates each local source file, removes photos and phone-like text from names, and keeps each listing's facts and original link. A source with no new successful refresh keeps its earlier records and scrape date. The static build bundles the file, shows **Last scraped** in the sidebar and per-source dates in **Map data**, and drops council notices after their closing day. The listings don't expire with the 72-hour local rule, so check the original ad for availability.
+
 ## Current rental notices
 
 The local atlas reads SpeedHome, Roomz, BeLive and MPSepang without an account or database. Use `npm run demo` from a fresh clone. For the individual steps after installing npm dependencies, run the following commands.
@@ -40,7 +44,7 @@ npm run atlas:build
 npm run atlas:local-rentals
 ```
 
-Open the [local rental atlas](http://127.0.0.1:4181/?dataset=local) and choose **Browse all** to see rooms beyond your commute limit. BeLive shows its advertised starting price per month. Each room links to its original offer. The local preview drops BeLive, SpeedHome and Roomz offers 72 hours after the last successful refresh. [BeLive near KLCC](https://www.belive.asia/our-rooms/near/near-klcc)
+Open the [local rental atlas](http://127.0.0.1:4181/?dataset=local), which shows this refresh as **Local refresh**, and choose **Browse all** to see rooms beyond your commute limit. BeLive shows its advertised starting price per month. Each room links to its original offer. The local preview drops BeLive, SpeedHome and Roomz offers 72 hours after the last successful refresh. [BeLive near KLCC](https://www.belive.asia/our-rooms/near/near-klcc)
 
 SpeedHome checks up to two pages each in Kuala Lumpur and Petaling Jaya. The importer matches ads to the original detail links on the directory cards, counts each source ID once, and uses the publisher’s map pin for the commute. Future move-in dates appear in the details. Open **Map data** to see the count and time for each publisher. Run `npm run rentals:speedhome` for this source alone. [Kuala Lumpur directory](https://speedhome.com/rent/kuala-lumpur) · [Petaling Jaya directory](https://speedhome.com/rent/petaling-jaya)
 
@@ -48,7 +52,7 @@ Roomz covers six rail-side areas: Bukit Jalil, Sri Petaling, Cheras, Wangsa Maju
 
 The December 2026 Sepang batch lists individual apartments in one development. Its monthly minimum bids, application deadlines in Malaysia time, and building-level pins are labelled. Read the original notice for eligibility and availability. Expired notices drop out after the closing day. A failed fetch preserves the last successful check, whose date stays visible. The local atlas reports unavailable sources even when the other publisher succeeds. [MPSepang residential and commercial notices](https://epharta.mpsepang.gov.my/home/advertisement_premis)
 
-The local viewer reads only the selected public facts in `.data/rental-sources/{belive,sepang,speedhome,roomz}.json`. The official notice is one page per batch, so each outbound link points to the unit text on that page. Only mapped residential developments enter the viewer. The local viewer loads listing photos from SpeedHome and Roomz, BeLive room photos and council notice images. A property photo is labelled when a room has no published photo. Contact details and application records are excluded. The public static export contains the DBKL programme snapshot and links to the original providers. [DBKL inventory, scheme rates and map pin evidence](../docs/data/dbkl-housing.md)
+The local viewer reads only the selected public facts in `.data/rental-sources/{belive,sepang,speedhome,roomz}.json`. The official notice is one page per batch, so each outbound link points to the unit text on that page. Only mapped residential developments enter the viewer. The local viewer loads listing photos from SpeedHome and Roomz, BeLive room photos and council notice images. A property photo is labelled when a room has no published photo. Contact details and application records are excluded. The public static export contains the DBKL programme catalogue and the photo-free listing snapshot, with links to the original providers. [DBKL inventory, scheme rates and map pin evidence](../docs/data/dbkl-housing.md)
 
 In **Actions → Scrape listings → Run workflow**, choose **rental_sources**. Five independent jobs check SpeedHome, Roomz, BeLive, MPSepang and DBKL. The run summary reports the count and check time for each. The DBKL artifact contains the licensed catalogue. If the government archive temporarily cannot be reached, the run marks this artifact `cached` and preserves its original check date. A changed or unreadable workbook fails validation. On a private repository the run also saves the four listing preview JSON files for three days. Download them into `.data/rental-sources/`, or run the local refresh to read the offers directly. To update the public catalogue, review the DBKL artifact and update the snapshot and cutoff date together in a PR. [GitHub workflow](../.github/workflows/scrape.yml)
 

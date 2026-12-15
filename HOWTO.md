@@ -1,7 +1,8 @@
 # How to use Stay
 
 Stay is your private map of KL room & unit rentals, ranked by real door-to-door
-commute time. It refreshes itself every morning — you just browse.
+commute time. Refresh it with `npm run scrape` or the manual **Scrape listings**
+workflow; see [the private tracker guide](docs/private-tracker.md).
 
 **The site:** https://stay-eight-kappa.vercel.app
 
@@ -19,9 +20,10 @@ of the sidebar signs you out.
 - **Dots** are listings. Color = commute time (green ≤20 min → red 65 min+), or
   price if you switch *Color: price* at the bottom of the sidebar. Dark circles
   with numbers are clusters — click to zoom in.
-- **Gray-ringed dots** mean the position is approximate (mudah doesn't publish
-  exact coordinates — the pin is the neighbourhood centre). White-ringed dots
-  are exact.
+- **Gray-ringed dots** mean the position is approximate: every Mudah ad, and
+  iBilik ads that give no address, sit at the neighbourhood centre. They have no
+  station walk or commute until you move the pin to the building. White-ringed
+  dots are exact.
 - **Rail lines** are drawn in their official colors. The chips at the top toggle
   each line, **Bus** toggles the MRT/LRT feeder-bus network (on the map *and* in
   the commute math), and **Heatmap** shades the whole map by door-to-door minutes
@@ -78,8 +80,8 @@ Click any row or dot:
   stay visible even after the original ad disappears.
 - **Open listing ↗** — the original ad.
 - **Tenant / Min stay rows** — gender restriction and minimum tenancy, when known.
-- Mudah listings carry a note that their pin is approximate — verify the actual
-  address in the original ad.
+- Area-level listings (Mudah, and iBilik without an address) say so instead of
+  showing a walk — verify the actual address in the original ad.
 
 ## The tracker
 
@@ -89,7 +91,8 @@ Click any row or dot:
   appointment, asking vs agreed rent, utilities, commute, notes.
 - **Address** — paste the real address the owner gives you, then **📍 locate on
   map** and pick a match: the map pin moves there and the commute recomputes
-  from the new spot (handy for Mudah's approximate pins).
+  from the new spot. Later scrapes keep a pin you moved (handy for area-level
+  Mudah and iBilik pins).
 - **Commute** is auto-computed (same engine as the map). Type a number to
   override it — e.g. after you actually made the trip — clear it to go back
   to auto.
