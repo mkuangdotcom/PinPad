@@ -44,7 +44,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and the PR workflow,
   resets the walk cache so the commute recomputes.
 - **Stats**: min/median/max, price histogram, median by nearest station — always for
   the current filter.
-- **Sources**: the scraper supports iBilik, mudah.my (rooms and apartments with
+- **Sources**: the scraper supports iBilik (area-level pins when the ad gives no
+  address, shown without station walks), mudah.my (rooms and apartments with
   area-centroid pins) and SpeedHome (exact pins and structured tenancy fields).
   Use the quick-add form at `/admin` for manual listings.
 
