@@ -577,8 +577,10 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                       {access && (
                         <span className="rowStation">
                           <Icon name="walk" />
-                          {accessMinutes(access)} to {accessTitle(access)}
-                          {access.entranceUnverified && " · Entrance unverified"}
+                          <span>
+                            {accessMinutes(access)} to {accessTitle(access)}
+                            {access.entranceUnverified && " · Entrance unverified"}
+                          </span>
                         </span>
                       )}
                       <span className="rowMeta">

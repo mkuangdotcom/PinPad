@@ -179,6 +179,12 @@ try {
   assert.equal(await travelLimit.inputValue(), "30");
   assert.deepEqual(await page.locator(".timeBounds").first().locator("span").allTextContents(), ["15 min", "90 min"]);
   assert.equal(await areaLimit.inputValue(), "30");
+  await areaLimit.focus();
+  await areaLimit.press("End");
+  assert.equal(await areaLimit.inputValue(), "90");
+  await areaLimit.press("ArrowLeft");
+  assert.equal(await areaLimit.getAttribute("aria-valuetext"), "89 minutes");
+  await areaLimit.fill("30");
   await travelLimit.focus();
   await travelLimit.press("Home");
   assert.equal(await travelLimit.inputValue(), "15");
