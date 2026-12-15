@@ -162,14 +162,17 @@ export async function refreshRoomz(
   maxPages = MAX_PAGES_PER_AREA,
 ) {
   const homes = new Map<string, Home>();
-  const read = new Set<string>();
+  // Settled ads were kept or excluded. An unverified ad stays open so a later area
+  // that also lists it can accept its pin, reusing the page already fetched.
+  const settled = new Set<string>();
+  const unverifiedPages = new Map<string, string>();
   const recent = await recentHomes(output);
-  let unverified = 0;
   let reused = 0;
   const areas: { name: string; listed: number; unverified: number }[] = [];
   for (const location of locations) {
     const area = { name: location.name, listed: 0, unverified: 0 };
     areas.push(area);
+    const checkedHere = new Set<string>();
     for (const kind of kinds) {
       const seenHere = new Set<string>();
       for (let page = 1; page <= maxPages; page++) {
@@ -177,20 +180,31 @@ export async function refreshRoomz(
         if (!links.length || links.every((link) => seenHere.has(link.sourceId))) break;
         for (const { sourceId, url } of links) {
           seenHere.add(sourceId);
-          if (read.has(url)) continue;
-          read.add(url);
+          if (settled.has(url) || checkedHere.has(url)) continue;
+          checkedHere.add(url);
           area.listed++;
           const known = recent.get(url);
-          if (known) reused++;
-          const home = known ?? parseListing(await fetchPage(url), url, sourceId, location);
+          if (known) {
+            reused++;
+            settled.add(url);
+            homes.set(known.id, known);
+            continue;
+          }
+          const html = unverifiedPages.get(url) ?? await fetchPage(url);
+          const home = parseListing(html, url, sourceId, location);
           if (home === "unverified") {
-            unverified++;
+            unverifiedPages.set(url, html);
             area.unverified++;
-          } else if (home) homes.set(home.id, home);
+            continue;
+          }
+          unverifiedPages.delete(url);
+          settled.add(url);
+          if (home) homes.set(home.id, home);
         }
       }
     }
   }
+  const unverified = unverifiedPages.size;
   const snapshot = { schemaVersion: 1, checkedAt: new Date().toISOString(), homes: [...homes.values()] };
   await writeListingSnapshot(output, snapshot);
   return { snapshot, unverified, reused, areas };
@@ -226,7 +240,7 @@ async function main() {
     if (!response.ok) throw Error(`Roomz HTTP ${response.status} for ${url}`);
     return response.text();
   });
-  for (const area of areas) console.log(`Roomz ${area.name}: ${area.listed} new ads, ${area.unverified} with an unverified map pin`);
+  for (const area of areas) console.log(`Roomz ${area.name}: ${area.listed} ads listed, ${area.unverified} with an unverified map pin here`);
   console.log(`Roomz: ${snapshot.homes.length} listings checked at ${snapshot.checkedAt}`
     + (unverified ? `, ${unverified} skipped with an unverified map pin` : "")
     + (reused ? `, ${reused} reused from the last ${DETAIL_REFRESH_HOURS} hours` : ""));

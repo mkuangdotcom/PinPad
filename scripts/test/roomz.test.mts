@@ -148,3 +148,38 @@ test("keeps the last successful Roomz file when a page breaks and expires it aft
   assert.equal(expired.homes.length, 0);
   assert.equal(expired.sources.find((source) => source.name === "Roomz")?.status, "stale");
 });
+
+test("lets a later area keep an unlinked ad that an earlier area rejected, without fetching it again", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "staykl-roomz-areas-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, "roomz.json");
+  const cheras = { name: "Cheras, WP Kuala Lumpur", lat: 3.1045, lng: 101.7322, radiusKm: 5 };
+  const pages = new Map([
+    [searchUrl("room", near.name, 1), search([roomUrl])],
+    [searchUrl("property", near.name, 1), search([], "property")],
+    [searchUrl("room", cheras.name, 1), search([roomUrl])],
+    [searchUrl("property", cheras.name, 1), search([], "property")],
+    [roomUrl, listing({ lat: "3.0880", lng: "101.7100", poi: "" })],
+  ]);
+  const requested: string[] = [];
+  const { snapshot, unverified, areas } = await refreshRoomz(file, async (url) => {
+    requested.push(url);
+    const html = pages.get(url);
+    if (html === undefined) throw Error("unexpected request " + url);
+    return html;
+  }, [near, cheras], 1);
+  assert.deepEqual(snapshot.homes.map((home) => home.id), ["roomz-room-abcdef"]);
+  assert.equal(unverified, 0);
+  assert.equal(requested.filter((url) => url === roomUrl).length, 1);
+  assert.deepEqual(areas.map((area) => area.unverified), [1, 0]);
+
+  const future = { ...snapshot, checkedAt: new Date(Date.now() + 3600_000).toISOString() };
+  await writeFile(file, JSON.stringify(future));
+  requested.length = 0;
+  const again = await refreshRoomz(file, async (url) => {
+    requested.push(url);
+    return pages.get(url) ?? "";
+  }, [near, cheras], 1);
+  assert.equal(again.reused, 0);
+  assert.equal(requested.filter((url) => url === roomUrl).length, 1);
+});
