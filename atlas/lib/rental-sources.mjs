@@ -107,7 +107,8 @@ export function validateRentalSources(snapshot, kind) {
       || ![home.name, home.area, home.type, home.priceBasis].every(plainLabel)
       || ![home.price, home.lng, home.lat].every(Number.isFinite) || home.price <= 0
       || !inArea(home)
-      || !originalUrl(home.source, programme) || (council && !validDate(home.closesOn))) {
+      || !originalUrl(home.source, programme) || (council && !validDate(home.closesOn))
+      || (roomz && !home.source.url.includes(`/my/rent/${home.id.split("-")[1]}/${home.id.split("-")[2]}/`))) {
       throw Error("Invalid rental source record");
     }
     ids.add(home.id);

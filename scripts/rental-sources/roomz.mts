@@ -71,7 +71,18 @@ export function parseSearchPage(html: string, kind: Kind) {
 function scriptString(script: string, key: string) {
   const match = new RegExp(`\\b${key}:\\s*'((?:[^'\\\\]|\\\\.)*)'`).exec(script);
   if (!match) return null;
-  return JSON.parse(`"${match[1].replace(/\\'/g, "'").replace(/"/g, '\\"')}"`) as string;
+  const json = match[1]
+    .replace(/\\x([0-9a-fA-F]{2})/g, "\\u00$1")
+    .replace(/\\0(?![0-9])/g, "\\u0000")
+    .replace(/\\v/g, "\\u000b")
+    .replace(/\\'/g, "'")
+    .replace(/(?<!\\)"/g, '\\"')
+    .replace(/[\u0000-\u001f]/g, " ");
+  try {
+    return JSON.parse(`"${json}"`) as string;
+  } catch {
+    return null;
+  }
 }
 
 function feature(html: string, label: string) {

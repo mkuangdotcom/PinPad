@@ -64,6 +64,18 @@ test("keeps the monthly rent, publisher pin, building and signed listing photos"
   assert.throws(() => parseListing(listing({ price: "Contact owner" }), roomUrl, "abcdef", near), /monthly rent/);
 });
 
+test("decodes escaped building names in the inline map script without failing the refresh", () => {
+  for (const [written, expected] of [
+    ["Fictional\\x27s Court", "Fictional's Court"], ["Fictional\\u2013Court", "Fictional–Court"],
+    ["Fictional\tCourt\\0", "Fictional Court"], ['Fictional \\"Court\\"', 'Fictional "Court"'],
+  ]) {
+    const html = listing().replace("name: 'Fictional Court'", `name: '${written}'`);
+    const home = parseListing(html, roomUrl, "abcdef", near);
+    assert.ok(home && home !== "unverified");
+    assert.equal(home.name, `${expected} · Middle room`);
+  }
+});
+
 test("skips an ad without a linked building when its pin is far from the searched area", () => {
   const cityCentre = { lat: "3.1390", lng: "101.6869" };
   assert.equal(parseListing(listing({ ...cityCentre, poi: "" }), roomUrl, "abcdef", near), "unverified");
@@ -98,6 +110,7 @@ test("keeps the last successful Roomz file when a page breaks and expires it aft
   validateRentalSources(snapshot, "listing");
   for (const changes of [
     { source: { name: "Roomz", url: roomUrl + "?ref=1" } }, { id: "roomz-abcdef" },
+    { id: "roomz-property-abcdef" }, { id: "roomz-room-zzzzzz" },
     { locationPrecision: "development" }, { photos: ["https://example.com/photo.jpg"] },
   ]) assert.throws(() => validateRentalSources({ ...snapshot, homes: [{ ...snapshot.homes[0], ...changes }] }, "listing"));
 
