@@ -98,6 +98,9 @@ jobs:
           - publisher: SpeedHome
             source: speedhome
             test: scripts/test/speedhome-atlas.test.mjs
+          - publisher: Roomz
+            source: roomz
+            test: scripts/test/roomz.test.mts
     if: ${{ inputs.task == 'rental_sources' && !inputs.storage_check_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
