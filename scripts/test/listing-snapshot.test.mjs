@@ -30,7 +30,7 @@ test("publishes listing facts without photos or phone numbers and keeps sources 
   const dir = await mkdtemp(join(tmpdir(), "staykl-listing-snapshot-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const output = join(dir, "listings-snapshot.json");
-  await writeFile(join(dir, "roomz.json"), JSON.stringify(roomz("2026-12-15T14:00:00.000Z", "Room 012-345 6789 Fictional Court")));
+  await writeFile(join(dir, "roomz.json"), JSON.stringify(roomz("2026-12-15T14:00:00.000Z", "Room 012-345 6789 Fictional Court 03-1234 5678 a@b.co")));
   await writeFile(join(dir, "speedhome.json"), JSON.stringify(speedhome("2026-12-14T09:00:00.000Z")));
 
   const first = await publishSnapshot(dir, output);
@@ -66,9 +66,14 @@ test("rejects published snapshots with photos, phone numbers, unknown sources or
     sources: [{ name: "Roomz", checkedAt: "2026-12-15T14:00:00.000Z", count: 1 }], homes: [home],
   };
   validateListingSnapshot(valid);
+  validateListingSnapshot({ ...valid, homes: [{ ...home, name: "Fictional Residence @ Bukit Jalil" }] });
   for (const broken of [
     { ...valid, homes: [{ ...home, photos: [photo], photoScope: "listing" }] },
     { ...valid, homes: [{ ...home, name: "Call 0123456789" }] },
+    { ...valid, homes: [{ ...home, name: "Call 03-1234 5678" }] },
+    { ...valid, homes: [{ ...home, name: "Fictional room +6012-345 6789" }] },
+    { ...valid, homes: [{ ...home, area: "Bukit Jalil 012 345 6789" }] },
+    { ...valid, homes: [{ ...home, name: "Email fictional.owner@example.com" }] },
     { ...valid, sources: [{ ...valid.sources[0], count: 2 }] },
     { ...valid, sources: [{ ...valid.sources[0], name: "Mudah" }] },
     { ...valid, sources: [{ ...valid.sources[0], checkedAt: "2026-12-16T00:00:00.000Z" }] },

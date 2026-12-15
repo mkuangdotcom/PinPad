@@ -131,12 +131,16 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
   const datasetLabel = showingListings ? "Rental listings" : "Housing programmes";
   const datasetCheckedAt = showingLocal ? localSnapshot?.checkedAt : showingSnapshot ? listingSnapshot.scrapedAt : checkedAt;
   const localHomes = useMemo(() => openLocalHomes(localSnapshot, now), [localSnapshot, now]);
-  // The committed snapshot is dated rather than expiring; only closed council bids drop out.
-  const snapshotHomes = useMemo(() => {
+  // Snapshot records get their own IDs because a local refresh can hold the same
+  // listing at a newer position, and the atlas keys station access by ID.
+  const listingHomes = useMemo(() => {
     const scraped = new Map(listingSnapshot.sources.map((source) => [source.name, source.checkedAt]));
-    const homes = listingSnapshot.homes.map((home) => ({ ...home, checkedAt: scraped.get(home.source.name) }));
-    return openLocalHomes({ homes }, now);
-  }, [listingSnapshot, now]);
+    return listingSnapshot.homes.map((home) => ({
+      ...home, id: "snapshot-" + home.id, checkedAt: scraped.get(home.source.name),
+    }));
+  }, [listingSnapshot]);
+  // The committed snapshot is dated rather than expiring; only closed council bids drop out.
+  const snapshotHomes = useMemo(() => openLocalHomes({ homes: listingHomes }, now), [listingHomes, now]);
   const localSources = localSourceStatus(localSnapshot?.sources ?? [], localHomes, now);
   const unavailableSources = localSources.filter(({ status }) => status !== "available" && status !== "closed");
   const homes = showingSample ? sampleHomes : showingLocal ? localHomes : showingSnapshot ? snapshotHomes : sourcedHomes;
@@ -150,7 +154,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
     readLocalRentals(controller.signal)
       .then(async (local) => ({
         local,
-        next: await loadAtlas([...sampleHomes, ...sourcedHomes, ...listingSnapshot.homes, ...(local?.homes ?? [])], controller.signal),
+        next: await loadAtlas([...sampleHomes, ...sourcedHomes, ...listingHomes, ...(local?.homes ?? [])], controller.signal),
       }))
       .then(({ local, next }) => {
         if (controller.signal.aborted) return;
@@ -179,7 +183,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
-  }, [sampleHomes, sourcedHomes, listingSnapshot, hasListingSnapshot, attempt]);
+  }, [sampleHomes, sourcedHomes, listingHomes, hasListingSnapshot, attempt]);
   useEffect(() => {
     if (!localSnapshot) return;
     const updateTime = () => setNow(Date.now());

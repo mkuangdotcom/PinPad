@@ -22,8 +22,10 @@ function publicRecord(home) {
   const record = { ...home };
   delete record.photos;
   delete record.photoScope;
-  const name = record.name.replace(new RegExp(PHONE_LIKE.source, "g"), "").replace(/\s+/g, " ").trim();
-  return { ...record, name: name || `${record.type} in ${record.area}` };
+  const clean = (text) => text.replace(new RegExp(PHONE_LIKE.source, "g"), "")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "").replace(/\s+/g, " ").trim();
+  const area = clean(record.area) || "Klang Valley";
+  return { ...record, area, name: clean(record.name) || `${record.type} in ${area}` };
 }
 
 // A source that failed or was not refreshed keeps its records from the previous

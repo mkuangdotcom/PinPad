@@ -120,8 +120,10 @@ export function validateRentalSources(snapshot, kind) {
 }
 
 export const SNAPSHOT_PUBLISHERS = ["SpeedHome", "Roomz", "BeLive", "MPSepang"];
-// Malaysian mobile numbers, with or without the country code and separators.
-export const PHONE_LIKE = /(?:\+?6?0)[\s-]?1\d(?:[\s-]?\d){7,8}/;
+// Malaysian mobile and landline numbers, with or without the country code and separators.
+export const PHONE_LIKE = /\+?6?0[\s-]?(?:1\d|[3-9])(?:[\s-]?\d){7,8}/;
+const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+const SNAPSHOT_TEXT = ["name", "area", "type", "priceBasis"];
 
 // The committed listing snapshot keeps listing facts and original links only:
 // no photos and no contact details.
@@ -142,7 +144,8 @@ export function validateListingSnapshot(snapshot) {
     names.add(source.name);
   }
   validateRentalSources({ schemaVersion: 1, checkedAt: snapshot.scrapedAt, homes: snapshot.homes }, "listing");
-  if (snapshot.homes.some((home) => !names.has(home.source.name) || Object.hasOwn(home, "photos") || PHONE_LIKE.test(home.name))) {
+  if (snapshot.homes.some((home) => !names.has(home.source.name) || Object.hasOwn(home, "photos")
+    || SNAPSHOT_TEXT.some((field) => PHONE_LIKE.test(home[field]) || EMAIL_LIKE.test(home[field])))) {
     throw Error("Invalid listing snapshot record");
   }
   return snapshot;
