@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -7,7 +7,7 @@ import { readLocalNotices } from "../../atlas/lib/local-notices.mjs";
 import { validateRentalSources } from "../../atlas/lib/rental-sources.mjs";
 import { parseListing, parseSearchPage, refreshRoomz, searchUrl } from "../rental-sources/roomz.mjs";
 
-const near = { name: "Bukit Jalil, WP Kuala Lumpur", lat: 3.058, lng: 101.678 };
+const near = { name: "Bukit Jalil, WP Kuala Lumpur", lat: 3.058, lng: 101.678, radiusKm: 3 };
 const location = near.name;
 const roomUrl = "https://roomz.asia/my/rent/room/abcdef/fictional-middle-room-near-lrt";
 const unitUrl = "https://roomz.asia/my/rent/property/ghijkl/fictional-condo-unit";
@@ -82,6 +82,10 @@ test("skips an ad without a linked building when its pin is far from the searche
   const linked = parseListing(listing(cityCentre), roomUrl, "abcdef", near);
   assert.ok(linked && linked !== "unverified");
   assert.equal(linked.lat, 3.139);
+  const sentral = { name: "KL Sentral, WP Kuala Lumpur", lat: 3.1344, lng: 101.6863, radiusKm: 2.5 };
+  assert.equal(parseListing(listing({ ...cityCentre, poi: "" }), roomUrl, "abcdef", sentral), "unverified");
+  const nearby = parseListing(listing({ lat: "3.1300", lng: "101.6850", poi: "" }), roomUrl, "abcdef", sentral);
+  assert.ok(nearby && nearby !== "unverified");
 });
 
 test("keeps the last successful Roomz file when a page breaks and expires it after 72 hours", async (t) => {
@@ -103,9 +107,11 @@ test("keeps the last successful Roomz file when a page breaks and expires it aft
     if (html === undefined) throw Error("unexpected request " + url);
     return html;
   };
-  const { snapshot, unverified } = await refreshRoomz(file, fetchPage);
+  const { snapshot, unverified, reused, areas } = await refreshRoomz(file, fetchPage, [near]);
   assert.deepEqual(snapshot.homes.map((home) => home.id), ["roomz-room-abcdef", "roomz-property-ghijkl"]);
   assert.equal(unverified, 0);
+  assert.equal(reused, 0);
+  assert.deepEqual(areas, [{ name: near.name, listed: 2, unverified: 0 }]);
   assert.equal(requested.filter((url) => url === roomUrl).length, 1);
   validateRentalSources(snapshot, "listing");
   for (const changes of [
@@ -114,14 +120,28 @@ test("keeps the last successful Roomz file when a page breaks and expires it aft
     { locationPrecision: "development" }, { photos: ["https://example.com/photo.jpg"] },
   ]) assert.throws(() => validateRentalSources({ ...snapshot, homes: [{ ...snapshot.homes[0], ...changes }] }, "listing"));
 
+  requested.length = 0;
+  const again = await refreshRoomz(file, fetchPage, [near]);
+  assert.equal(again.reused, 2);
+  assert.deepEqual(again.snapshot.homes, snapshot.homes);
+  assert.deepEqual(requested.filter((url) => !url.includes("/search?")), []);
+
   const previous = await readFile(file, "utf8");
+  await assert.rejects(refreshRoomz(file, async (url) => {
+    if (url === searchUrl("property", location, 1)) return "<main>Please verify you are human</main>";
+    return fetchPage(url);
+  }, [near]), /Unrecognised Roomz search page/);
+  assert.equal(await readFile(file, "utf8"), previous);
+  const stale = JSON.parse(previous);
+  stale.checkedAt = new Date(Date.now() - 21 * 3600_000).toISOString();
+  await writeFile(file, JSON.stringify(stale));
   await assert.rejects(refreshRoomz(file, async (url) => {
     if (url === unitUrl) return "<h1>Layout changed</h1>";
     return fetchPage(url);
-  }), /Missing Roomz headline, monthly rent or map pin/);
-  assert.equal(await readFile(file, "utf8"), previous);
+  }, [near]), /Missing Roomz headline, monthly rent or map pin/);
 
-  const checked = new Date(snapshot.checkedAt);
+  await writeFile(file, previous);
+  const checked = new Date(again.snapshot.checkedAt);
   const fresh = await readLocalNotices(dir, checked);
   assert.deepEqual(fresh.homes.map((home) => home.id), ["roomz-room-abcdef", "roomz-property-ghijkl"]);
   const expired = await readLocalNotices(dir, new Date(checked.valueOf() + 72 * 3600_000));
