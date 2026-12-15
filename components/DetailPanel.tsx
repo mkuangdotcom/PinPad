@@ -6,6 +6,7 @@ import type { Listing, Outreach, OutreachStatus } from "@/lib/types";
 import { OUTREACH_STATUS_LABELS, ROOM_TYPE_LABELS, SOURCE_LABELS } from "@/lib/types";
 import { fillTemplate, formatPhone, getTemplate, waLink } from "@/lib/contact";
 import type { Commute } from "@/lib/railGraph";
+import { hasUnverifiedMudahPin } from "@/lib/mudah-location";
 import { RouteStrip } from "./RouteStrip";
 
 const STATUSES = Object.keys(OUTREACH_STATUS_LABELS) as OutreachStatus[];
@@ -36,6 +37,7 @@ export function DetailPanel({
   const [photoIdx, setPhotoIdx] = useState(0);
   const [copied, setCopied] = useState(false);
   const photos = l.photos.filter(Boolean);
+  const unverifiedPin = hasUnverifiedMudahPin(l);
 
   /* first outreach from the WhatsApp button — record it, keep any existing state */
   const markContacted = () => {
@@ -159,9 +161,9 @@ export function DetailPanel({
           <Row k="Last seen" v={new Date(l.lastSeen).toLocaleDateString("en-MY")} />
         </dl>
 
-        {l.notes && (
+        {(unverifiedPin || l.notes) && (
           <p className="mt-3 rounded-lg bg-panel p-2.5 text-[12px] leading-relaxed text-muted">
-            {l.notes}
+            {unverifiedPin ? "Location unverified. Choose a building pin to see the station walk." : l.notes}
           </p>
         )}
 

@@ -39,13 +39,12 @@ Personal KL rental-finder map. See README.md for architecture and commands.
 - **SpeedHome specifics**: 403s plain HTTP → Playwright; list-page `__NEXT_DATA__`
   (`propertyList.content`) is fully structured — real coords, tenant gender,
   `minRentalDuration` — zero detail fetches. `?page=N` pagination is flaky for KL.
-- **mudah.my specifics**: 403s plain HTTP → list pages load via headless Chromium
-  (Playwright); all fields come from list-page `__NEXT_DATA__` so no detail-page
-  requests are made; no coordinates published → pins are Nominatim area-centroids
-  with deterministic jitter, flagged in `notes`. Rooms ads carry `phone` directly;
-  apartments-condos ads omit it but ~80% write the number in `body` —
-  `phoneFromText()` regex-extracts it (their detail pages do publish a structured
-  phone if that residual ever matters).
+- **mudah.my specifics**: the private scraper reads monthly rent, the original ad link,
+  photo and neighbourhood from the public directory cards. Match fields by listing ID
+  and check the page’s structured result count. Current cards need no individual ad
+  requests. Keep the older `__NEXT_DATA__` reader for pages that still use it.
+  The apartment category is `apartment-condominium-for-rent`. Pins estimate the
+  advertised neighbourhood and carry an approximate-location note.
 - **iBilik specifics**: area pages are server-rendered (15 cards/page), price lives in
   RSC flight data (`"price":N,"priceUnit":"month"`), coordinates in a Google Maps
   `query=lat,lng` link, photos on `assets-prod` or `legacy-assets` hosts. Datacenter
