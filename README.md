@@ -6,6 +6,8 @@ Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysi
 
 ![Pinpad with a First Avenue destination: the commute filter at 45 minutes, the commute area at 60 minutes, seven rentals in reach and a preview showing a 4-minute walk to Bukit Bintang MRT Entrance A](docs/images/map.jpg)
 
+![Pinpad with 3D buildings on: tilted Kuala Lumpur map with extruded footprints, commute area shading and rental pins at a 45-minute filter](docs/images/map-3d.jpg)
+
 ## Why it matters
 
 Rental sites sort by rent and neighbourhood. In Kuala Lumpur the daily trip often matters more. Two rooms in the same area can be a 4-minute walk or a 20-minute walk from the train. Pinpad starts from your destination, keeps only the rentals that fit your commute, and shows the walk, waits and rides behind each estimate.
@@ -106,8 +108,8 @@ The root Next.js app is a password-protected workspace. It adds iBilik, Mudah an
 - **Decisions and research.** [Decision log](docs/DECISIONS.md) · [Open questions](docs/FEATURES.md) · [Malaysian rental source survey](docs/data/malaysia-rental-platforms.md) · [Contributing](CONTRIBUTING.md)
 - **Transit and maps.** Prasarana Malaysia and Rapid KL GTFS through data.gov.my under CC BY 4.0. Map tiles, places and walking paths © OpenStreetMap contributors under the ODbL, through OpenFreeMap, OpenMapTiles and FOSSGIS OSRM. [Map data credits](atlas/public/credits.html)
 - **Listings.** Rents, locations and links come from each publisher's public pages, and every listing links back to its original ad. The DBKL catalogue is published under Creative Commons Attribution. Sample rentals are fictional, with illustrative photographs from Unsplash.
-- **Built by** [mkuangdotcom](https://github.com/mkuangdotcom).
+- **Built by** M. K. Foo ([@mkuangdotcom](https://github.com/mkuangdotcom)).
 
 ## License
 
-No license has been chosen yet, so all rights are reserved. Hosting and code licensing are open decisions in [decision 003](docs/DECISIONS.md#003-launch-an-account-free-map-with-a-dated-snapshot). Listing content belongs to its publishers.
+Project code is under the [MIT License](LICENSE) (© 2026 M. K. Foo, mkuangdotcom). Listing content belongs to its publishers.
