@@ -70,10 +70,15 @@ function openLocalHomes(snapshot, now) {
   );
 }
 
-function queryDataset(query, hasLocalSnapshot) {
+function defaultDataset(hasLocalSnapshot, hasListingSnapshot) {
+  return hasLocalSnapshot ? "local" : hasListingSnapshot ? "listings" : "sourced";
+}
+
+function queryDataset(query, hasLocalSnapshot, hasListingSnapshot) {
   const name = query.get("dataset");
   if (name === "sample" || name === "sourced") return name;
-  return hasLocalSnapshot ? "local" : "sourced";
+  if (name === "listings" && hasListingSnapshot) return name;
+  return defaultDataset(hasLocalSnapshot, hasListingSnapshot);
 }
 
 function localSourceStatus(sources, homes, now) {
@@ -100,7 +105,7 @@ function Brand() {
   );
 }
 
-export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) {
+export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, listingSnapshot }) {
   const [data, setData] = useState(null),
     [error, setError] = useState(false),
     [attempt, setAttempt] = useState(0);
@@ -115,17 +120,30 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
     [modal, setModal] = useState("");
   const [showArea, setShowArea] = useState(true);
   const [picking, setPicking] = useState(false);
-  const [dataset, setDataset] = useState("sourced");
+  const hasListingSnapshot = listingSnapshot.homes.length > 0;
+  const [dataset, setDataset] = useState(defaultDataset(false, hasListingSnapshot));
   const [localSnapshot, setLocalSnapshot] = useState(null);
   const [now, setNow] = useState(0);
   const showingSample = dataset === "sample";
-  const showingListings = dataset === "local";
+  const showingLocal = dataset === "local";
+  const showingSnapshot = dataset === "listings";
+  const showingListings = showingLocal || showingSnapshot;
   const datasetLabel = showingListings ? "Rental listings" : "Housing programmes";
-  const datasetCheckedAt = showingListings ? localSnapshot?.checkedAt : checkedAt;
+  const datasetCheckedAt = showingLocal ? localSnapshot?.checkedAt : showingSnapshot ? listingSnapshot.scrapedAt : checkedAt;
   const localHomes = useMemo(() => openLocalHomes(localSnapshot, now), [localSnapshot, now]);
+  // Snapshot records get their own IDs because a local refresh can hold the same
+  // listing at a newer position, and the atlas keys station access by ID.
+  const listingHomes = useMemo(() => {
+    const scraped = new Map(listingSnapshot.sources.map((source) => [source.name, source.checkedAt]));
+    return listingSnapshot.homes.map((home) => ({
+      ...home, id: "snapshot-" + home.id, checkedAt: scraped.get(home.source.name),
+    }));
+  }, [listingSnapshot]);
+  // The committed snapshot is dated rather than expiring; only closed council bids drop out.
+  const snapshotHomes = useMemo(() => openLocalHomes({ homes: listingHomes }, now), [listingHomes, now]);
   const localSources = localSourceStatus(localSnapshot?.sources ?? [], localHomes, now);
   const unavailableSources = localSources.filter(({ status }) => status !== "available" && status !== "closed");
-  const homes = showingSample ? sampleHomes : showingListings ? localHomes : sourcedHomes;
+  const homes = showingSample ? sampleHomes : showingLocal ? localHomes : showingSnapshot ? snapshotHomes : sourcedHomes;
   const datasetPicker = useRef(null);
   const limitSlider = useRef(null);
   const selectedRow = useRef(null);
@@ -136,7 +154,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
     readLocalRentals(controller.signal)
       .then(async (local) => ({
         local,
-        next: await loadAtlas([...sampleHomes, ...sourcedHomes, ...(local?.homes ?? [])], controller.signal),
+        next: await loadAtlas([...sampleHomes, ...sourcedHomes, ...listingHomes, ...(local?.homes ?? [])], controller.signal),
       }))
       .then(({ local, next }) => {
         if (controller.signal.aborted) return;
@@ -144,7 +162,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
         const loadedAt = Date.now();
         setNow(loadedAt);
         setLocalSnapshot(local);
-        setDataset(queryDataset(query, !!local));
+        setDataset(queryDataset(query, !!local, hasListingSnapshot));
         if (query.get("place") === "bandar-utama")
           setDestination({ ...DEFAULT_OFFICE, name: "Bandar Utama · First Avenue" });
         const minutesParam = (name) => {
@@ -165,7 +183,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
-  }, [sampleHomes, sourcedHomes, attempt]);
+  }, [sampleHomes, sourcedHomes, listingHomes, hasListingSnapshot, attempt]);
   useEffect(() => {
     if (!localSnapshot) return;
     const updateTime = () => setNow(Date.now());
@@ -182,7 +200,8 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
     };
   }, [localSnapshot, now]);
   const switchDataset = useCallback((next) => {
-    const nextHomes = next === "sample" ? sampleHomes : next === "local" ? localHomes : sourcedHomes;
+    const nextHomes = next === "sample" ? sampleHomes : next === "local" ? localHomes
+      : next === "listings" ? snapshotHomes : sourcedHomes;
     setDataset(next);
     setSelected(null);
     setSheet(false);
@@ -193,15 +212,15 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
         ? previous
         : { ...previous, type: "" },
     );
-  }, [sampleHomes, sourcedHomes, localHomes]);
+  }, [sampleHomes, sourcedHomes, localHomes, snapshotHomes]);
   useEffect(() => {
     function onHistory() {
-      const next = queryDataset(new URLSearchParams(location.search), !!localSnapshot);
+      const next = queryDataset(new URLSearchParams(location.search), !!localSnapshot, hasListingSnapshot);
       if (next !== dataset) switchDataset(next);
     }
     window.addEventListener("popstate", onHistory);
     return () => window.removeEventListener("popstate", onHistory);
-  }, [dataset, localSnapshot, switchDataset]);
+  }, [dataset, localSnapshot, hasListingSnapshot, switchDataset]);
   useEffect(() => {
     const key = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && data) {
@@ -308,7 +327,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
   }
   function chooseDataset(next) {
     const url = new URL(location.href);
-    if (next === "sourced" && !localSnapshot) url.searchParams.delete("dataset");
+    if (!localSnapshot && next === defaultDataset(false, hasListingSnapshot)) url.searchParams.delete("dataset");
     else url.searchParams.set("dataset", next);
     history.pushState(null, "", url);
     switchDataset(next);
@@ -335,8 +354,9 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
           value={dataset}
           onChange={(event) => chooseDataset(event.target.value)}
         >
+          {hasListingSnapshot && <option value="listings">Rental listings</option>}
+          {localSnapshot && <option value="local">Local refresh</option>}
           <option value="sourced">Housing programmes</option>
-          {localSnapshot && <option value="local">Rental listings</option>}
           <option value="sample">Sample rentals</option>
         </select>
         <button className="sample" onClick={() => setModal("data")}>
@@ -541,13 +561,18 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                         Browse all {homes.length}
                       </button>
                     )}
-                    {showingListings && unavailableSources.length > 0 && (
+                    {showingLocal && unavailableSources.length > 0 && (
                       <p className="localSourceSummary" role="status">
                         {unavailableSources.map(({ name, status }) => name + " " + sourceStatuses[status].toLowerCase()).join(" · ")}
                         {" · "}{homes.length} {homes.length === 1 ? "listing" : "listings"} in this feed
                       </p>
                     )}
                   </div>
+                  {showingSnapshot && (
+                    <p className="scrapedAt">
+                      Last scraped <SourceCheckDate checkedAt={listingSnapshot.scrapedAt} dateStyle="time" />
+                    </p>
+                  )}
                   {(filters.line || filters.mode === "mrt") && (
                     <p id="resultScope">
                       {filters.line
@@ -606,7 +631,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                 {data && !showingSample && !homes.length ? (
                   <div className="empty">
                     <strong>{showingListings ? "No current rental listings" : "No housing programmes in this snapshot"}</strong>
-                    {showingListings && localSources.length > 0 && localSources.every((source) => source.status === "missing") && (
+                    {showingLocal && localSources.length > 0 && localSources.every((source) => source.status === "missing") && (
                       <p>Run <code>npm run rentals:refresh</code> and reload to see local listings.</p>
                     )}
                   </div>
@@ -738,6 +763,13 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
               <strong>Sample rentals.</strong> The {sampleHomes.length} homes, rents and interior
               photographs are illustrative. Fixture snapshot dated {cutoff} (MYT).
             </p>
+          ) : showingSnapshot ? (
+            <p>
+              <strong>Rental listings snapshot.</strong> Last scraped{" "}
+              <SourceCheckDate checkedAt={listingSnapshot.scrapedAt} dateStyle="time" />. The listings stay
+              until the next published snapshot, so check the original ad for availability. Commutes start
+              at the map pin supplied for each listing.
+            </p>
           ) : showingListings ? (
             <p>
               <strong>Rental listings.</strong>{" "}
@@ -751,7 +783,17 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
               the estimated starting point for each commute.
             </p>
           )}
-          {showingListings && localSources.length > 0 && (
+          {showingSnapshot && (
+            <ul className="localSourceChecks">
+              {listingSnapshot.sources.map(({ name, checkedAt: sourceCheckedAt, count }) => (
+                <li key={name}>
+                  <strong>{name}</strong> · {count} {count === 1 ? "listing" : "listings"} · scraped{" "}
+                  <SourceCheckDate checkedAt={sourceCheckedAt} dateStyle="time" />
+                </li>
+              ))}
+            </ul>
+          )}
+          {showingLocal && localSources.length > 0 && (
             <ul className="localSourceChecks">
               {localSources.map(({ name, status, checkedAt: sourceCheckedAt, count, lastCount }) => (
                 <li key={name}>

@@ -37,7 +37,7 @@ function scraped(patch: Partial<Listing> = {}): Listing {
 
 test("a scrape keeps a pin placed by hand and still updates the rest of the listing", async () => {
   const cwd = process.cwd();
-  const scratch = fs.mkdtempSync(join(tmpdir(), "staykl-manual-pin-"));
+  const scratch = fs.mkdtempSync(join(tmpdir(), "pinpad-manual-pin-"));
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
   try {

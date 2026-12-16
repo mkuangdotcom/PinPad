@@ -82,6 +82,8 @@ export function TrackerApp({ graphData }: { graphData: RailGraphData }) {
   const [showCols, setShowCols] = useState(false);
 
   useEffect(() => {
+    // Saved preferences live in localStorage, which only exists after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOffice(readOffice());
     try {
       if (localStorage.getItem(BUS_KEY) === "off") setBusEnabled(false);

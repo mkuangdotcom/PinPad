@@ -57,11 +57,16 @@ const sourceDate = new Intl.DateTimeFormat("en-MY", {
   dateStyle: "medium",
   timeZone: "Asia/Kuala_Lumpur",
 });
+const sourceTime = new Intl.DateTimeFormat("en-MY", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kuala_Lumpur",
+});
 
-export function SourceCheckDate({ checkedAt, showTimezone = true }) {
+export function SourceCheckDate({ checkedAt, showTimezone = true, dateStyle = "date" }) {
   return (
     <time dateTime={checkedAt}>
-      {sourceDate.format(new Date(checkedAt))}{showTimezone && " (MYT)"}
+      {(dateStyle === "time" ? sourceTime : sourceDate).format(new Date(checkedAt))}{showTimezone && " (MYT)"}
     </time>
   );
 }

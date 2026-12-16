@@ -44,7 +44,7 @@ function listing(patch: Partial<Listing> = {}): Listing {
 
 test("local listings and price history migrate together and retry a failed commit without duplicates", async (t) => {
   const cwd = process.cwd();
-  const scratch = fs.mkdtempSync(join(tmpdir(), "staykl-file-prices-test-"));
+  const scratch = fs.mkdtempSync(join(tmpdir(), "pinpad-file-prices-test-"));
   const data = join(fs.realpathSync(scratch), ".data");
   const snapshot = join(data, "listings-store.json");
   const legacyListings = join(data, "listings.json");
@@ -146,7 +146,7 @@ test("local listings and price history migrate together and retry a failed commi
 test("separate admin and scraper processes preserve both updates and release the snapshot lock", async () => {
   const project = process.cwd();
   const loader = createRequire(join(project, "package.json")).resolve("tsx");
-  const scratch = fs.mkdtempSync(join(tmpdir(), "staykl-file-lock-test-"));
+  const scratch = fs.mkdtempSync(join(tmpdir(), "pinpad-file-lock-test-"));
   const snapshot = join(scratch, ".data", "listings-store.json");
   const lock = `${snapshot}.lock`;
   const adminPrepared = join(scratch, "admin-prepared");

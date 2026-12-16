@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { chromium } from "playwright";
 
 const server = spawn(process.execPath, ["atlas/preview.mjs"], {
-  env: { ...process.env, STAYKL_ATLAS_PORT: "0" },
+  env: { ...process.env, PINPAD_ATLAS_PORT: "0" },
   stdio: ["ignore", "pipe", "inherit"],
 });
 const lines = createInterface({ input: server.stdout });
@@ -484,7 +484,24 @@ try {
     assert.equal(res.status(), 404, path);
   }
 
+  // The static export opens on the committed, dated listing snapshot.
   await page.goto(url + "/?limit=90");
+  await cards.first().waitFor();
+  assert.equal(await datasetPicker.inputValue(), "listings");
+  assert.deepEqual(await datasetPicker.locator("option").evaluateAll((options) => options.map((option) => option.value)),
+    ["listings", "sourced", "sample"]);
+  assert.match(await page.locator(".scrapedAt").innerText(),
+    /^Last scraped \d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2} [ap]m \(MYT\)$/);
+  assert.equal(await page.locator(".row img").count(), 0);
+  const snapshotSources = await page.locator(".rowSource").allInnerTexts();
+  assert(snapshotSources.length > 0 && snapshotSources.every((name) => ["SpeedHome", "Roomz", "BeLive", "MPSepang"].includes(name.split(" · ")[0])));
+  await page.getByRole("button", { name: "Map data" }).click();
+  const snapshotData = page.getByRole("dialog", { name: "About this map" });
+  await snapshotData.getByText(/^Rental listings snapshot\. Last scraped /).waitFor();
+  assert((await snapshotData.locator(".localSourceChecks li").allInnerTexts()).every((line) => /· \d+ listings? · scraped .+ \(MYT\)$/.test(line)));
+  await page.keyboard.press("Escape");
+
+  await page.goto(url + "/?dataset=sourced&limit=90");
   await cards.first().waitFor();
   assert.equal(await datasetPicker.inputValue(), "sourced");
   assert.equal(await datasetPicker.locator('option[value="local"]').count(), 0);

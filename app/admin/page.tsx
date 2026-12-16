@@ -509,7 +509,6 @@ function PinMap({
       mapRef.current = null;
       markerRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function placeMarker(la: number, ln: number) {
@@ -534,7 +533,6 @@ function PinMap({
       placeMarker(lat, lng);
       mapRef.current?.flyTo({ center: [lng, lat], zoom: Math.max(mapRef.current.getZoom(), 14) });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lat, lng]);
 
   async function search(e: React.FormEvent) {

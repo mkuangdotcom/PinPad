@@ -1,150 +1,113 @@
-# Stay — KL rentals by rail commute
+<p align="center"><img src="docs/images/header.jpg" alt="Pinpad: find a Kuala Lumpur rental by the commute, not just the rent. Rentals on one map with the walk to the station and the door-to-door trip by rail and bus."></p>
 
-## Try the rental map
+Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysian publishers on one map, measures the walk from each home to the nearest station, and estimates the door-to-door trip by rail and bus to the place you commute to. A private tracker in the same repository adds a login, outreach notes and more sources.
 
-From a fresh clone, install Node.js 22 or newer with npm, then run this in the repository folder.
+[Data snapshot](#data-snapshot) · [Try it](#try-it) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Private tracker](#private-tracker)
+
+![Pinpad with a First Avenue destination: the commute filter at 45 minutes, the commute area at 60 minutes, seven rentals in reach and a preview showing a 4-minute walk to Bukit Bintang MRT Entrance A](docs/images/map.jpg)
+
+## Why it matters
+
+Rental sites sort by rent and neighbourhood. In Kuala Lumpur the daily trip often matters more. Two rooms in the same area can be a 4-minute walk or a 20-minute walk from the train. Pinpad starts from your destination, keeps only the rentals that fit your commute, and shows the walk, waits and rides behind each estimate.
+
+A walk estimate is only as good as the pin. Pinpad shows a station walk only when the publisher places the listing at its building. Area-level pins stay out of the commute map. See [decision 005](docs/DECISIONS.md#005-station-walks-need-a-trusted-pin).
+
+## Data snapshot
+
+**Last scraped 15 December 2026, 10:06 PM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. Each listing links to the original ad. The snapshot leaves out listing photos and contact details. Check the original ad for availability.
+
+| Source | In the snapshot | Location used for the commute |
+| --- | --- | --- |
+| [Roomz](https://roomz.asia/my/locations) | 195 rooms and whole units in six rail-side areas | Publisher pin at the named building |
+| [BeLive](https://www.belive.asia/our-rooms/near/near-klcc) | 8 co-living rooms | Building pin |
+| [MPSepang](https://epharta.mpsepang.gov.my/home/advertisement_premis) | 3 council flats with minimum monthly bids | Development pin |
+| [DBKL](https://archive.data.gov.my/data/ms_MY/dataset/ppr-pa-sewa-jual) | 4 housing programmes, checked 12 December 2026 (MYT) | Development pin |
+| [SpeedHome](https://speedhome.com/rent/kuala-lumpur) | Not in this snapshot. It blocks data-centre networks, so refresh it from a home connection | Publisher pin |
+
+To publish a new snapshot, run `npm run rentals:refresh`, then `npm run rentals:snapshot`. A source that fails keeps its earlier listings with their own scrape date.
+
+The same run refreshed the private tracker with 444 iBilik and 388 Mudah listings. Both publish only area-level locations, so they appear without station walks. They stay in the tracker's own store with contact numbers and never enter the snapshot. See [Private tracker](#private-tracker).
+
+## Try it
+
+From a fresh clone, install Node.js 22 or newer and run:
 
 ```sh
 npm run demo
 ```
 
-Open the local URL printed in the terminal. The command installs the locked dependencies and Chromium on first use, refreshes the rental offers and starts the map on an available port. No API keys or database setup are needed. Run it again for fresh listings. Press Ctrl+C to stop. [Atlas walkthrough](atlas/README.md)
+Open the URL printed in the terminal. The first run installs the locked dependencies and Chromium, refreshes the listings into the ignored `.data/` folder and starts the map. The local view opens on that refresh as **Local refresh**. Choose **Rental listings** for the committed snapshot. No API keys or database are needed.
 
-On a fresh Linux machine, Chromium may need system libraries to open SpeedHome. If Playwright reports missing libraries, run `npx playwright install-deps chromium` from the repository after the first setup, then rerun `npm run demo`. [Playwright Linux setup](https://playwright.dev/docs/browsers#install-system-dependencies)
+1. **Set your destination.** Search for an address, choose **Pick on map**, or paste a Google Maps link, including a short `maps.app.goo.gl` link.
+2. **Filter by commute.** Drag **Commute time** to keep rentals within that many minutes door to door. Turn on **Commute area** and set **Area within** to shade the places you can reach.
+3. **Compare rentals.** Pins show the rent. Select a pin for the total commute and the walk to the nearest station. Choose **View trip** for every walk, wait and ride.
+4. **Check the data.** Open **Map data** for each publisher's count and scrape time. Choose **Sample rentals** for fictional homes that need no network.
 
-## Private workspace
+<p align="center"><img src="docs/images/trip.jpg" width="820" alt="The trip sheet for the fictional Bayu Apartment: a 4.0-minute walk to Bukit Bintang MRT Entrance A, 35 minutes door to door to First Avenue, and each leg of the journey"></p>
 
-Personal, private map for hunting rooms and units in Kuala Lumpur. Every listing is
-plotted against the full KL rail network with a computed door-to-door commute to the
-destination (default: First Avenue, Bandar Utama — drag the yellow pin or search an
-address to change it). Usage guide for humans: [HOWTO.md](HOWTO.md).
+*Screenshots use the fictional sample rentals.*
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and the PR workflow,
-[the decision log](docs/DECISIONS.md) for agreed direction, and
-[desktop feature proposals](docs/FEATURES.md) for discussion.
+## How it works
 
-- **Map**: MapLibre + OpenFreeMap tiles; all 8 rail lines toggleable, drawn from the
-  official GTFS feed in their official colors, plus toggleable MRT/LRT feeder-bus
-  routes (headways derived from the schedule) and a travel-time heatmap — every
-  ~275 m cell shaded by door-to-door minutes with a 15–90 min slider that filters
-  instantly (`lib/travelTime.ts`; the surface recomputes only when the pin moves).
-- **Commute**: walk to the nearest stations/stops (real OSRM foot routes, cached) +
-  scheduled ride times from GTFS + transfer/wait penalties, Dijkstra over the
-  network. Listings near the destination get a plain walking estimate instead.
-- **Filters**: price, room type, source, max walk-to-rail, max door-to-door, keyword,
-  tenant gender, max commitment (min-stay months), posted-within, starred only.
-- **Per listing**: full route legs, price-history chart, shortlist star (synced via
-  the DB), gender/min-stay when stated, lister phone/name where the source
-  publishes them (iBilik, Mudah).
-- **Outreach**: one-tap WhatsApp with a templated message (`lib/contact.ts`), and a
-  `/tracker` pipeline page — status/channel/viewing/agreed-rent/utilities per
-  contacted listing, with the auto-computed commute (manually overridable).
-  Track/re-stage from the sidebar list, filter the map by pipeline stage, and
-  edit a listing's address in the tracker — geocoding it moves the map pin and
-  resets the walk cache so the commute recomputes.
-- **Stats**: min/median/max, price histogram, median by nearest station — always for
-  the current filter.
-- **Sources**: the scraper supports iBilik (area-level pins when the ad gives no
-  address, shown without station walks), mudah.my (rooms and apartments with
-  area-centroid pins, also shown without station walks) and SpeedHome (exact pins and structured tenancy fields).
-  Use the quick-add form at `/admin` for manual listings.
-
-One account gates the site: `ADMIN_USERNAME` + `SITE_PASSWORD`. Everything runs on
-free tiers: Vercel Hobby, Supabase free, data.gov.my GTFS, OpenFreeMap, FOSSGIS
-OSRM, Nominatim.
-
-## Public atlas
-
-Pinpad maps four real DBKL housing developments. The catalogue was checked on **12 December 2026 (MYT)**. The local atlas reads advertised SpeedHome rentals in Kuala Lumpur and Petaling Jaya, Roomz rentals in six rail-side areas, BeLive rooms and Sepang council apartment notices without signing in. Each result links to its original offer. Open **Map data** for each publisher’s count and refresh time. See the [current sources and local preview](atlas/README.md#current-rental-notices).
-
-## Commands
-
-```bash
-npm run dev            # app on http://localhost:3000
-npm run ingest:gtfs    # refresh data/rail.json + rail-graph.json from data.gov.my
-npm run scrape         # scrape iBilik + mudah.my + SpeedHome, compute walk times
-npm run scrape -- --source=ibilik --areas=kuala-lumpur/ttdi --max-pages=1  # targeted
-npm run scrape -- --refresh                                 # re-fetch known listings too
-npm run scrape -- --dry-run                                 # show counts without writing
-npm run scrape:test                                         # offline scraper tests
-npm run build          # production build
+```mermaid
+flowchart LR
+    P["Publisher sites<br/>Roomz · BeLive · MPSepang · SpeedHome"] --> R["Readers<br/>scripts/rental-sources"]
+    R --> L[".data/rental-sources<br/>local refresh"]
+    L --> S["npm run rentals:snapshot"]
+    S --> J["atlas/data/listings-snapshot.json<br/>committed and dated"]
+    G["Prasarana GTFS<br/>rail · BRT · feeder · city bus"] --> N["atlas/public/assets/network.json"]
+    J --> M["Pinpad static map<br/>Next.js + MapLibre"]
+    N --> M
+    M --> C["Commute engine<br/>lib/railGraph.ts"]
 ```
 
-mudah.my and SpeedHome load through headless Chromium — run
-`npx playwright install chromium` once before scraping locally.
-Scraper areas, page caps, and rate limits live in `scripts/config.ts`.
+- **Readers.** Each publisher has a reader that keeps the monthly rent, the original link and the publisher's location. Requests are paced at about one every 1.6 seconds, and ads read in the last 20 hours are reused. Roomz ads without a linked building, or sitting on a known geocoder fallback, are skipped. [Readers](scripts/rental-sources) · [Source survey](docs/data/malaysia-rental-platforms.md)
+- **Commute engine.** The map routes from every rental to your destination in one search over the rail, BRT, feeder and city-bus network for a recorded service date. It adds walks to stops, estimated waits and transfers. Bukit Bintang MRT walks end at mapped entrances. [Engine](lib/railGraph.ts) · [Atlas details](atlas/README.md)
+- **Snapshot.** `npm run rentals:snapshot` validates every record, removes photos and phone-like text, and writes one dated file. The static build reads it, so the published map needs no server or database.
 
-For a private Mudah refresh, run `npm run scrape -- --source=mudah --skip-walk`.
-Add `--dry-run` to check counts without saving listings. The reader covers the KL
-and Selangor room and apartment directories. Each result links to its original ad.
-Mudah gives a neighbourhood for the listings, so the map marks their pins as
-approximate. A walk from an area pin is only a neighbourhood estimate. City-only
-labels cannot establish a pin. Previously saved ads with the known incorrect
-Bukit Jalil position remain readable with the location marked unverified. See the
-[Malaysia rental source survey](docs/data/malaysia-rental-platforms.md) for the
-original targets, tested coverage and links to each publisher.
+The map is a Next.js static export with MapLibre and OpenFreeMap tiles. `atlas/wrangler.jsonc` serves it from Cloudflare with a small Worker that resolves short Google Maps links.
 
-Scrapes save usable listings and report a nonzero exit status for source or
-storage failures, even when some results were saved. The source indexes cover
-a limited set of listings, so absence from a scan leaves the stored listing as
-it was. Use **Mark gone** in `/admin` to deactivate a listing and **Restore**
-to reactivate it. Scrapes can still refresh a hidden listing's details.
-The 20-hour iBilik detail refresh window starts at the last successful
-detail check.
+## Run locally
 
-## Storage
+Use Node.js 22 or newer. `npm run demo` covers the usual case. For the individual steps:
 
-With no env vars set, data lives in `.data/*.json` (gitignored) — fine for
-local-only use. Set `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` and both the app and
-the scraper switch to Supabase, which is what the deployed site uses.
-
-Before the next Supabase scrape, apply the updated [schema](supabase/schema.sql)
-in the SQL editor. It adds a private function that saves each batch of rentals
-and their price changes together. A failed batch can be retried.
-
-When upgrading a local JSON store, stop the older app and any running or
-scheduled scraper (including the Mac job). Restart them on the updated version.
-The first successful write imports `listings.json` and `price-history.json`
-into `.data/listings-store.json`. Older versions still write to the original
-files, while the updated app reads the new snapshot.
-
-## Deploying (one-time, ~15 minutes)
-
-1. **Supabase**: create a free project at supabase.com → SQL editor → paste and run
-   `supabase/schema.sql`. Grab *Project Settings → API*: the URL and the
-   `service_role` key. (Re-running the file on an existing project is safe — it
-   also applies column upgrades, so do that after pulling schema changes.)
-2. **Local `.env.local`**: set `SUPABASE_URL`,
-   `SUPABASE_SERVICE_KEY`, `SITE_PASSWORD`, `ADMIN_USERNAME`. Run `npm run scrape`
-   once to fill the DB.
-3. **Vercel**: push this repo to GitHub → vercel.com → *Import project* → add the same
-   four env vars → deploy. The site reads Supabase live, so scrapes appear without
-   redeploying.
-4. **Refresh options** (both can use the same DB):
-   - *GitHub Actions*: enable the [Scrape listings workflow](.github/workflows/scrape.yml)
-     in your copy and add `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` as repository
-     Actions secrets. Start it manually from **Actions → Scrape listings**.
-     It runs iBilik and Mudah if iBilik is reachable from the runner, or Mudah alone.
-     Set both secrets to keep the output after the runner exits.
-   - *This Mac* (reliable fallback): `./scripts/install-launchd.sh` — daily at 09:23,
-     logs to `.data/scrape.log`.
-
-Note: Supabase free projects pause after ~7 days without API traffic; a working daily
-scrape keeps the project awake.
-
-## How the pieces fit
-
-```
-GitHub Actions manual ┐
-Mac launchd job ──────┼─► scripts/scrape.ts ─► Supabase ◄─ Next.js on Vercel
-manual npm run scrape ┘    (adapters/*.ts)    (or .data/)   map + /admin
-                                                  ▲
-scripts/gtfs-ingest.ts ─► data/rail*.json ────────┴─ shipped with the app
+```sh
+npm ci
+npx playwright install --only-shell chromium
+npm run rentals:refresh     # Roomz, BeLive, MPSepang and SpeedHome into .data/
+npm run rentals:snapshot    # publish atlas/data/listings-snapshot.json
+npm run atlas:build
+npm run atlas:local-rentals # http://127.0.0.1:4181
 ```
 
-- `lib/railGraph.ts` — the commute engine (Dijkstra, transfers, headways, legs).
-- `lib/db.ts` — one storage interface, file + Supabase backends.
-- `scripts/adapters/ibilik.ts` — the source adapter pattern; add a new site by
-  implementing `listPage()` + `fetchDetail()` and registering it in `scrape.ts`.
-- Scraping is polite: ~1 request / 1.6 s with jitter, retries with backoff,
-  personal use only.
+| To try | What to set up |
+| --- | --- |
+| One source only | `npm run rentals:roomz`, `rentals:belive`, `rentals:sepang` or `rentals:speedhome` |
+| SpeedHome on Linux | Run `npx playwright install-deps chromium` once. SpeedHome refuses most cloud and CI networks |
+| A different transit date | `npm run atlas:rebuild-network -- --service-date YYYY-MM-DD`. [Steps](atlas/README.md#rebuild-the-transit-network) |
+| The private tracker | `npm run dev` on port 3000. [Private tracker](docs/private-tracker.md) |
+
+### Run the checks
+
+```sh
+npm run rentals:test        # publisher readers and the snapshot
+npm run scrape:test         # private tracker scraper and storage
+npm run atlas:build && npm run atlas:test   # routing tests and a Chromium walkthrough
+npx tsc --noEmit
+```
+
+## Private tracker
+
+The root Next.js app is a password-protected workspace. It adds iBilik, Mudah and SpeedHome from the scraper, a shortlist, WhatsApp outreach, a `/tracker` pipeline and manual listings. It stores data in Supabase when configured, or in the ignored `.data/` folder. Run `npm run scrape` to refresh it. [Setup and commands](docs/private-tracker.md) · [How to use it](HOWTO.md)
+
+## Project links and credits
+
+- **Source.** [Pinpad map](atlas) · [Commute engine](lib/railGraph.ts) · [Publisher readers](scripts/rental-sources) · [Private tracker scraper](scripts/scrape.ts)
+- **Decisions and research.** [Decision log](docs/DECISIONS.md) · [Open questions](docs/FEATURES.md) · [Malaysian rental source survey](docs/data/malaysia-rental-platforms.md) · [Contributing](CONTRIBUTING.md)
+- **Transit and maps.** Prasarana Malaysia and Rapid KL GTFS through data.gov.my under CC BY 4.0. Map tiles, places and walking paths © OpenStreetMap contributors under the ODbL, through OpenFreeMap, OpenMapTiles and FOSSGIS OSRM. [Map data credits](atlas/public/credits.html)
+- **Listings.** Rents, locations and links come from each publisher's public pages, and every listing links back to its original ad. The DBKL catalogue is published under Creative Commons Attribution. Sample rentals are fictional, with illustrative photographs from Unsplash.
+- **Built by** [mkuangdotcom](https://github.com/mkuangdotcom).
+
+## License
+
+No license has been chosen yet, so all rights are reserved. Hosting and code licensing are open decisions in [decision 003](docs/DECISIONS.md#003-launch-an-account-free-map-with-a-dated-snapshot). Listing content belongs to its publishers.

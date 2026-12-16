@@ -93,7 +93,7 @@ test("reads public room picker options with their own availability and advertise
 });
 
 test("updates snapshots atomically and preserves a prior snapshot on an incomplete refresh", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "staykl-belive-"));
+  const directory = await mkdtemp(join(tmpdir(), "pinpad-belive-"));
   const output = join(directory, "belive.json");
   try {
     const initial = await refreshBeLive(output, async () => page(available), [path]);

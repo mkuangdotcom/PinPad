@@ -1,6 +1,6 @@
-# Malaysian rental sources for StayKL
+# Malaysian rental sources for Pinpad
 
-Field check on 12 December 2026, Malaysia time. This inventory covers named sources found in StayKL’s first README and the maintainer’s research roadmap, plus Malaysian portals, local operators, campus boards and public housing schemes found during the check. It is a survey of identifiable public sites. Private groups, individual agents and every local landlord cannot be enumerated.
+Field check on 12 December 2026, Malaysia time. This inventory covers named sources found in Pinpad’s first README and the maintainer’s research roadmap, plus Malaysian portals, local operators, campus boards and public housing schemes found during the check. It is a survey of identifiable public sites. Private groups, individual agents and every local landlord cannot be enumerated.
 
 The [first project README](https://github.com/mkuangdotcom/StayKL/blob/e06b9d9f41a87de28863446d6bc7a31f90b23d95/README.md) named iBilik first, Mudah and SPEEDHOME for phase two, and Facebook and WhatsApp for manual entries. The later research PDF compared Trainside and Trovit and identified PropertyGuru and iProperty for further investigation. It also proposed keeping minimal fields and linking renters to the original advertiser.
 

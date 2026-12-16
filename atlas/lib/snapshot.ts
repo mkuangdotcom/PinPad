@@ -1,7 +1,8 @@
 import raw from "../data/homes.json";
 
 import catalogue from "../data/rental-sources.json";
-import { validateRentalSources } from "./rental-sources.mjs";
+import listings from "../data/listings-snapshot.json";
+import { validateListingSnapshot, validateRentalSources } from "./rental-sources.mjs";
 
 export type Home = Omit<(typeof raw.homes)[number], "photo"> & {
   photo?: string;
@@ -17,6 +18,17 @@ export type Home = Omit<(typeof raw.homes)[number], "photo"> & {
 
 export function readRentalSources(): { checkedAt: string; homes: Home[] } {
   return validateRentalSources(catalogue, "programme");
+}
+
+export type ListingSnapshot = {
+  scrapedAt: string;
+  sources: { name: string; checkedAt: string; count: number }[];
+  homes: Home[];
+};
+
+export function readListingSnapshot(): ListingSnapshot {
+  const { scrapedAt, sources, homes } = validateListingSnapshot(listings);
+  return { scrapedAt, sources, homes };
 }
 const homeFields = [
   "id",

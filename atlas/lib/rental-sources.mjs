@@ -66,15 +66,18 @@ export function isPublisherPhoto(publisher, value) {
   return publisher === "MPSepang" && /^https:\/\/epharta\.mpsepang\.gov\.my\/iklan\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$/i.test(value);
 }
 
+function validTimestamp(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(value)
+    && validDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+}
+
 export function validateRentalSources(snapshot, kind) {
   if (kind !== "programme" && kind !== "listing") throw Error("Unknown rental source");
   const programme = kind === "programme";
   if (!fieldsMatch(snapshot, ["schemaVersion", "checkedAt", "homes"])
     || snapshot.schemaVersion !== 1 || !Array.isArray(snapshot.homes)
     || (programme && !snapshot.homes.length)
-    || typeof snapshot.checkedAt !== "string"
-    || !/^\d{4}-\d{2}-\d{2}T\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(snapshot.checkedAt)
-    || !validDate(snapshot.checkedAt.slice(0, 10)) || !Number.isFinite(Date.parse(snapshot.checkedAt))) {
+    || !validTimestamp(snapshot.checkedAt)) {
     throw Error("Invalid rental source snapshot");
   }
   const ids = new Set();
@@ -112,6 +115,38 @@ export function validateRentalSources(snapshot, kind) {
       throw Error("Invalid rental source record");
     }
     ids.add(home.id);
+  }
+  return snapshot;
+}
+
+export const SNAPSHOT_PUBLISHERS = ["SpeedHome", "Roomz", "BeLive", "MPSepang"];
+// Malaysian mobile and landline numbers, with or without the country code and separators.
+export const PHONE_LIKE = /\+?6?0[\s-]?(?:1\d|[3-9])(?:[\s-]?\d){7,8}/;
+const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+const SNAPSHOT_TEXT = ["name", "area", "type", "priceBasis"];
+
+// The committed listing snapshot keeps listing facts and original links only:
+// no photos and no contact details.
+export function validateListingSnapshot(snapshot) {
+  if (!fieldsMatch(snapshot, ["schemaVersion", "scrapedAt", "sources", "homes"])
+    || snapshot.schemaVersion !== 1 || !validTimestamp(snapshot.scrapedAt)
+    || !Array.isArray(snapshot.sources) || !Array.isArray(snapshot.homes)) {
+    throw Error("Invalid listing snapshot");
+  }
+  const names = new Set();
+  for (const source of snapshot.sources) {
+    if (!fieldsMatch(source, ["name", "checkedAt", "count"]) || !SNAPSHOT_PUBLISHERS.includes(source.name)
+      || names.has(source.name) || !validTimestamp(source.checkedAt)
+      || Date.parse(source.checkedAt) > Date.parse(snapshot.scrapedAt)
+      || source.count !== snapshot.homes.filter((home) => home?.source?.name === source.name).length) {
+      throw Error("Invalid listing snapshot source");
+    }
+    names.add(source.name);
+  }
+  validateRentalSources({ schemaVersion: 1, checkedAt: snapshot.scrapedAt, homes: snapshot.homes }, "listing");
+  if (snapshot.homes.some((home) => !names.has(home.source.name) || Object.hasOwn(home, "photos")
+    || SNAPSHOT_TEXT.some((field) => PHONE_LIKE.test(home[field]) || EMAIL_LIKE.test(home[field])))) {
+    throw Error("Invalid listing snapshot record");
   }
   return snapshot;
 }

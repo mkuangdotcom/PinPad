@@ -1,5 +1,6 @@
 "use client";
 
+import { useNow } from "@/lib/useNow";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Listing, Outreach, OutreachStatus, RoomType, Source } from "@/lib/types";
@@ -385,6 +386,7 @@ function ListingRow({
   lineColors: Record<string, string>;
   lineNames: Record<string, string>;
 }) {
+  const now = useNow();
   /* a <select> can't live inside a <button>, so the row is a div with button semantics */
   return (
     <div
@@ -442,7 +444,7 @@ function ListingRow({
           <span className="shrink-0">· {l.minTermMonths}mo min</span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          {l.isActive && Date.now() - new Date(l.firstSeen).getTime() < 864e5 && (
+          {l.isActive && now - new Date(l.firstSeen).getTime() < 864e5 && (
             <span className="rounded bg-[#22a06b]/15 px-1.5 py-px text-[9.5px] font-semibold uppercase tracking-wide text-[#3ecf8e]">
               new
             </span>
@@ -524,36 +526,30 @@ function DestinationSearch({
   onPick: (pos: { lat: number; lng: number }, label?: string) => void;
 }) {
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<{ name: string; lat: number; lng: number }[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [found, setFound] = useState<{ query: string; results: { name: string; lat: number; lng: number }[] } | null>(null);
+  const query = q.trim();
+  const searching = query.length >= 3;
+  const results = searching && found?.query === query ? found.results : [];
+  const busy = searching && found?.query !== query;
 
   useEffect(() => {
-    const query = q.trim();
-    if (query.length < 3) {
-      setResults([]);
-      setBusy(false);
-      return;
-    }
-    setBusy(true);
+    if (!searching) return;
     let stale = false;
     const t = setTimeout(() => {
       fetch(`/api/geocode?q=${encodeURIComponent(query)}`)
         .then((r) => r.json())
         .then((d) => {
-          if (!stale) setResults(d.results ?? []);
+          if (!stale) setFound({ query, results: d.results ?? [] });
         })
         .catch(() => {
-          if (!stale) setResults([]);
-        })
-        .finally(() => {
-          if (!stale) setBusy(false);
+          if (!stale) setFound({ query, results: [] });
         });
     }, 400);
     return () => {
       stale = true;
       clearTimeout(t);
     };
-  }, [q]);
+  }, [query, searching]);
 
   return (
     <div className="relative mt-1.5">
@@ -575,7 +571,6 @@ function DestinationSearch({
                 onClick={() => {
                   onPick({ lat: r.lat, lng: r.lng }, r.name.split(",").slice(0, 2).join(","));
                   setQ("");
-                  setResults([]);
                 }}
               >
                 {r.name}

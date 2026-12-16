@@ -430,7 +430,7 @@ test("Mudah maps the retired apartment URL and verifies paging and search filter
 
 test("file upsert honors operator availability and favorites changed during a scrape", async () => {
   const cwd = process.cwd();
-  const scratch = mkdtempSync(join(tmpdir(), "staykl-scraper-test-"));
+  const scratch = mkdtempSync(join(tmpdir(), "pinpad-scraper-test-"));
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
   try {
