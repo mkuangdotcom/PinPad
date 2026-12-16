@@ -195,6 +195,7 @@ export const mudah: SourceAdapter = {
       address: ad.locationLabel ?? null,
       lat: pin.lat,
       lng: pin.lng,
+      pinPrecision: "area",
       photos,
       furnished: null,
       availableFrom: null,

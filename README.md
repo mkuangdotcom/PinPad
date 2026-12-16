@@ -46,7 +46,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and the PR workflow,
   the current filter.
 - **Sources**: the scraper supports iBilik (area-level pins when the ad gives no
   address, shown without station walks), mudah.my (rooms and apartments with
-  area-centroid pins) and SpeedHome (exact pins and structured tenancy fields).
+  area-centroid pins, also shown without station walks) and SpeedHome (exact pins and structured tenancy fields).
   Use the quick-add form at `/admin` for manual listings.
 
 One account gates the site: `ADMIN_USERNAME` + `SITE_PASSWORD`. Everything runs on
