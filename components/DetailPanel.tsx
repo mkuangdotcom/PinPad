@@ -169,7 +169,7 @@ export function DetailPanel({
             {unverifiedPin
               ? "Location unverified. Choose a building pin to see the station walk."
               : areaPin
-                ? `Area-level location${l.area ? ` (${l.area})` : ""}. The ad gives no address, so there is no station walk. Move the pin to the building to see one.`
+                ? `Area-level location${l.area ? ` (${l.area})` : ""}. The source gives no exact location, so there is no station walk. Move the pin to the building to see one.`
                 : notes}
           </p>
         )}

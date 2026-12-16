@@ -70,6 +70,12 @@ test("a scrape keeps a pin placed by hand and still updates the rest of the list
     const rows = new Map((await db.listListings()).map((row) => [row.id, row]));
     const moved = rows.get("ibilik_fictional");
     assert.deepEqual([moved?.lat, moved?.lng, moved?.pinPrecision, moved?.priceRm], [3.1462, 101.6283, "manual", 650]);
+    const walk = [{ stationId: "fictional-station", walkMin: 5, meters: 400, routed: true }];
+    await db.setWalkEntries("ibilik_fictional", walk);
+    await db.setWalkEntries("ibilik_other", walk);
+    await db.setWalkEntries("kept", walk);
+    await db.clearWalkEntries(["ibilik_fictional", "ibilik_other"]);
+    assert.deepEqual(Object.keys(await db.getWalkCache()), ["kept"]);
     const other = rows.get("ibilik_other");
     assert.deepEqual([other?.lat, other?.lng, other?.pinPrecision], [3.2, 101.7, "area"]);
   } finally {
