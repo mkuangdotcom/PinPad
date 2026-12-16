@@ -6,7 +6,7 @@ Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysi
 
 ![Pinpad with a First Avenue destination: the commute filter at 45 minutes, the commute area at 60 minutes, seven rentals in reach and a preview showing a 4-minute walk to Bukit Bintang MRT Entrance A](docs/images/map.jpg)
 
-![Pinpad with 3D buildings on: tilted Kuala Lumpur map with extruded footprints, commute area shading and rental pins at a 45-minute filter](docs/images/map-3d.jpg)
+![Pinpad with 3D buildings on: tilted Kuala Lumpur map showing extruded city blocks, coloured MRT and LRT lines, commute area shading and rental pins](docs/images/map-3d.jpg)
 
 ## Why it matters
 
