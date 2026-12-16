@@ -89,7 +89,7 @@ test("skips an ad without a linked building when its pin is far from the searche
 });
 
 test("keeps the last successful Roomz file when a page breaks and expires it after 72 hours", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "staykl-roomz-"));
+  const dir = await mkdtemp(join(tmpdir(), "pinpad-roomz-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, "roomz.json");
   const pages = new Map([
@@ -150,7 +150,7 @@ test("keeps the last successful Roomz file when a page breaks and expires it aft
 });
 
 test("lets a later area keep an unlinked ad that an earlier area rejected, without fetching it again", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "staykl-roomz-areas-"));
+  const dir = await mkdtemp(join(tmpdir(), "pinpad-roomz-areas-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, "roomz.json");
   const cheras = { name: "Cheras, WP Kuala Lumpur", lat: 3.1045, lng: 101.7322, radiusKm: 5 };

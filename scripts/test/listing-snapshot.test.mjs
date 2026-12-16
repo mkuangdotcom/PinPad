@@ -27,7 +27,7 @@ const speedhome = (checkedAt) => ({
 });
 
 test("publishes listing facts without photos or phone numbers and keeps sources that were not refreshed", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "staykl-listing-snapshot-"));
+  const dir = await mkdtemp(join(tmpdir(), "pinpad-listing-snapshot-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const output = join(dir, "listings-snapshot.json");
   await writeFile(join(dir, "roomz.json"), JSON.stringify(roomz("2026-12-15T14:00:00.000Z", "Room 012-345 6789 Fictional Court 03-1234 5678 a@b.co")));

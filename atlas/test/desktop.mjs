@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { chromium } from "playwright";
 
 const server = spawn(process.execPath, ["atlas/preview.mjs"], {
-  env: { ...process.env, STAYKL_ATLAS_PORT: "0" },
+  env: { ...process.env, PINPAD_ATLAS_PORT: "0" },
   stdio: ["ignore", "pipe", "inherit"],
 });
 const lines = createInterface({ input: server.stdout });

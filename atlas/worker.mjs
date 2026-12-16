@@ -26,7 +26,7 @@ export async function resolvePin(request) {
       const response = await fetch(url, {
         redirect: "manual",
         signal: deadline,
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; StayKL/1.0)" },
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; Pinpad/1.0)" },
       });
       await response.body?.cancel();
       const next = response.headers.get("location");

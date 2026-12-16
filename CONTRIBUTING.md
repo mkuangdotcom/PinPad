@@ -1,4 +1,4 @@
-# Contributing to StayKL
+# Contributing to Pinpad
 
 Read [AGENTS.md](AGENTS.md), the [decision log](docs/DECISIONS.md) and the
 [desktop feature proposals](docs/FEATURES.md) for the work you’re proposing.

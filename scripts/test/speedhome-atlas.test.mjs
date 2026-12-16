@@ -19,7 +19,7 @@ test("uses the original card URL when titles differ and rejects an ambiguous pro
 });
 
 test("keeps one local record per ad and the last successful refresh if a page breaks", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "staykl-speedhome-"));
+  const dir = await mkdtemp(join(tmpdir(), "pinpad-speedhome-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, "speedhome.json");
   const adapter = {

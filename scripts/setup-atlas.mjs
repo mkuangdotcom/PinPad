@@ -18,7 +18,7 @@ function runNode(args) {
   return result.status ?? 1;
 }
 const npm = process.env.npm_execpath;
-const stamp = "node_modules/.staykl-demo-lock";
+const stamp = "node_modules/.pinpad-demo-lock";
 const lock = createHash("sha256").update(readFileSync("package-lock.json"))
   .update([process.platform, process.arch, process.versions.modules].join("/")).digest("hex");
 

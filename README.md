@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/header.jpg" alt="Pinpad: find a Kuala Lumpur rental by the commute, not just the rent. Rentals on one map with the walk to the station and the door-to-door trip by rail and bus."></p>
 
-Pinpad (formerly StayKL) is a rental finder for Kuala Lumpur. It puts rentals from several Malaysian publishers on one map, measures the walk from each home to the nearest station, and estimates the door-to-door trip by rail and bus to the place you commute to. A private tracker in the same repository adds a login, outreach notes and more sources.
+Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysian publishers on one map, measures the walk from each home to the nearest station, and estimates the door-to-door trip by rail and bus to the place you commute to. A private tracker in the same repository adds a login, outreach notes and more sources.
 
 [Data snapshot](#data-snapshot) · [Try it](#try-it) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Private tracker](#private-tracker)
 

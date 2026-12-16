@@ -4,7 +4,7 @@ The account-free desktop atlas is a separate Next.js static export. It opens to 
 
 ## Start from a fresh clone
 
-With Node.js 22 or newer, run `npm run demo` from the repository folder and open the URL printed in the terminal. The command installs dependencies and the Playwright Chromium headless shell, fetches live listings and builds the local atlas. The first run needs internet access. A later source failure is reported in the map, alongside any still-current offers. Set `STAYKL_ATLAS_PORT` if you need a fixed port.
+With Node.js 22 or newer, run `npm run demo` from the repository folder and open the URL printed in the terminal. The command installs dependencies and the Playwright Chromium headless shell, fetches live listings and builds the local atlas. The first run needs internet access. A later source failure is reported in the map, alongside any still-current offers. Set `PINPAD_ATLAS_PORT` if you need a fixed port.
 
 On a fresh Linux machine, Chromium may need system libraries to open SpeedHome. If Playwright reports missing libraries, run `npx playwright install-deps chromium` from the repository after the first setup, then rerun `npm run demo`. [Playwright Linux setup](https://playwright.dev/docs/browsers#install-system-dependencies)
 
@@ -17,7 +17,7 @@ npm run atlas:build
 npm run atlas:preview
 ```
 
-Open the [atlas](http://127.0.0.1:4181/), [Kajang example](http://127.0.0.1:4181/?dataset=sample&line=KGL), or [keyboard destination picker](http://127.0.0.1:4181/?search=1). For hot reload run `npm run atlas:dev` on the same port, or set `STAYKL_ATLAS_PORT`. Both preview commands bind to loopback and handle the same Google Maps short-link endpoint. Ordinary searches, explicit pin links, map tiles and journeys use local data. Shortened Maps links need an internet connection.
+Open the [atlas](http://127.0.0.1:4181/), [Kajang example](http://127.0.0.1:4181/?dataset=sample&line=KGL), or [keyboard destination picker](http://127.0.0.1:4181/?search=1). For hot reload run `npm run atlas:dev` on the same port, or set `PINPAD_ATLAS_PORT`. Both preview commands bind to loopback and handle the same Google Maps short-link endpoint. Ordinary searches, explicit pin links, map tiles and journeys use local data. Shortened Maps links need an internet connection.
 
 The sample Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Select Bayu Apartment in the sidebar to open its trip sheet and compare its walk to a Kajang station with the fastest journey to the destination. Choose **Browse rentals** to return to the list. Test different budgets in **Filters**. Covered Walks displays illustrative KLCC segments. The 3D switch uses available central KL and Sunway building footprints.
 
@@ -84,15 +84,15 @@ The command prints the archive directory under the ignored `.data/atlas-gtfs/` f
 
 ```sh
 npm run atlas:rebuild-network -- --service-date 2026-12-09 \
-  --feed-dir "$ATLAS_GTFS_DIR" --out /tmp/staykl-network.json
-cmp atlas/public/assets/network.json /tmp/staykl-network.json
+  --feed-dir "$ATLAS_GTFS_DIR" --out /tmp/pinpad-network.json
+cmp atlas/public/assets/network.json /tmp/pinpad-network.json
 ```
 
 Set `ATLAS_GTFS_DIR` to the printed directory, or to any directory containing the three original files named `rapid-rail-kl.zip`, `rapid-bus-mrtfeeder.zip` and `rapid-bus-kl.zip`. The same ZIP bytes and service date produce identical JSON. Run `npm run atlas:build` and `npm run atlas:test` after refreshing the network. Review cached walks if stops move or bus patterns change.
 
 ## Rebuild the Bukit Bintang entrance walks
 
-From the repository root, run `npm run atlas:rebuild-entrances`. The command reads the archived foot routes and entrance evidence in `data/station-entrances/` and writes `public/assets/entrance-walks.json` under `atlas/`. Pass `-- --out /tmp/staykl-entrance-walks.json` to compare a replay with the committed asset. The rebuild is offline and uses only public data. [Source evidence and route decisions](data/station-entrances/README.md)
+From the repository root, run `npm run atlas:rebuild-entrances`. The command reads the archived foot routes and entrance evidence in `data/station-entrances/` and writes `public/assets/entrance-walks.json` under `atlas/`. Pass `-- --out /tmp/pinpad-entrance-walks.json` to compare a replay with the committed asset. The rebuild is offline and uses only public data. [Source evidence and route decisions](data/station-entrances/README.md)
 
 ## Data and estimates
 
