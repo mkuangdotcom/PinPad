@@ -106,6 +106,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
     [attempt, setAttempt] = useState(0);
   const [filters, setFilters] = useState(defaults),
     [limit, setLimit] = useState(30),
+    [areaLimit, setAreaLimit] = useState(30),
     [sort, setSort] = useState("featured");
   const [destination, setDestination] = useState(initialDestination),
     [selectedId, setSelected] = useState(null);
@@ -146,9 +147,15 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
         setDataset(queryDataset(query, !!local));
         if (query.get("place") === "bandar-utama")
           setDestination({ ...DEFAULT_OFFICE, name: "Bandar Utama · First Avenue" });
-        const requestedLimit = Number(query.get("limit"));
-        if (Number.isInteger(requestedLimit) && requestedLimit >= MIN_TRAVEL_TIME && requestedLimit <= MAX_TRAVEL_TIME)
-          setLimit(requestedLimit);
+        const minutesParam = (name) => {
+          const value = Number(query.get(name));
+          return Number.isInteger(value) && value >= MIN_TRAVEL_TIME && value <= MAX_TRAVEL_TIME ? value : null;
+        };
+        const requestedLimit = minutesParam("limit");
+        if (requestedLimit) setLimit(requestedLimit);
+        // Older links set one limit for both, so the area starts from it.
+        const requestedArea = minutesParam("area") ?? requestedLimit;
+        if (requestedArea) setAreaLimit(requestedArea);
         if (next.lines.has(query.get("line")))
           setFilters({ ...defaults, line: query.get("line") });
         if (query.get("search") === "1") setModal("search");
@@ -434,10 +441,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                       </p>
                     </>
                   )}
-                  <div className="timeSlider" style={{
-                    "--progress": `${travelProgress * 100}%`,
-                    "--area-gradient": showArea ? areaGradient : undefined,
-                  }}>
+                  <div className="timeSlider" style={{ "--progress": `${travelProgress * 100}%` }}>
                     <input
                       ref={limitSlider}
                       id="limit"
@@ -459,6 +463,34 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                   onClick={() => setShowArea(value => !value)}>
                   Commute area <span className="switch" aria-hidden="true" />
                 </button>
+                {showArea && (
+                  <div className="areaLimit">
+                    <div className="timeHead">
+                      <label htmlFor="area-limit">Area within</label>
+                      <output htmlFor="area-limit" aria-hidden="true">
+                        {areaLimit} min
+                      </output>
+                    </div>
+                    <div className="timeControl">
+                      <div className="timeSlider" style={{ "--area-gradient": areaGradient }}>
+                        <input
+                          id="area-limit"
+                          type="range"
+                          min={MIN_TRAVEL_TIME}
+                          max={MAX_TRAVEL_TIME}
+                          step={1}
+                          value={areaLimit}
+                          aria-valuetext={`${areaLimit} minutes`}
+                          onChange={(event) => setAreaLimit(event.target.valueAsNumber)}
+                        />
+                      </div>
+                      <div className="timeBounds" aria-hidden="true">
+                        <span>{MIN_TRAVEL_TIME} min</span>
+                        <span>{MAX_TRAVEL_TIME} min</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </section>
               <section className="listHead">
                 <div>
@@ -545,8 +577,10 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
                       {access && (
                         <span className="rowStation">
                           <Icon name="walk" />
-                          {accessMinutes(access)} to {accessTitle(access)}
-                          {access.entranceUnverified && " · Entrance unverified"}
+                          <span>
+                            {accessMinutes(access)} to {accessTitle(access)}
+                            {access.entranceUnverified && " · Entrance unverified"}
+                          </span>
                         </span>
                       )}
                       <span className="rowMeta">
@@ -623,7 +657,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
         {data ? (
           <AtlasMap
             showArea={showArea}
-            limit={limit}
+            areaLimit={areaLimit}
             data={data}
             routing={routing}
             matches={results}
@@ -747,7 +781,8 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt }) 
           </p>
           <p>
             <strong>Commute area.</strong> The light shading shows where the estimated
-            journey fits your limit. Green marks shorter trips, through yellow to red
+            journey fits the Area within limit, which is separate from the Commute time
+            filter for rentals. Green marks shorter trips, through yellow to red
             for longer trips. Each rental uses its own starting walk.
           </p>
           <p>

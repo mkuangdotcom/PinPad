@@ -13,7 +13,7 @@ import { rentalPrice } from "./RentalDetails";
 export default function AtlasMap({
   data,
   routing,
-  limit,
+  areaLimit,
   showArea,
   matches,
   selected,
@@ -396,7 +396,7 @@ export default function AtlasMap({
             <Icon name="umbrella" />
             Covered Walks <span className="switch" />
           </button>
-          <TravelArea map={map} graph={data.graph} routing={routing.routing} limit={limit} enabled={showArea} />
+          <TravelArea map={map} graph={data.graph} routing={routing.routing} limit={areaLimit} enabled={showArea} />
           {covered && (
             <div id="coverNote">
               Sample KLCC paths · Other coverage unknown{" "}
