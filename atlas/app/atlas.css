@@ -85,12 +85,24 @@ h3,
 p {
   margin: 0;
 }
+.sidebarToggle {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  margin-left: -10px;
+  border-radius: 8px;
+}
+.sidebarToggle svg {
+  width: 18px;
+  height: 18px;
+}
 .bar {
   height: 68px;
   display: flex;
   align-items: center;
-  padding: 0 26px;
-  gap: 24px;
+  padding: 0 26px 0 16px;
+  gap: 16px;
   background: #fffefa;
   border-bottom: 1px solid var(--line);
   position: relative;
@@ -194,7 +206,35 @@ main {
 }
 .setup {
   padding: 24px 22px 19px;
-  border-bottom: 1px solid var(--line);
+  flex: none;
+  min-height: 0;
+  overflow: hidden;
+}
+.browseSplit {
+  position: relative;
+  flex: none;
+  height: 11px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  cursor: ns-resize;
+  padding: 0;
+  touch-action: none;
+}
+.browseSplit:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 36px;
+  height: 3px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: #c5cdc4;
+}
+.browseSplit:hover,
+.browseSplit:focus-visible {
+  background: #d7e6dc;
 }
 h1,
 .dlgHead h2,
@@ -1807,8 +1847,12 @@ dialog p {
   }
   .setup {
     grid-row: span 2;
+    height: auto !important;
     overflow: auto;
     border-right: 1px solid var(--line);
+  }
+  .browseSplit {
+    display: none;
   }
   .setup h1 {
     font-size: 23px;

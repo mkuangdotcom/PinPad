@@ -117,7 +117,10 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
     [selectedId, setSelected] = useState(null);
   const [sheet, setSheet] = useState(false),
     [stationWalk, setStationWalk] = useState(true),
+    [sidebarOpen, setSidebarOpen] = useState(true),
+    [setupHeight, setSetupHeight] = useState(null),
     [modal, setModal] = useState("");
+  const setupPane = useRef(null);
   const [showArea, setShowArea] = useState(true);
   const [picking, setPicking] = useState(false);
   const hasListingSnapshot = listingSnapshot.homes.length > 0;
@@ -333,6 +336,41 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
     setPicking(false);
     setSheet(true);
   }
+  function dragSetup(event) {
+    if (event.button !== 0) return;
+    const setup = setupPane.current;
+    if (!setup) return;
+    const startY = event.clientY;
+    const start = setup.getBoundingClientRect().height;
+    const max = setup.scrollHeight;
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    function move(nextEvent) {
+      const next = start + (nextEvent.clientY - startY);
+      setSetupHeight(Math.max(0, Math.min(max, next)));
+    }
+    function end() {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+    }
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  }
+  function nudgeSetup(event) {
+    const setup = setupPane.current;
+    if (!setup) return;
+    const current = setup.getBoundingClientRect().height;
+    const max = setup.scrollHeight;
+    const step = event.shiftKey ? 80 : 28;
+    if (event.key === "ArrowUp") setSetupHeight(Math.max(0, current - step));
+    else if (event.key === "ArrowDown") setSetupHeight(Math.min(max, current + step));
+    else if (event.key === "Home") setSetupHeight(0);
+    else if (event.key === "End") setSetupHeight(max);
+    else return;
+    event.preventDefault();
+  }
   function chooseDataset(next) {
     const url = new URL(location.href);
     if (!localSnapshot && next === defaultDataset(false, hasListingSnapshot)) url.searchParams.delete("dataset");
@@ -349,6 +387,16 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
   return (
     <>
       <header className="bar">
+        <button
+          type="button"
+          className="sidebarToggle"
+          aria-expanded={sidebarOpen}
+          aria-controls="sidebar"
+          aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          onClick={() => setSidebarOpen((open) => !open)}
+        >
+          <Icon name="menu" />
+        </button>
         <Brand />
         <span className="city">
           <Icon name="globe" />
@@ -373,7 +421,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
         </button>
       </header>
       <main>
-        <aside id="sidebar" aria-label="Rental browser">
+        <aside id="sidebar" aria-label="Rental browser" hidden={!sidebarOpen}>
           {showingSheet ? (
             <TripSheet
               data={data}
@@ -388,7 +436,12 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
             />
           ) : (
             <div id="browse">
-              <section className="setup">
+              <section
+                className="setup"
+                ref={setupPane}
+                style={setupHeight === null ? undefined : { height: setupHeight }}
+                inert={setupHeight === 0 ? true : undefined}
+              >
                 <h1>Your commute</h1>
                 <button className="where" onClick={search} disabled={!data}>
                   <span className="destTarget" aria-hidden>
@@ -517,6 +570,18 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
                   </div>
                 )}
               </section>
+              <div
+                className="browseSplit"
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="Adjust space for rentals"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={setupHeight === null ? 100 : setupHeight === 0 ? 0 : 50}
+                tabIndex={0}
+                onPointerDown={dragSetup}
+                onKeyDown={nudgeSetup}
+              />
               <section className="listHead">
                 <div>
                   <h2>Rentals in reach</h2>

@@ -138,6 +138,11 @@ const paths: Record<string, ReactNode> = {
       <path d="M20 12H5m6-6-6 6 6 6" />
     </>
   ),
+  menu: (
+    <>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </>
+  ),
   list: (
     <>
       <path d="M8 6h13M8 12h13M8 18h13M3 6h.2M3 12h.2M3 18h.2" />
