@@ -16,7 +16,7 @@ A walk estimate is only as good as the pin. Pinpad shows a station walk only whe
 
 ## Data snapshot
 
-**Last scraped 17 December 2026, 1:00 PM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. The rental list shows each publisher's count. Each listing links to the original ad. The snapshot leaves out contact details. Check the original ad for availability.
+**Last scraped 17 December 2026, 1:00 PM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. Each listing links to the original ad. The snapshot leaves out contact details. Check the original ad for availability.
 
 | Source | In the snapshot | Location used for the commute |
 | --- | --- | --- |

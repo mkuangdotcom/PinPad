@@ -566,11 +566,6 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
                         Browse all {homes.length}
                       </button>
                     )}
-                    {showingSnapshot && listingSnapshot.sources.length > 0 && (
-                      <p className="localSourceSummary">
-                        {listingSnapshot.sources.map(({ name, count }) => `${name} ${count}`).join(" · ")}
-                      </p>
-                    )}
                     {showingLocal && unavailableSources.length > 0 && (
                       <p className="localSourceSummary" role="status">
                         {unavailableSources.map(({ name, status }) => name + " " + sourceStatuses[status].toLowerCase()).join(" · ")}

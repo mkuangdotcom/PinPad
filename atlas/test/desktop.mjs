@@ -498,9 +498,7 @@ try {
   assert(await page.locator(".row img").count() > 0);
   const snapshotSources = await page.locator(".rowSource").allInnerTexts();
   assert(snapshotSources.length > 0 && snapshotSources.every((name) => ["SpeedHome", "Roomz", "BeLive", "MPSepang", "Mudah", "iBilik"].includes(name.split(" · ")[0])));
-  const snapshotCounts = await page.locator(".localSourceSummary").innerText();
-  assert.match(snapshotCounts, /Mudah \d+/);
-  assert.match(snapshotCounts, /iBilik \d+/);
+  assert.equal(await page.locator(".localSourceSummary").count(), 0);
   await page.getByRole("button", { name: "Map data" }).click();
   const snapshotData = page.getByRole("dialog", { name: "About this map" });
   await snapshotData.getByText(/^Rental listings snapshot\. Last scraped /).waitFor();
