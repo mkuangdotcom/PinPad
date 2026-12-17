@@ -8,6 +8,7 @@ import { OUTREACH_STATUS_LABELS, ROOM_TYPE_LABELS, SOURCE_LABELS } from "@/lib/t
 import type { FilterState } from "@/lib/filters";
 import { fillTemplate, getTemplate, waLink } from "@/lib/contact";
 import type { Commute } from "@/lib/railGraph";
+import { PinpadMark } from "./PinpadMark";
 import { StatsPanel } from "./StatsPanel";
 import { RouteStrip } from "./RouteStrip";
 import type { ColorMode } from "./MapView";
@@ -65,8 +66,8 @@ export function Sidebar(p: Props) {
     <aside className="flex h-full w-full flex-col border-r border-edge bg-ink [@media(max-height:64rem)]:block [@media(max-height:64rem)]:overflow-y-auto">
       {/* brand */}
       <header className="flex items-center justify-between border-b border-edge px-4 py-3">
-        <h1 className="text-[17px] font-bold tracking-[0.14em]">
-          STAY<span className="text-accent">.</span>
+        <h1>
+          <PinpadMark />
         </h1>
         <div className="flex items-center gap-1.5">
           <Link href="/tracker" className="btn text-[12px]">

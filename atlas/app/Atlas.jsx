@@ -568,11 +568,6 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
                       </p>
                     )}
                   </div>
-                  {showingSnapshot && (
-                    <p className="scrapedAt">
-                      Last scraped <SourceCheckDate checkedAt={listingSnapshot.scrapedAt} dateStyle="time" />
-                    </p>
-                  )}
                   {(filters.line || filters.mode === "mrt") && (
                     <p id="resultScope">
                       {filters.line

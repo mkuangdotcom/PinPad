@@ -466,6 +466,11 @@ export default function AtlasMap({
         <button
           id="threeD"
           aria-label="3D buildings"
+          title={
+            threeD
+              ? "Ctrl-drag or right-click-drag up and down to tilt"
+              : "Show 3D buildings"
+          }
           aria-pressed={threeD}
           onClick={() => setThreeD(!threeD)}
         >

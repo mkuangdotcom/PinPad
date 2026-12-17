@@ -26,7 +26,7 @@ const speedhome = (checkedAt) => ({
   }],
 });
 
-test("publishes listing facts without photos or phone numbers and keeps sources that were not refreshed", async (t) => {
+test("publishes listing facts and photos without phone numbers and keeps sources that were not refreshed", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "pinpad-listing-snapshot-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const output = join(dir, "listings-snapshot.json");
@@ -38,8 +38,8 @@ test("publishes listing facts without photos or phone numbers and keeps sources 
   assert.deepEqual(first.snapshot.sources.map((source) => [source.name, source.count]), [["SpeedHome", 1], ["Roomz", 1]]);
   const room = first.snapshot.homes.find((home) => home.source.name === "Roomz");
   assert.equal(room.name, "Room Fictional Court");
-  assert.equal(Object.hasOwn(room, "photos"), false);
-  assert.equal(Object.hasOwn(room, "photoScope"), false);
+  assert.deepEqual(room.photos, [photo]);
+  assert.equal(room.photoScope, "listing");
 
   // SpeedHome failed this time; its earlier listings stay with their own date.
   await rm(join(dir, "speedhome.json"));
@@ -57,18 +57,19 @@ test("publishes listing facts without photos or phone numbers and keeps sources 
   validateListingSnapshot(JSON.parse(await readFile(output, "utf8")));
 });
 
-test("rejects published snapshots with photos, phone numbers, unknown sources or wrong counts", () => {
+test("rejects published snapshots with phone numbers, unknown sources or wrong counts", () => {
   const home = { ...roomz("2026-12-15T14:00:00.000Z").homes[0] };
-  delete home.photos;
-  delete home.photoScope;
   const valid = {
     schemaVersion: 1, scrapedAt: "2026-12-15T14:00:00.000Z",
     sources: [{ name: "Roomz", checkedAt: "2026-12-15T14:00:00.000Z", count: 1 }], homes: [home],
   };
   validateListingSnapshot(valid);
   validateListingSnapshot({ ...valid, homes: [{ ...home, name: "Fictional Residence @ Bukit Jalil" }] });
+  const withoutPhotos = { ...home };
+  delete withoutPhotos.photos;
+  delete withoutPhotos.photoScope;
+  validateListingSnapshot({ ...valid, homes: [withoutPhotos] });
   for (const broken of [
-    { ...valid, homes: [{ ...home, photos: [photo], photoScope: "listing" }] },
     { ...valid, homes: [{ ...home, name: "Call 0123456789" }] },
     { ...valid, homes: [{ ...home, name: "Call 03-1234 5678" }] },
     { ...valid, homes: [{ ...home, name: "Fictional room +6012-345 6789" }] },

@@ -12,6 +12,7 @@
     "atlas:dev": "node atlas/preview.mjs --dev",
     "atlas:build": "next build atlas",
     "atlas:preview": "node atlas/preview.mjs",
+    "atlas:deploy": "npx wrangler@4 pages deploy --cwd atlas --commit-dirty=true",
     "atlas:rebuild-network": "node --import tsx scripts/atlas-network.ts",
     "atlas:rebuild-entrances": "node --import tsx scripts/atlas-entrances.ts",
     "start": "next start",

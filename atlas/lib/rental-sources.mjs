@@ -125,8 +125,8 @@ export const PHONE_LIKE = /\+?6?0[\s-]?(?:1\d|[3-9])(?:[\s-]?\d){7,8}/;
 const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 const SNAPSHOT_TEXT = ["name", "area", "type", "priceBasis"];
 
-// The committed listing snapshot keeps listing facts and original links only:
-// no photos and no contact details.
+// The committed listing snapshot keeps listing facts, original links and
+// publisher photos. Contact details stay out.
 export function validateListingSnapshot(snapshot) {
   if (!fieldsMatch(snapshot, ["schemaVersion", "scrapedAt", "sources", "homes"])
     || snapshot.schemaVersion !== 1 || !validTimestamp(snapshot.scrapedAt)
@@ -144,7 +144,7 @@ export function validateListingSnapshot(snapshot) {
     names.add(source.name);
   }
   validateRentalSources({ schemaVersion: 1, checkedAt: snapshot.scrapedAt, homes: snapshot.homes }, "listing");
-  if (snapshot.homes.some((home) => !names.has(home.source.name) || Object.hasOwn(home, "photos")
+  if (snapshot.homes.some((home) => !names.has(home.source.name)
     || SNAPSHOT_TEXT.some((field) => PHONE_LIKE.test(home[field]) || EMAIL_LIKE.test(home[field])))) {
     throw Error("Invalid listing snapshot record");
   }

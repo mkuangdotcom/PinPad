@@ -1,10 +1,11 @@
-# How to use Stay
+# How to use Pinpad
 
-Stay is your private map of KL room & unit rentals, ranked by real door-to-door
-commute time. Refresh it with `npm run scrape` or the manual **Scrape listings**
-workflow; see [the private tracker guide](docs/private-tracker.md).
+Pinpad is your private map of KL room & unit rentals, ranked by real door-to-door
+commute time. Refresh it with `npm run scrape`; see
+[the private tracker guide](docs/private-tracker.md).
 
-**The site:** https://stay-eight-kappa.vercel.app
+Map: https://pinpad-kl.pages.dev
+Tracker: `npm run scrape` then `npm run dev`
 
 ---
 
@@ -121,9 +122,9 @@ listing's detail card too).
 - **Sources**: iBilik (area-level pins without a station walk when the ad gives no
   address), mudah.my rooms + apartments (area-level pins without a station walk), SpeedHome (exact pins, structured min-stay/gender), plus whatever you
   add manually.
-- **Refresh**: run **Scrape listings** manually in GitHub Actions, or set up
-  the optional Mac job for **9:23 AM MYT**. Use **Mark gone** in `/admin`
-  when a listing has gone, and **Restore** when it becomes available again.
+- **Refresh**: run `npm run scrape`, or set up the optional Mac job for
+  **9:23 AM MYT**. Use **Mark gone** in `/admin` when a listing has gone, and
+  **Restore** when it becomes available again.
 - **Commutes** use the official Prasarana GTFS schedules: scheduled ride times,
   half-headway waiting at boarding and transfers, feeder buses, and walking at
   4.6 km/h with a 1.35× street-detour factor. Listings near stations get real
@@ -142,6 +143,6 @@ listing's detail card too).
 
 ---
 
-*Ops notes (owner): code lives at github.com/mkuangdotcom/Stay; deploys via
-`vercel --prod`; scraper config in `scripts/config.ts`; see README.md for
-architecture and AGENTS.md for scraper specifics.*
+*Ops notes (owner): public map deploys with `npm run atlas:build` then
+`npm run atlas:deploy`; scraper config in `scripts/config.ts`; see README.md
+for architecture and AGENTS.md for scraper specifics.*

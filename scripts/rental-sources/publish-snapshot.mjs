@@ -20,8 +20,6 @@ async function readJson(path) {
 
 function publicRecord(home) {
   const record = { ...home };
-  delete record.photos;
-  delete record.photoScope;
   const clean = (text) => text.replace(new RegExp(PHONE_LIKE.source, "g"), "")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "").replace(/\s+/g, " ").trim();
   const area = clean(record.area) || "Klang Valley";

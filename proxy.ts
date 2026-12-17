@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sessionToken } from "@/lib/auth";
 
 /**
- * Whole-site password gate (free-tier replacement for Vercel's paid protection).
+ * Whole-site password gate for the local tracker.
  * Set SITE_PASSWORD in the environment to enable; unset = open (local dev).
  * Single account: ADMIN_USERNAME + SITE_PASSWORD (see app/api/auth).
  */

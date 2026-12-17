@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { PinpadMark } from "@/components/PinpadMark";
 import { hasAreaOnlyPin } from "@/lib/area-pin";
 import { hasUnverifiedMudahPin } from "@/lib/mudah-location";
 import type { Listing, Outreach, OutreachChannel, OutreachStatus, WalkCache } from "@/lib/types";
@@ -210,8 +211,8 @@ export function TrackerApp({ graphData }: { graphData: RailGraphData }) {
     <div className="h-dvh overflow-y-auto bg-ink">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-edge bg-ink/95 px-5 py-3 backdrop-blur">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-[15px] font-bold tracking-[0.14em]">
-            STAY<span className="text-accent">.</span>
+          <h1>
+            <PinpadMark size={24} textClassName="text-[15px] font-bold leading-none tracking-tight" />
           </h1>
           <span className="label">Outreach tracker</span>
         </div>

@@ -31,7 +31,7 @@ Personal KL rental-finder map (public atlas: Pinpad). See README.md for architec
   in `.data/` (gitignored); with them → Supabase. One interface: `lib/db.ts`.
 - **`atlas/data/listings-snapshot.json` is generated** by `npm run rentals:snapshot`
  from `.data/rental-sources/` — never hand-edit; refresh and re-run it. It must stay
- free of photos and contact details (`validateListingSnapshot`).
+ free of contact details (`validateListingSnapshot`). Publisher photos stay in.
 - **`data/rail*.json` are generated** by `npm run ingest:gtfs` — never hand-edit;
   re-run the script instead. They include the MRT/LRT feeder-bus network
   (rapid-bus-mrtfeeder GTFS; headways derived from weekday departures). The commute

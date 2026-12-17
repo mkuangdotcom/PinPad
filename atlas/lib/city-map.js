@@ -45,7 +45,8 @@ export class CityMap {
       canvasContextAttributes: { antialias: true },
       fadeDuration: 0,
       renderWorldCopies: false,
-      pitchWithRotate: false,
+      pitchWithRotate: true,
+      maxPitch: 60,
     });
     this.ready = new Promise((resolve, reject) =>
       this.native.once("load", () => {
@@ -64,6 +65,12 @@ export class CityMap {
   }
   setup() {
     const m = this.native;
+    const reportPitch = () => {
+      this.el.dataset.pitch = String(Math.round(m.getPitch()));
+    };
+    m.on("pitch", reportPitch);
+    m.on("moveend", reportPitch);
+    reportPitch();
     m.addSource("commute-area", { type: "geojson", data: empty(), tolerance: 0 });
     m.addLayer({
       id: "commute-area-fill", type: "fill", source: "commute-area",

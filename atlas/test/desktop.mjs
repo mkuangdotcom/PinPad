@@ -255,7 +255,20 @@ try {
     "true",
   );
   await page.getByRole("button", { name: "3D buildings" }).click();
+  await page.waitForFunction(
+    () => document.getElementById("base")?.dataset.pitch === "52",
+  );
+  await page.locator(".maplibregl-canvas").focus();
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.up("Shift");
+  await page.waitForFunction(
+    () => document.getElementById("base")?.dataset.pitch === "42",
+  );
   await page.getByRole("button", { name: "3D buildings" }).click();
+  await page.waitForFunction(
+    () => document.getElementById("base")?.dataset.pitch === "0",
+  );
   await page.getByRole("button", { name: "Search or paste" }).click();
   await input.fill("48.86, 2.35");
   assert.match(await page.locator("#searchMessage").innerText(), /outside/);
@@ -490,9 +503,8 @@ try {
   assert.equal(await datasetPicker.inputValue(), "listings");
   assert.deepEqual(await datasetPicker.locator("option").evaluateAll((options) => options.map((option) => option.value)),
     ["listings", "sourced", "sample"]);
-  assert.match(await page.locator(".scrapedAt").innerText(),
-    /^Last scraped \d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2} [ap]m \(MYT\)$/);
-  assert.equal(await page.locator(".row img").count(), 0);
+  assert.equal(await page.locator(".scrapedAt").count(), 0);
+  assert(await page.locator(".row img").count() > 0);
   const snapshotSources = await page.locator(".rowSource").allInnerTexts();
   assert(snapshotSources.length > 0 && snapshotSources.every((name) => ["SpeedHome", "Roomz", "BeLive", "MPSepang"].includes(name.split(" · ")[0])));
   await page.getByRole("button", { name: "Map data" }).click();

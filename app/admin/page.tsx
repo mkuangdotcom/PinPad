@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { PinpadMark } from "@/components/PinpadMark";
 import { useSearchParams } from "next/navigation";
 import maplibregl, { Map as MLMap, Marker } from "maplibre-gl";
 import type { Listing, RoomType, Source } from "@/lib/types";
@@ -172,8 +173,8 @@ function Admin() {
     <div className="h-dvh overflow-y-auto bg-ink">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-edge bg-ink/95 px-5 py-3 backdrop-blur">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-[15px] font-bold tracking-[0.14em]">
-            STAY<span className="text-accent">.</span>
+          <h1>
+            <PinpadMark size={24} textClassName="text-[15px] font-bold leading-none tracking-tight" />
           </h1>
           <span className="label">Listings admin</span>
         </div>

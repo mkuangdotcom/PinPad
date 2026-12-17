@@ -18,8 +18,9 @@ const plexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Stay — KL rent radar",
+  title: "Pinpad — private rental workspace",
   description: "Personal map for hunting rentals along the KL rail network",
+  icons: { icon: { url: "/pinpad.svg", type: "image/svg+xml", sizes: "any" } },
 };
 
 export const viewport: Viewport = {

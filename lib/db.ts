@@ -1,6 +1,6 @@
 /**
  * Storage layer. Two backends behind one interface:
- *  - "supabase": when SUPABASE_URL + SUPABASE_SERVICE_KEY are set (production / Vercel)
+ *  - "supabase": when SUPABASE_URL + SUPABASE_SERVICE_KEY are set
  *  - "file":     local JSON under .data/ (development, or fully-local usage)
  * Server-side only — never import from client components.
  */

@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/header.jpg" alt="Pinpad: find a Kuala Lumpur rental by the commute, not just the rent. Rentals on one map with the walk to the station and the door-to-door trip by rail and bus."></p>
 
-Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysian publishers on one map, measures the walk from each home to the nearest station, and estimates the door-to-door trip by rail and bus to the place you commute to. A private tracker in the same repository adds a login, outreach notes and more sources.
+Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysian publishers on one map, measures the walk from each home to the nearest station, and estimates the door-to-door trip by rail and bus to the place you commute to. [Open the map](https://pinpad-kl.pages.dev). A private tracker in the same repository adds a login, outreach notes and more sources.
 
 [Data snapshot](#data-snapshot) · [Try it](#try-it) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Private tracker](#private-tracker)
 
@@ -16,19 +16,17 @@ A walk estimate is only as good as the pin. Pinpad shows a station walk only whe
 
 ## Data snapshot
 
-**Last scraped 15 December 2026, 10:06 PM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. Each listing links to the original ad. The snapshot leaves out listing photos and contact details. Check the original ad for availability.
+**Last scraped 17 December 2026, 11:14 AM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. Each listing links to the original ad. The snapshot leaves out contact details. Check the original ad for availability.
 
 | Source | In the snapshot | Location used for the commute |
 | --- | --- | --- |
-| [Roomz](https://roomz.asia/my/locations) | 195 rooms and whole units in six rail-side areas | Publisher pin at the named building |
+| [Roomz](https://roomz.asia/my/locations) | 197 rooms and whole units in six rail-side areas | Publisher pin at the named building |
 | [BeLive](https://www.belive.asia/our-rooms/near/near-klcc) | 8 co-living rooms | Building pin |
 | [MPSepang](https://epharta.mpsepang.gov.my/home/advertisement_premis) | 3 council flats with minimum monthly bids | Development pin |
 | [DBKL](https://archive.data.gov.my/data/ms_MY/dataset/ppr-pa-sewa-jual) | 4 housing programmes, checked 12 December 2026 (MYT) | Development pin |
-| [SpeedHome](https://speedhome.com/rent/kuala-lumpur) | Not in this snapshot. It blocks data-centre networks, so refresh it from a home connection | Publisher pin |
+| [SpeedHome](https://speedhome.com/rent/kuala-lumpur) | 141 rooms and units in Kuala Lumpur and Petaling Jaya | Publisher pin |
 
 To publish a new snapshot, run `npm run rentals:refresh`, then `npm run rentals:snapshot`. A source that fails keeps its earlier listings with their own scrape date.
-
-The same run refreshed the private tracker with 444 iBilik and 388 Mudah listings. Both publish only area-level locations, so they appear without station walks. They stay in the tracker's own store with contact numbers and never enter the snapshot. See [Private tracker](#private-tracker).
 
 ## Try it
 
@@ -65,9 +63,9 @@ flowchart LR
 
 - **Readers.** Each publisher has a reader that keeps the monthly rent, the original link and the publisher's location. Requests are paced at about one every 1.6 seconds, and ads read in the last 20 hours are reused. Roomz ads without a linked building, or sitting on a known geocoder fallback, are skipped. [Readers](scripts/rental-sources) · [Source survey](docs/data/malaysia-rental-platforms.md)
 - **Commute engine.** The map routes from every rental to your destination in one search over the rail, BRT, feeder and city-bus network for a recorded service date. It adds walks to stops, estimated waits and transfers. Bukit Bintang MRT walks end at mapped entrances. [Engine](lib/railGraph.ts) · [Atlas details](atlas/README.md)
-- **Snapshot.** `npm run rentals:snapshot` validates every record, removes photos and phone-like text, and writes one dated file. The static build reads it, so the published map needs no server or database.
+- **Snapshot.** `npm run rentals:snapshot` validates every record, keeps publisher photos, removes phone-like text, and writes one dated file. The static build reads it, so the published map needs no server or database.
 
-The map is a Next.js static export with MapLibre and OpenFreeMap tiles. `atlas/wrangler.jsonc` serves it from Cloudflare with a small Worker that resolves short Google Maps links.
+The map is a Next.js static export with MapLibre and OpenFreeMap tiles. Cloudflare Pages hosts it from `atlas/out` (`npm run atlas:deploy`).
 
 ## Run locally
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { PinpadMark } from "@/components/PinpadMark";
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -40,8 +41,8 @@ function LoginForm() {
   return (
     <div className="grid h-dvh place-items-center bg-ink">
       <form onSubmit={submit} className="w-[300px]">
-        <h1 className="text-center text-[20px] font-bold tracking-[0.14em]">
-          STAY<span className="text-accent">.</span>
+        <h1 className="flex justify-center">
+          <PinpadMark size={36} textClassName="text-[20px] font-bold leading-none tracking-tight" />
         </h1>
         <input
           type="text"

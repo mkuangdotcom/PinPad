@@ -12,7 +12,7 @@ The root Next.js app is a password-protected workspace for hunting rooms and uni
 - **Outreach.** One-tap WhatsApp with a templated message (`lib/contact.ts`) and a `/tracker` pipeline page with status, channel, viewing time, agreed rent, utilities and an overridable commute.
 - **Manual listings.** Use the quick-add form at `/admin`.
 
-One account gates the site: `ADMIN_USERNAME` and `SITE_PASSWORD`. Everything runs on free tiers: Vercel Hobby, Supabase free, data.gov.my GTFS, OpenFreeMap, FOSSGIS OSRM and Nominatim.
+One account gates the local site: `ADMIN_USERNAME` and `SITE_PASSWORD`. Listings live in `.data/` unless you set Supabase. Transit and map data come from data.gov.my GTFS, OpenFreeMap, FOSSGIS OSRM and Nominatim.
 
 ## Commands
 
@@ -32,24 +32,26 @@ Scrapes save usable listings and exit with a nonzero status for source or storag
 
 ## Storage
 
-With no environment variables, data lives in `.data/*.json`, which Git ignores. Set `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` and both the app and the scraper switch to Supabase, which the deployed site uses.
+With no environment variables, data lives in `.data/*.json`, which Git ignores. That is the usual setup. Set `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` only if you still want a cloud copy; both the app and the scraper then switch to Supabase.
 
-Apply [supabase/schema.sql](../supabase/schema.sql) in the Supabase SQL editor before the first scrape and after pulling schema changes. Re-running it on an existing project is safe. Supabase free projects pause after about seven days without traffic. Restore the project from the Supabase dashboard if the site or a scrape can't reach it.
+Apply [supabase/schema.sql](../supabase/schema.sql) in the Supabase SQL editor before the first scrape and after pulling schema changes. Re-running it on an existing project is safe. Supabase free projects pause after about seven days without traffic.
 
-## Deploying
+## Running it
 
-1. **Supabase.** Create a free project, run `supabase/schema.sql` in the SQL editor, then copy the project URL and `service_role` key from *Project Settings → API*.
-2. **Local `.env.local`.** Set `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SITE_PASSWORD` and `ADMIN_USERNAME`, then run `npm run scrape` once.
-3. **Vercel.** Import the repository, add the same four variables and deploy. The site reads Supabase live, so new scrapes appear without redeploying.
-4. **Refreshing.** Start **Actions → Scrape listings → Run workflow** with the two Supabase secrets set, or install the macOS job with `./scripts/install-launchd.sh` (daily at 09:23, logs to `.data/scrape.log`). The scheduled GitHub run is switched off.
+1. `npm ci` and `npx playwright install chromium`.
+2. Optional: set `SITE_PASSWORD` and `ADMIN_USERNAME` in `.env.local`.
+3. `npm run scrape` once, then `npm run dev` on http://localhost:3000.
+4. To refresh later, run `npm run scrape` again, or install the macOS job with `./scripts/install-launchd.sh` (daily at 09:23, logs to `.data/scrape.log`).
+
+Public map: [https://pinpad-kl.pages.dev](https://pinpad-kl.pages.dev).
 
 ## How the pieces fit
 
 ```
-GitHub Actions (manual) ┐
-macOS launchd job ──────┼─► scripts/scrape.ts ─► Supabase or .data/ ◄─ Next.js app
-npm run scrape ─────────┘    (scripts/adapters)                         map, /tracker, /admin
-scripts/gtfs-ingest.ts ─► data/rail*.json ─────────────────────────────┘
+macOS launchd job ──────┐
+npm run scrape ─────────┼─► scripts/scrape.ts ─► .data/ ◄─ Next.js app
+                        │    (scripts/adapters)         map, /tracker, /admin
+scripts/gtfs-ingest.ts ─► data/rail*.json ──────────────┘
 ```
 
 Add a source by implementing `listPage()` and `fetchDetail()` in `scripts/adapters/` and registering it in `scripts/scrape.ts`. Requests are paced at about one every 1.6 seconds with jitter, and OSRM at one per second.
