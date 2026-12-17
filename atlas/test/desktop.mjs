@@ -514,10 +514,11 @@ try {
   const browseAll = page.getByRole("button", { name: /^Browse all \d+$/ });
   const allProgrammes = Number((await browseAll.innerText()).split(" ").at(-1));
   await browseAll.click();
-  const programmes = page.getByRole("dialog", { name: "Housing programmes" });
+  const programmes = page.getByRole("region", { name: "Housing programmes" });
   await programmes.waitFor();
+  assert.equal(await programmes.getByRole("dialog").count(), 0);
   assert.equal(await programmes.getByRole("link", { name: /^View project source/ }).count(), allProgrammes);
-  await programmes.getByRole("button", { name: "Close rental sources" }).click();
+  await programmes.getByRole("button", { name: "Back to map" }).click();
   const sortPicker = page.getByRole("combobox", { name: "Sort rentals" });
   await sortPicker.selectOption("price");
   await page.locator(".pin").first().waitFor();
@@ -654,7 +655,7 @@ try {
   await preview.getByRole("button", { name: "Close listing preview" }).click();
   assert.equal(await browseAll.innerText(), "Browse all 4");
   await browseAll.click();
-  const listings = page.getByRole("dialog", { name: "Rental listings" });
+  const listings = page.getByRole("region", { name: "Rental listings" });
   await listings.waitFor();
   const localCards = listings.getByRole("listitem");
   assert.deepEqual(await listings.getByRole("heading", { level: 3 }).allTextContents(), [
@@ -668,7 +669,7 @@ try {
     localRental.source.url,
   );
   assert.equal(await localCards.first().locator("time").getAttribute("datetime"), localRoom.checkedAt);
-  await listings.getByRole("button", { name: "Close rental sources" }).click();
+  await listings.getByRole("button", { name: "Back to map" }).click();
 
   await search("2.748, 101.712");
   const groupPin = page.getByRole("button", { name: /^3 rentals at this pin/ });

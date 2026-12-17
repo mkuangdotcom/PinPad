@@ -1,7 +1,6 @@
 import Image from "next/image";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "./Icon";
-import { Modal } from "./Modal";
 import { isBusRide, money, minutes } from "../lib/model";
 import { tidy } from "../lib/places";
 import { modeName } from "../lib/map-style";
@@ -158,17 +157,94 @@ function RentalSource({ home, checkedAt }) {
 }
 
 export function AllRentals({ label, homes, checkedAt, onClose }) {
+  const [min, setMin] = useState("");
+  const [max, setMax] = useState("");
+  const [type, setType] = useState("");
+  const [sort, setSort] = useState("listed");
+  const types = useMemo(
+    () => [...new Set(homes.map((home) => home.type))].sort(),
+    [homes],
+  );
+  const shown = useMemo(() => {
+    const minimum = min === "" ? null : Number(min);
+    const maximum = max === "" ? null : Number(max);
+    const list = homes.filter((home) => {
+      if (type && home.type !== type) return false;
+      if (minimum !== null && home.price < minimum) return false;
+      if (maximum !== null && home.price > maximum) return false;
+      return true;
+    });
+    if (sort === "listed") return list;
+    return [...list].sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name);
+      const byPrice = sort === "price" ? a.price - b.price : b.price - a.price;
+      return byPrice || a.name.localeCompare(b.name);
+    });
+  }, [homes, min, max, type, sort]);
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
-    <Modal id="allRentalsDialog" titleId="allRentalsTitle" onClose={onClose}>
-      <div className="dlgHead">
-        <h2 id="allRentalsTitle">{label}</h2>
-        <button type="button" className="iconButton" aria-label="Close rental sources" onClick={onClose}>
-          <Icon name="x" />
+    <section id="catalogue" aria-label={label}>
+      <header className="catalogueBar">
+        <button type="button" onClick={onClose}>
+          <Icon name="back" />
+          Back to map
         </button>
-      </div>
-      {homes.length ? (
+        <h2>{label}</h2>
+        <p>{shown.length} of {homes.length}</p>
+      </header>
+      <form className="catalogueFilters" onSubmit={(event) => event.preventDefault()}>
+        <label>
+          Minimum rent
+          <input
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Any"
+            aria-label="Minimum rent"
+            value={min}
+            onChange={(event) => setMin(event.target.value)}
+          />
+        </label>
+        <label>
+          Maximum rent
+          <input
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Any"
+            aria-label="Maximum rent"
+            value={max}
+            onChange={(event) => setMax(event.target.value)}
+          />
+        </label>
+        <label>
+          Type
+          <select aria-label="Rental type" value={type} onChange={(event) => setType(event.target.value)}>
+            <option value="">Any type</option>
+            {types.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="listed">As listed</option>
+            <option value="price">Lowest rent</option>
+            <option value="price-desc">Highest rent</option>
+            <option value="name">Name</option>
+          </select>
+        </label>
+      </form>
+      {shown.length ? (
         <ul className="rentalCatalogue">
-          {homes.map((home) => (
+          {shown.map((home) => (
             <li key={home.id}>
               <div className="catalogueSummary">
                 {home.photos?.length > 0 && <RentalThumbnail home={home} />}
@@ -183,9 +259,9 @@ export function AllRentals({ label, homes, checkedAt, onClose }) {
           ))}
         </ul>
       ) : (
-        <p>No current rental listings</p>
+        <p className="catalogueEmpty">No rentals match these filters</p>
       )}
-    </Modal>
+    </section>
   );
 }
 
