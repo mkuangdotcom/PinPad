@@ -19,11 +19,11 @@ npm run atlas:preview
 
 Open the [atlas](http://127.0.0.1:4181/), [Kajang example](http://127.0.0.1:4181/?dataset=sample&line=KGL), or [keyboard destination picker](http://127.0.0.1:4181/?search=1). For hot reload run `npm run atlas:dev` on the same port, or set `PINPAD_ATLAS_PORT`. Both preview commands bind to loopback and handle the same Google Maps short-link endpoint. Ordinary searches, explicit pin links, map tiles and journeys use local data. Shortened Maps links need an internet connection.
 
-The sample Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Select Bayu Apartment in the sidebar to open its trip sheet and compare its walk to a Kajang station with the fastest journey to the destination. Choose **Browse rentals** to return to the list. Test different budgets in **Filters**. Walk to station draws the route from a rental to its nearest station. The 3D switch uses available central KL and Sunway building footprints.
+The sample Kajang example shows five homes within a 15-minute station walk and a 30-minute estimated trip to the Petronas Twin Towers in the bundled snapshot. Select Bayu Apartment in the sidebar to open its trip sheet and compare its walk to a Kajang station with the fastest journey to the destination. Choose **Browse rentals** to return to the list. Test different budgets in **Filters**. The walking icon draws the route from a rental to its nearest station. The 3D switch uses available central KL and Sunway building footprints.
 
 Open Jati Courtyard and swipe its photos or select a dot below them.
 
-The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. **Show station walk** ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
+The Bukit Bintang MRT pilot uses mapped public entrances for Bayu Apartment, Kiara Rooms and Balau Flat. The station route ends at the named door. Seri Mansard uses the station-centre estimate because the pin has no verified connection to the routed street. The Kajang filter uses these walks at full precision, even when the fastest commute takes another line or goes directly on foot.
 
 Drag **Commute time** between 15 and 90 minutes to filter rental pins and the list. **Commute area** shades the places you can reach and has its own **Area within** slider, so the shading and the rental filter can differ. Green marks short journeys, through yellow to red as journeys get longer. Each place keeps its colour when you move the slider. Turn **Commute area** off to hide the shading. Links can set both with `limit` and `area`. A link with only `limit` starts the area at the same value. A link with only `area` leaves the rental filter at its default. [Try First Avenue with a 30-minute filter and a 60-minute area](http://127.0.0.1:4181/?place=bandar-utama&limit=30&area=60)
 
@@ -31,7 +31,7 @@ Selecting a pin opens a preview with the rent, total commute and the estimated w
 
 ## Listing snapshot
 
-`atlas/data/listings-snapshot.json` is generated. Run `npm run rentals:snapshot` after a refresh instead of editing it. The command validates each local source file, keeps publisher photos, removes phone-like text from names, and keeps each listing's facts and original link. A source with no new successful refresh keeps its earlier records and scrape date. The static build bundles the file, shows **Last scraped** in the sidebar and per-source dates in **Map data**, and drops council notices after their closing day. The listings don't expire with the 72-hour local rule, so check the original ad for availability.
+`atlas/data/listings-snapshot.json` is generated. Run `npm run rentals:snapshot` after a refresh instead of editing it. The command validates each local source file, keeps publisher photos, removes phone-like text from names, and keeps each listing's facts and original link. A source with no new successful refresh keeps its earlier records and scrape date. The static build bundles the file, shows the scrape time and per-source dates in **Map data**, and drops council notices after their closing day. The listings don't expire with the 72-hour local rule, so check the original ad for availability.
 
 ## Current rental notices
 

@@ -1,22 +1,20 @@
 <p align="center"><img src="docs/images/header.jpg" alt="Pinpad: find a Kuala Lumpur rental by the commute, not just the rent. Rentals on one map with the walk to the station and the door-to-door trip by rail and bus."></p>
 
-Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysian publishers on one map, measures the walk from each home to the nearest station, and estimates the door-to-door trip by rail and bus to the place you commute to. [Open the map](https://pinpad-kl.pages.dev). A private tracker in the same repository adds a login, outreach notes and more sources.
+Pinpad is a rental finder for Kuala Lumpur. It puts rentals from several Malaysian publishers on one map, measures the walk from each home to the nearest station, and estimates the door-to-door trip by rail and bus to the place you commute to. [Open the map](https://pinpad-kl.pages.dev). A private tracker in the same repository adds a login, a shortlist and outreach notes.
 
 [Data snapshot](#data-snapshot) · [Try it](#try-it) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Private tracker](#private-tracker)
 
-![Pinpad with a First Avenue destination: the commute filter at 45 minutes, the commute area at 60 minutes, seven rentals in reach and a preview showing a 4-minute walk to Bukit Bintang MRT Entrance A](docs/images/map.jpg)
-
-![Pinpad with 3D buildings on: tilted Kuala Lumpur map showing extruded city blocks, coloured MRT and LRT lines, commute area shading and rental pins](docs/images/map-3d.jpg)
+![Sample rentals filtered to a 45-minute commute to Bandar Utama · First Avenue, with the 60-minute commute area shaded. Bayu Apartment is selected: 35 minutes door to door, and a street walk drawn to Bukit Bintang MRT Entrance A.](docs/images/map.jpg)
 
 ## Why it matters
 
 Rental sites sort by rent and neighbourhood. In Kuala Lumpur the daily trip often matters more. Two rooms in the same area can be a 4-minute walk or a 20-minute walk from the train. Pinpad starts from your destination, keeps only the rentals that fit your commute, and shows the walk, waits and rides behind each estimate.
 
-A walk estimate is only as good as the pin. Pinpad shows a station walk only when the publisher places the listing at its building. Area-level pins stay out of the commute map. See [decision 005](docs/DECISIONS.md#005-station-walks-need-a-trusted-pin).
+A walk estimate is only as good as the pin. Pinpad draws a station walk only when the publisher places the listing at its building. Area-level pins stay out of the commute map. See [decision 005](docs/DECISIONS.md#005-station-walks-need-a-trusted-pin).
 
 ## Data snapshot
 
-**Last scraped 17 December 2026, 1:00 PM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. Each listing links to the original ad. The snapshot leaves out contact details. Check the original ad for availability.
+**Last scraped 17 December 2026, 1:00 PM (MYT).** Pinpad opens on this dated snapshot, saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json). Open **Map data** for that time and for each publisher's count. Each listing links to the original ad. The snapshot leaves out contact details. Check the original ad for availability.
 
 | Source | In the snapshot | Location used for the commute |
 | --- | --- | --- |
@@ -39,11 +37,14 @@ npm run demo
 Open the URL printed in the terminal. The first run installs the locked dependencies and Chromium, refreshes the listings into the ignored `.data/` folder and starts the map. The local view opens on that refresh as **Local refresh**. Choose **Rental listings** for the committed snapshot. No API keys or database are needed.
 
 1. **Set your destination.** Search for an address, choose **Pick on map**, or paste a Google Maps link, including a short `maps.app.goo.gl` link.
-2. **Filter by commute.** Drag **Commute time** to keep rentals within that many minutes door to door. Turn on **Commute area** and set **Area within** to shade the places you can reach.
-3. **Compare rentals.** Pins show the rent. Select a pin for the total commute and the walk to the nearest station. Choose **View trip** for every walk, wait and ride.
-4. **Check the data.** Open **Map data** for each publisher's count and scrape time. Choose **Sample rentals** for fictional homes that need no network.
+2. **Filter by commute.** Drag **Commute time** to keep rentals within that many minutes door to door. Turn on **Commute area** and set **Area within** to shade the places you can reach. Drag the line above **Rentals in reach** to give the list more room. The menu at the top left hides the sidebar.
+3. **Compare rentals.** Pins show the rent. Select a pin for the total commute and the walk to the nearest station. The walking icon draws that street route. Choose it again to hide the route and show the full commute.
+4. **Read the trip.** **View trip** lists every walk, wait and ride. **Browse all** opens the full list on its own page, with minimum rent, maximum rent, type and sort, and **Back to map**.
+5. **Check the data.** Open **Map data** for each publisher's count and scrape time. Choose **Sample rentals** for fictional homes that need no network. Turn on **3D** to tilt the city. Building shapes cover central Kuala Lumpur.
 
-<p align="center"><img src="docs/images/trip.jpg" width="820" alt="The trip sheet for the fictional Bayu Apartment: a 4.0-minute walk to Bukit Bintang MRT Entrance A, 35 minutes door to door to First Avenue, and each leg of the journey"></p>
+![3D buildings on, tilted over central Kuala Lumpur toward the Petronas Twin Towers. The commute is 30 minutes, the area shading follows the rail lines, and the sample rental list stays in the sidebar.](docs/images/map-3d.jpg)
+
+![The trip for the fictional Bayu Apartment: a 4-minute street walk to Bukit Bintang MRT Entrance A, the MRT Kajang Line to Bandar Utama, and 35 minutes door to door. The same route is drawn on the map.](docs/images/trip.jpg)
 
 *Screenshots use the fictional sample rentals.*
 
@@ -62,7 +63,7 @@ flowchart LR
 ```
 
 - **Readers.** Each publisher has a reader that keeps the monthly rent, the original link and the publisher's location. Requests are paced at about one every 1.6 seconds, and ads read in the last 20 hours are reused. Roomz ads without a linked building, or sitting on a known geocoder fallback, are skipped. [Readers](scripts/rental-sources) · [Source survey](docs/data/malaysia-rental-platforms.md)
-- **Commute engine.** The map routes from every rental to your destination in one search over the rail, BRT, feeder and city-bus network for a recorded service date. It adds walks to stops, estimated waits and transfers. Bukit Bintang MRT walks end at mapped entrances. [Engine](lib/railGraph.ts) · [Atlas details](atlas/README.md)
+- **Commute engine.** The map routes from every rental to your destination in one search over the rail, BRT, feeder and city-bus network for a recorded service date. It adds walks to stops, estimated waits and transfers. Where a station has mapped entrances, the walking route ends at the entrance. [Engine](lib/railGraph.ts) · [Atlas details](atlas/README.md)
 - **Snapshot.** `npm run rentals:snapshot` validates every record, keeps publisher photos, removes phone-like text, and writes one dated file. The static build reads it, so the published map needs no server or database.
 
 The map is a Next.js static export with MapLibre and OpenFreeMap tiles. Cloudflare Pages hosts it from `atlas/out` (`npm run atlas:deploy`).
@@ -98,7 +99,7 @@ npx tsc --noEmit
 
 ## Private tracker
 
-The root Next.js app is a password-protected workspace. It adds iBilik, Mudah and SpeedHome from the scraper, a shortlist, WhatsApp outreach, a `/tracker` pipeline and manual listings. It stores data in Supabase when configured, or in the ignored `.data/` folder. Run `npm run scrape` to refresh it. [Setup and commands](docs/private-tracker.md) · [How to use it](HOWTO.md)
+The root Next.js app is a password-protected workspace for shortlisting and outreach. It adds a login, WhatsApp notes, a `/tracker` pipeline and manual listings. It stores data in Supabase when configured, or in the ignored `.data/` folder. Run `npm run scrape` to refresh it. [Setup and commands](docs/private-tracker.md) · [How to use it](HOWTO.md)
 
 ## Project links and credits
 
