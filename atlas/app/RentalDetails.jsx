@@ -16,7 +16,36 @@ export function accessTitle(access) {
 export function accessMinutes(access) {
   return (access.entrance ? access.min.toFixed(1) : minutes(access.min)) + " min est.";
 }
-const pinLabels = { development: "Development pin", publisher: "Publisher map pin" };
+export function WalkSummary({ access, className = "rowStation" }) {
+  if (!access) return null;
+  return (
+    <span className={className}>
+      <Icon name="walk" />
+      <span>
+        {accessMinutes(access)} to {accessTitle(access)}
+        {access.entranceUnverified && " · Entrance unverified"}
+      </span>
+    </span>
+  );
+}
+export function StationWalkToggle({ homeName, pressed, onToggle }) {
+  return (
+    <button
+      type="button"
+      className="walkToggle"
+      aria-pressed={pressed}
+      aria-label={"Walk to station from " + homeName}
+      onClick={onToggle}
+    >
+      <Icon name="walk" />
+    </button>
+  );
+}
+const pinLabels = {
+  development: "Development pin",
+  publisher: "Publisher map pin",
+  area: "Approximate neighbourhood pin",
+};
 const photoLabels = {
   "room-type": "Room-type photo",
   building: "Property photo",
@@ -209,9 +238,9 @@ function RentalPhotos({ home }) {
     </div>
   );
 }
-export function TripPreview({ result, checkedAt, lines, onTrip, onClose }) {
+export function TripPreview({ result, checkedAt, lines, onTrip, onClose, stationWalk, onStationWalk }) {
   const { home, trip, access } = result;
-  const line = lines.get(trip.legs.find((l) => l.type === "ride")?.route);
+  const line = trip && lines.get(trip.legs.find((l) => l.type === "ride")?.route);
   return (
     <div id="preview">
       <article className="ticket" aria-label="Selected rental preview">
@@ -233,29 +262,37 @@ export function TripPreview({ result, checkedAt, lines, onTrip, onClose }) {
             </strong>
           </div>
           <div className="dotBlock">
-            <strong className="ticketMinutes">{minutes(trip.totalMin)}</strong>
-            <span className="dotTitle">MINUTES</span>
+            {trip ? (
+              <>
+                <strong className="ticketMinutes">{minutes(trip.totalMin)}</strong>
+                <span className="dotTitle">MINUTES</span>
+              </>
+            ) : (
+              <>
+                <strong className="ticketMinutes">Area</strong>
+                <span className="dotTitle">PIN</span>
+              </>
+            )}
           </div>
         </div>
+        <WalkSummary access={access} className="ticketAccess" />
         {access && (
-          <p className="ticketAccess">
-            <Icon name="walk" />
-            <span>
-              {accessMinutes(access)} to {accessTitle(access)}
-              {access.entranceUnverified && " · Entrance unverified"}
-            </span>
-          </p>
+          <StationWalkToggle homeName={home.name} pressed={stationWalk} onToggle={onStationWalk} />
         )}
         {home.source && <RentalSource home={home} checkedAt={checkedAt} />}
-        <div className="ticketFoot">
-          <span>
-            <Icon name={line ? (isBusRide(line) ? "bus" : "train") : "walk"} />
-            {line?.name || "Walk to destination"}
-          </span>
-          <button onClick={onTrip}>
-            View trip <Icon name="arrow" />
-          </button>
-        </div>
+        {trip && (
+          <div className="ticketFoot">
+            {line && (
+              <span>
+                <Icon name={isBusRide(line) ? "bus" : "train"} />
+                {line.name}
+              </span>
+            )}
+            <button onClick={onTrip}>
+              View trip <Icon name="arrow" />
+            </button>
+          </div>
+        )}
       </article>
     </div>
   );
@@ -330,9 +367,9 @@ export function TripSheet({
   result,
   checkedAt,
   destination,
-  accessOnly,
+  stationWalk,
   browseButton,
-  onAccess,
+  onStationWalk,
   onBrowse,
   onSearch,
 }) {
@@ -381,10 +418,7 @@ export function TripSheet({
                   : access.routed ? "Street route" : "Distance estimate"}
             </p>
             {access.entranceUnverified && <p>Entrance access unverified</p>}
-            <button aria-pressed={accessOnly} onClick={onAccess}>
-              {accessOnly ? "Show full commute" : access.entranceUnverified ? "Show station estimate" : "Show station walk"}{" "}
-              <Icon name="arrow" />
-            </button>
+            <StationWalkToggle homeName={home.name} pressed={stationWalk} onToggle={onStationWalk} />
           </div>
         )}
         <div className="tripTotal">

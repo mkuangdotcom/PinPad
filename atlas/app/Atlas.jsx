@@ -21,8 +21,6 @@ import { LineOptions } from "./LineOptions";
 import { RentalFilters } from "./RentalFilters";
 import { Modal } from "./Modal";
 import {
-  accessMinutes,
-  accessTitle,
   AllRentals,
   rentalPrice,
   RentalThumbnail,
@@ -30,6 +28,8 @@ import {
   UpdatedAt,
   TripPreview,
   TripSheet,
+  StationWalkToggle,
+  WalkSummary,
 } from "./RentalDetails";
 import { SearchDialog } from "./SearchDialog";
 
@@ -116,7 +116,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
   const [destination, setDestination] = useState(initialDestination),
     [selectedId, setSelected] = useState(null);
   const [sheet, setSheet] = useState(false),
-    [accessOnly, setAccessOnly] = useState(false),
+    [stationWalk, setStationWalk] = useState(true),
     [modal, setModal] = useState("");
   const [showArea, setShowArea] = useState(true);
   const [picking, setPicking] = useState(false);
@@ -205,7 +205,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
     setDataset(next);
     setSelected(null);
     setSheet(false);
-    setAccessOnly(false);
+    setStationWalk(true);
     setModal((current) => current === "allRentals" ? "" : current);
     setFilters((previous) =>
       !previous.type || nextHomes.some(({ type }) => type === previous.type)
@@ -242,7 +242,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
     [data, routing, homes, filters],
   );
   const results = useMemo(
-    () => eligible.filter(({ trip }) => trip.totalMin <= limit),
+    () => eligible.filter(({ trip }) => !trip || trip.totalMin <= limit),
     [eligible, limit],
   );
   const sorted = useMemo(
@@ -252,13 +252,13 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
         : [...results].sort((a, b) =>
             sort === "price"
               ? a.home.price - b.home.price
-              : a.trip.totalMin - b.trip.totalMin,
+              : (a.trip?.totalMin ?? Infinity) - (b.trip?.totalMin ?? Infinity),
           ),
     [results, sort],
   );
   const selected = results.find((r) => r.home.id === selectedId);
-  if (sheet && !selected) setSheet(false);
-  const showingSheet = sheet && !!selected;
+  if (sheet && (!selected || !selected.trip)) setSheet(false);
+  const showingSheet = sheet && !!selected?.trip;
   useEffect(() => {
     if (showingSheet) browseButton.current?.focus();
     else if (wasShowingSheet.current && document.activeElement !== datasetPicker.current)
@@ -270,6 +270,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
   const travelBars = useMemo(() => {
     const counts = Array(TRAVEL_TIME_SPAN + 1).fill(0);
     for (const { trip } of eligible) {
+      if (!trip) continue;
       // Use the first whole-minute limit that admits the trip.
       const minute = Math.max(MIN_TRAVEL_TIME, Math.ceil(trip.totalMin));
       counts[minute - MIN_TRAVEL_TIME]++;
@@ -302,11 +303,19 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
     setDestination({ name: point.name, lng: point.lng, lat: point.lat });
     setModal("");
     setPicking(false);
-    setAccessOnly(false);
+    setStationWalk(true);
   }
   function select(id) {
     setSelected(id);
-    setAccessOnly(false);
+    setStationWalk(true);
+  }
+  function toggleStationWalk(id) {
+    if (id !== selectedId) {
+      setSelected(id);
+      setStationWalk(true);
+      return;
+    }
+    setStationWalk((on) => !on);
   }
   function startPick() {
     setPicking(true);
@@ -318,7 +327,6 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
   }
   function chooseLine(line) {
     setFilters((previous) => ({ ...previous, line }));
-    setAccessOnly(false);
   }
   function showSheet(id) {
     select(id);
@@ -372,13 +380,10 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
               result={selected}
               checkedAt={datasetCheckedAt}
               destination={destination}
-              accessOnly={accessOnly}
+              stationWalk={stationWalk}
               browseButton={browseButton}
-              onAccess={() => setAccessOnly(!accessOnly)}
-              onBrowse={() => {
-                setSheet(false);
-                setAccessOnly(false);
-              }}
+              onStationWalk={() => setStationWalk((on) => !on)}
+              onBrowse={() => setSheet(false)}
               onSearch={search}
             />
           ) : (
@@ -561,6 +566,11 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
                         Browse all {homes.length}
                       </button>
                     )}
+                    {showingSnapshot && listingSnapshot.sources.length > 0 && (
+                      <p className="localSourceSummary">
+                        {listingSnapshot.sources.map(({ name, count }) => `${name} ${count}`).join(" · ")}
+                      </p>
+                    )}
                     {showingLocal && unavailableSources.length > 0 && (
                       <p className="localSourceSummary" role="status">
                         {unavailableSources.map(({ name, status }) => name + " " + sourceStatuses[status].toLowerCase()).join(" · ")}
@@ -578,37 +588,34 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
                 </>
               )}
               <div id="rows" className="rows" aria-label="Matching rentals">
-                {sorted.map(({ home, trip, access }) => (
-                  <button
+                {sorted.map(({ home, trip, access }) => {
+                  return (
+                  <div
                     key={home.id}
-                    ref={selectedId === home.id ? selectedRow : null}
                     className={
                       "row " + (selectedId === home.id ? "chosen" : "")
                     }
-                    aria-current={selectedId === home.id ? "true" : undefined}
-                    onClick={() => showSheet(home.id)}
                   >
+                    <button
+                      type="button"
+                      ref={selectedId === home.id ? selectedRow : null}
+                      className="rowOpen"
+                      aria-current={selectedId === home.id ? "true" : undefined}
+                      onClick={() => trip ? showSheet(home.id) : select(home.id)}
+                    >
                     <RentalThumbnail home={home} />
                     <span className="rowBody">
                       <strong className="rowTitle">{home.name}</strong>
                       <span className="rowArea">
                         {home.area} · {home.type}
                       </span>
-                      {access && (
-                        <span className="rowStation">
-                          <Icon name="walk" />
-                          <span>
-                            {accessMinutes(access)} to {accessTitle(access)}
-                            {access.entranceUnverified && " · Entrance unverified"}
-                          </span>
-                        </span>
-                      )}
+                      <WalkSummary access={access} />
                       <span className="rowMeta">
                         <span className="rowRent">
                           {rentalPrice(home)} <small>/ mo</small>
                         </span>
                         <span className="rowTime">
-                          {minutes(trip.totalMin)} min
+                          {trip ? minutes(trip.totalMin) + " min" : "Area pin"}
                         </span>
                       </span>
                       {home.source && (
@@ -621,8 +628,17 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
                         </span>
                       )}
                     </span>
-                  </button>
-                ))}
+                    </button>
+                    {access && (
+                      <StationWalkToggle
+                        homeName={home.name}
+                        pressed={selectedId === home.id && stationWalk}
+                        onToggle={() => toggleStationWalk(home.id)}
+                      />
+                    )}
+                  </div>
+                  );
+                })}
                 {data && !showingSample && !homes.length ? (
                   <div className="empty">
                     <strong>{showingListings ? "No current rental listings" : "No housing programmes in this snapshot"}</strong>
@@ -684,7 +700,7 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
             selected={selected}
             destination={destination}
             filters={filters}
-            accessOnly={showingSheet && accessOnly}
+            showStationWalk={Boolean(selected?.access) && stationWalk}
             picking={picking}
             onPick={chooseDestination}
             onCancelPick={() => setPicking(false)}
@@ -697,6 +713,8 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
                 result={selected}
                 checkedAt={datasetCheckedAt}
                 lines={data.lines}
+                stationWalk={stationWalk}
+                onStationWalk={() => setStationWalk((on) => !on)}
                 onTrip={() => showSheet(selected.home.id)}
                 onClose={() => select(null)}
               />
@@ -732,7 +750,6 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
           onApply={(f) => {
             setFilters(f);
             setModal("");
-            setAccessOnly(false);
           }}
           onClose={() => setModal("")}
         />
@@ -804,7 +821,9 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
               See current rental listings from{" "}
               <a href="https://speedhome.com/rent/kuala-lumpur" target="_blank" rel="noopener noreferrer">SpeedHome</a>,{" "}
               <a href="https://roomz.asia/my/locations" target="_blank" rel="noopener noreferrer">Roomz</a>,{" "}
-              <a href={beliveInventory} target="_blank" rel="noopener noreferrer">BeLive KLCC</a> or{" "}
+              <a href={beliveInventory} target="_blank" rel="noopener noreferrer">BeLive KLCC</a>,{" "}
+              <a href="https://www.mudah.my/kuala-lumpur/rooms-for-rent" target="_blank" rel="noopener noreferrer">Mudah</a>,{" "}
+              <a href="https://www.ibilik.com/locations/malaysia/kuala-lumpur/room-rentals" target="_blank" rel="noopener noreferrer">iBilik</a> or{" "}
               <a href={councilPortal} target="_blank" rel="noopener noreferrer">MPSepang</a>.
             </p>
           )}
@@ -824,8 +843,8 @@ export default function Atlas({ sampleHomes, cutoff, sourcedHomes, checkedAt, li
           </p>
           <p>
             <strong>Walking.</strong> Station access uses routed footpaths where
-            available. Destination walks use a distance estimate. Covered Walks
-            illustrates selected KLCC segments. Shelter elsewhere is unknown.
+            available. Walk to station draws that route from the rental to the
+            nearest station.
           </p>
           <p>
             <a href="/credits.html">Map, transit and asset credits</a>

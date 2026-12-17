@@ -8,7 +8,7 @@ before opening a feature implementation PR.
 
 | Feature | Proposal | Open question |
 | --- | --- | --- |
-| Covered walks | Extend mapped shelter beyond the KLCC sample. | Which areas and data sources are reliable enough? |
+| Covered walks | Keep sample shelter off the map. | Shade and rain routing stay out of the map until real coverage data exists. |
 | Routing accuracy | Compare estimated commutes with measured trips from rental locations **to** the pinned destination, including walks, transfers and feeder buses. | Which journeys should be measured before making an accuracy claim? |
 
 See the [Singapore Travel Time Map](https://www.traveltime.sg/) for the

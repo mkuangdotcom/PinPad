@@ -16,8 +16,8 @@ Consider an optional 3D view once the 2D map is fast.
 
 **Accepted direction · 8 December 2026**
 
-Place the Covered Walks control alongside the map controls. Discuss the pilot
-area, data reliability and how to show unknown coverage before implementation.
+The sample KLCC control is off the map. Discuss a real coverage source before
+adding shelter again.
 
 ## 003. Launch an account-free map with a dated snapshot
 
@@ -45,8 +45,8 @@ credentials and storage. Treat hosting and code licensing as separate decisions.
   its own **Area within** limit for the map shading.
 - **Rental details:** the pin preview shows the rent, total commute and the
   estimated walk to the nearest station before the full trip sheet.
-- **Covered walks:** keep the sample KLCC paths in place, with the "Other
-  coverage unknown" note and the **Locate** button.
+- **Covered walks:** the sample KLCC paths, the Covered Walks switch, and the
+  "Other coverage unknown" note are removed.
 
 ## 005. Station walks need a trusted pin
 

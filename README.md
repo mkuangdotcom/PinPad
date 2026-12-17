@@ -16,7 +16,7 @@ A walk estimate is only as good as the pin. Pinpad shows a station walk only whe
 
 ## Data snapshot
 
-**Last scraped 17 December 2026, 11:14 AM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. Each listing links to the original ad. The snapshot leaves out contact details. Check the original ad for availability.
+**Last scraped 17 December 2026, 1:00 PM (MYT).** Pinpad opens on this dated snapshot. It is saved in [`atlas/data/listings-snapshot.json`](atlas/data/listings-snapshot.json) and shown in the map as **Last scraped**. The rental list shows each publisher's count. Each listing links to the original ad. The snapshot leaves out contact details. Check the original ad for availability.
 
 | Source | In the snapshot | Location used for the commute |
 | --- | --- | --- |
@@ -25,8 +25,8 @@ A walk estimate is only as good as the pin. Pinpad shows a station walk only whe
 | [MPSepang](https://epharta.mpsepang.gov.my/home/advertisement_premis) | 3 council flats with minimum monthly bids | Development pin |
 | [DBKL](https://archive.data.gov.my/data/ms_MY/dataset/ppr-pa-sewa-jual) | 4 housing programmes, checked 12 December 2026 (MYT) | Development pin |
 | [SpeedHome](https://speedhome.com/rent/kuala-lumpur) | 141 rooms and units in Kuala Lumpur and Petaling Jaya | Publisher pin |
-
-To publish a new snapshot, run `npm run rentals:refresh`, then `npm run rentals:snapshot`. A source that fails keeps its earlier listings with their own scrape date.
+| [Mudah](https://www.mudah.my/kuala-lumpur/rooms-for-rent) | 311 rooms and apartments in Kuala Lumpur and Selangor | Approximate neighbourhood pin · no station walk |
+| [iBilik](https://www.ibilik.com/locations/malaysia/kuala-lumpur/room-rentals) | 431 rooms across 14 rail-side areas. This refresh had no street address on any ad | Area pin · no station walk |
 
 ## Try it
 
@@ -51,7 +51,7 @@ Open the URL printed in the terminal. The first run installs the locked dependen
 
 ```mermaid
 flowchart LR
-    P["Publisher sites<br/>Roomz · BeLive · MPSepang · SpeedHome"] --> R["Readers<br/>scripts/rental-sources"]
+    P["Publisher sites<br/>Roomz · BeLive · MPSepang · SpeedHome · Mudah · iBilik"] --> R["Readers<br/>scripts/rental-sources"]
     R --> L[".data/rental-sources<br/>local refresh"]
     L --> S["npm run rentals:snapshot"]
     S --> J["atlas/data/listings-snapshot.json<br/>committed and dated"]
@@ -74,7 +74,7 @@ Use Node.js 22 or newer. `npm run demo` covers the usual case. For the individua
 ```sh
 npm ci
 npx playwright install --only-shell chromium
-npm run rentals:refresh     # Roomz, BeLive, MPSepang and SpeedHome into .data/
+npm run rentals:refresh     # Roomz, BeLive, MPSepang, SpeedHome, Mudah and iBilik into .data/
 npm run rentals:snapshot    # publish atlas/data/listings-snapshot.json
 npm run atlas:build
 npm run atlas:local-rentals # http://127.0.0.1:4181
@@ -82,8 +82,8 @@ npm run atlas:local-rentals # http://127.0.0.1:4181
 
 | To try | What to set up |
 | --- | --- |
-| One source only | `npm run rentals:roomz`, `rentals:belive`, `rentals:sepang` or `rentals:speedhome` |
-| SpeedHome on Linux | Run `npx playwright install-deps chromium` once. SpeedHome refuses most cloud and CI networks |
+| One source only | `npm run rentals:roomz`, `rentals:belive`, `rentals:sepang`, `rentals:speedhome`, `rentals:mudah` or `rentals:ibilik` |
+| SpeedHome or Mudah on Linux | Run `npx playwright install-deps chromium` once. Both need Chromium. SpeedHome refuses most cloud and CI networks |
 | A different transit date | `npm run atlas:rebuild-network -- --service-date YYYY-MM-DD`. [Steps](atlas/README.md#rebuild-the-transit-network) |
 | The private tracker | `npm run dev` on port 3000. [Private tracker](docs/private-tracker.md) |
 

@@ -48,15 +48,18 @@ Personal KL rental-finder map (public atlas: Pinpad). See README.md for architec
   requests. Keep the older `__NEXT_DATA__` reader for pages that still use it.
   The apartment category is `apartment-condominium-for-rent`. Pins estimate the
   advertised neighbourhood and carry an approximate-location note. They count as
-  area pins (`hasAreaOnlyPin`), so no station walk or commute is shown until someone
-  moves the pin by hand.
+  area pins (`hasAreaOnlyPin` / atlas `locationPrecision: "area"`), so no station
+  walk or commute is shown. `npm run rentals:mudah` writes `.data/rental-sources/mudah.json`
+  for the public snapshot, with contacts stripped.
 - **iBilik specifics**: area index pages live at `/locations/malaysia/<area>/search`
   (`&page=N`; an empty page says "No rentals available"). Listing pages carry a JSON-LD
   `Accommodation` with monthly rent (`unitCode: "MON"`), `geo` and photos on
   `assets-prod` or `legacy-assets` hosts; the WhatsApp number is in a `wa.me` link.
   When the inline listing record has `address:null`, the pin is the area centre:
   the adapter spreads it like Mudah and sets `pinPrecision: "area"`, which skips
-  station walks and commutes until someone moves the pin. Datacenter IPs are
-  sometimes 403'd — the GitHub Actions workflow probes reachability first.
+  station walks and commutes. Ads with an address keep a publisher pin.
+  `npm run rentals:ibilik` writes `.data/rental-sources/ibilik.json` for the public
+  snapshot, with contacts stripped. Datacenter IPs are sometimes 403'd — the GitHub
+  Actions workflow probes reachability first.
 - **Verify UI changes with Playwright** (installed in the session scratchpad, needs
   `--use-gl=swiftshader --enable-unsafe-swiftshader` for MapLibre in headless).

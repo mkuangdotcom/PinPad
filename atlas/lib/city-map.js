@@ -1,7 +1,7 @@
 import { AREA_COLORS } from "../../lib/travelTime";
 import { rideShape } from "./ride-shape";
 import maplibregl from "maplibre-gl";
-import { districtLabels, landmarks, shelter } from "./places.js";
+import { districtLabels, landmarks } from "./places.js";
 import {
   basemap,
   transitLayers,
@@ -127,28 +127,6 @@ export class CityMap {
     });
     m.moveLayer("focused-case", "bus-stops");
     m.moveLayer("focused-route", "bus-stops");
-    m.addSource("cover", {
-      type: "geojson",
-      data: collection(shelter.map((s) => line(s, {}))),
-    });
-    m.addLayer({
-      id: "cover-outer",
-      type: "line",
-      source: "cover",
-      layout: { visibility: "none", "line-join": "round", "line-cap": "round" },
-      paint: { "line-width": 9, "line-color": "#fffdf5" },
-    });
-    m.addLayer({
-      id: "cover-line",
-      type: "line",
-      source: "cover",
-      layout: { visibility: "none", "line-join": "round", "line-cap": "round" },
-      paint: {
-        "line-color": "#4b9274",
-        "line-width": 6,
-        "line-dasharray": [2, 0.7],
-      },
-    });
     m.addSource("journey", { type: "geojson", data: empty() });
     for (const [id, kind, width, paint] of [
       [
@@ -228,14 +206,6 @@ export class CityMap {
       bearing: this.native.getBearing(),
       pitch: this.native.getPitch(),
     });
-  }
-  setCovered(value) {
-    for (const id of ["cover-outer", "cover-line"])
-      this.native.setLayoutProperty(
-        id,
-        "visibility",
-        value ? "visible" : "none",
-      );
   }
   setMode(mode, visible) {
     if (visible) this.enabled.add(mode);
@@ -348,7 +318,7 @@ export class CityMap {
       service: modeName(mode) + " · " + codes,
     };
   }
-  setTrip(home, dest, journey, routing, walks = [], accessOnly = null) {
+  setTrip(home, dest, journey, routing, walks = [], accessOnly = null, walkMode = null) {
     this.route = [];
     const stops = [];
     const nodes = this.rail.graph.nodes;
@@ -372,6 +342,8 @@ export class CityMap {
       const station = nodes[accessOnly.stationId];
       walkTo(station, accessOnly);
       if (!accessOnly.entrance) stops.push(point(project(station), { color: "#bc552d" }));
+    } else if (home && walkMode === "destination" && dest) {
+      add("walk", [project(home), project(dest)], "#566b5c");
     } else if (home && journey) {
       let id = journey.boardStationId;
       if (!id) add("walk", [project(home), project(dest)], "#566b5c");

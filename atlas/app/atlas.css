@@ -545,14 +545,22 @@ h1 {
 .row {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   width: 100%;
   text-align: left;
   padding: 12px 9px;
   border: 1px solid transparent;
   border-radius: 11px;
   background: transparent;
+}
+.rowOpen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
 }
 .row:not(.chosen) + .row:not(.chosen):before {
   content: "";
@@ -734,22 +742,6 @@ h1 {
 .coverGroup > div {
   pointer-events: auto;
 }
-#covered {
-  background: #fffef9;
-  box-shadow: var(--shadow);
-  border: 1px solid #cbd1c4;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-#covered svg {
-  width: 16px;
-  height: 16px;
-}
 .switch {
   height: 17px;
   width: 29px;
@@ -795,29 +787,6 @@ h1 {
   [role="switch"][aria-checked="true"] .switch::after {
     background: HighlightText;
   }
-}
-#coverNote {
-  font-size: 11px;
-  line-height: 1.4;
-  background: var(--paper);
-  border: 1px solid #cbd5c9;
-  border-radius: 7px;
-  padding: 6px 9px;
-  max-width: 240px;
-  box-shadow: var(--shadow);
-  cursor: auto;
-}
-#coverNote b {
-  display: inline-block;
-  width: 13px;
-  border-top: 3px dashed #4b8d46;
-  margin-right: 4px;
-}
-#seePaths {
-  color: #295d48;
-  text-decoration: underline;
-  font-size: 11px;
-  padding: 2px 4px;
 }
 .mapTools {
   position: absolute;
@@ -941,6 +910,12 @@ h1 {
 }
 .pin.selected:after {
   border-color: #be4829;
+}
+.pin.approx {
+  box-shadow: 0 0 0 3px #9aa0a6, 0 2px 4px #26392b23;
+}
+.pin.approx.selected {
+  box-shadow: 0 0 0 3px #9aa0a6, 0 0 0 3px #fff9, 0 4px 10px #3a291c33;
 }
 .pin svg {
   width: 14px;
@@ -1177,6 +1152,7 @@ h1 {
   gap: 5px;
 }
 .ticketFoot button {
+  margin-left: auto;
   font-weight: 650;
   font-size: 11px;
   padding: 0;
@@ -1646,8 +1622,11 @@ dialog p {
   .rows {
     padding: 0 8px 10px;
   }
-  .row {
+  .rowOpen {
     gap: 9px;
+  }
+  .walkToggle {
+    margin-left: 65px;
   }
   .row .rentalThumbnail {
     width: 56px;
@@ -1917,6 +1896,34 @@ dialog p {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.walkToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 78px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #d5ddd4;
+  border-radius: 999px;
+  padding: 0;
+  color: #3c6854;
+  background: #fff;
+}
+.walkToggle svg {
+  width: 15px;
+  height: 15px;
+}
+.walkToggle[aria-pressed="true"] {
+  background: #e7f3ec;
+  border-color: #8fbfa8;
+}
+.ticket .walkToggle,
+.accessPanel .walkToggle {
+  margin: 8px 0 0;
+}
+.ticket .walkToggle {
+  margin-left: 14px;
 }
 .rowTitle {
   margin-bottom: 3px;
@@ -2217,6 +2224,16 @@ dialog p {
 }
 .accessPanel button svg {
   width: 12px;
+}
+.accessPanel .walkToggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: #fff;
+}
+.accessPanel .walkToggle[aria-pressed="true"] {
+  background: #e7f3ec;
+  border-color: #8fbfa8;
 }
 .tripTotal {
   margin-top: 10px;

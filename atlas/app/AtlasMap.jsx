@@ -3,7 +3,6 @@ import { Marker } from "maplibre-gl";
 import { CityMap, project } from "../lib/city-map";
 import { modeName, lineColor } from "../lib/map-style";
 import { initialDestination } from "../lib/model";
-import { shelter } from "../lib/places";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
@@ -19,7 +18,7 @@ export default function AtlasMap({
   selected,
   destination,
   filters,
-  accessOnly,
+  showStationWalk,
   picking,
   onPick,
   onCancelPick,
@@ -34,7 +33,6 @@ export default function AtlasMap({
   const syncRentalPins = useRef(null);
   const [map, setMap] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [covered, setCovered] = useState(false);
   const [threeD, setThreeD] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [hidden, setHidden] = useState([]);
@@ -112,9 +110,6 @@ export default function AtlasMap({
     city.fit(points, true);
   });
   useEffect(() => {
-    if (map) map.setCovered(covered);
-  }, [map, covered]);
-  useEffect(() => {
     if (map) map.set3D(threeD);
   }, [map, threeD]);
   useEffect(() => {
@@ -125,13 +120,13 @@ export default function AtlasMap({
       selected?.trip,
       routing.routing,
       data.walks.get(selected?.home.id) || [],
-      accessOnly ? selected?.access : null,
+      showStationWalk ? selected?.access : null,
     );
-  }, [map, selected, destination, routing, data, accessOnly]);
+  }, [map, selected, destination, routing, data, showStationWalk]);
 
   const revealSelection = useEffectEvent((city) => {
     if (!selected) return;
-    if (accessOnly && selected.access) {
+    if (selected.access && showStationWalk) {
       city.fit(
         [
           project(selected.home),
@@ -155,7 +150,7 @@ export default function AtlasMap({
   });
   useEffect(() => {
     if (map && selected?.home.id) revealSelection(map);
-  }, [map, selected?.home.id, accessOnly]);
+  }, [map, selected?.home.id, showStationWalk]);
 
   useEffect(() => {
     if (!map) return;
@@ -165,7 +160,7 @@ export default function AtlasMap({
       const wrap = document.createElement("div"),
         button = document.createElement("button");
       button.type = "button";
-      button.className = "pin";
+      button.className = home.locationPrecision === "area" ? "pin approx" : "pin";
       button.textContent = grouped ? `${homes.length} rentals` : rentalPrice(home, true);
       const label = grouped
         ? `${homes.length} rentals at this pin · ${home.area}`
@@ -387,24 +382,7 @@ export default function AtlasMap({
           </div>
         )}
         <div className="coverGroup">
-          <button
-            id="covered"
-            role="switch"
-            aria-checked={covered}
-            onClick={() => setCovered(!covered)}
-          >
-            <Icon name="umbrella" />
-            Covered Walks <span className="switch" />
-          </button>
           <TravelArea map={map} graph={data.graph} routing={routing.routing} limit={areaLimit} enabled={showArea} />
-          {covered && (
-            <div id="coverNote">
-              Sample KLCC paths · Other coverage unknown{" "}
-              <button onClick={() => map?.fit(shelter.flat(), true)}>
-                Locate
-              </button>
-            </div>
-          )}
         </div>
       </div>
       {picking && (

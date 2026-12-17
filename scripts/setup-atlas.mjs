@@ -28,7 +28,7 @@ if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== lock) {
   writeFileSync(stamp, lock);
 }
 if (runNode(["node_modules/playwright/cli.js", "install", "--only-shell", "chromium"])) {
-  console.warn("Chromium installation failed. SpeedHome needs Chromium to refresh.");
+  console.warn("Chromium installation failed. SpeedHome and Mudah need Chromium to refresh.");
 }
 if (runNode(["scripts/rental-sources/refresh.mjs"])) {
   console.warn("Some sources could not refresh. The atlas will show which sources are available.");

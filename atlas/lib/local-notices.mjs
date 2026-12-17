@@ -61,6 +61,8 @@ export async function readLocalNotices(directory, now = new Date()) {
     readSource(directory, "sepang", "MPSepang", now),
     readSource(directory, "speedhome", "SpeedHome", now),
     readSource(directory, "roomz", "Roomz", now),
+    readSource(directory, "mudah", "Mudah", now),
+    readSource(directory, "ibilik", "iBilik", now),
   ]);
   const sources = results.map((result) => result.source);
   const dates = sources.filter((source) => source.checkedAt).map((source) => Date.parse(source.checkedAt));

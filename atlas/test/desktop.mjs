@@ -101,6 +101,11 @@ try {
   const bayuCard = page.getByRole("button", { name: /Bayu Apartment.*Bukit Bintang/ });
   assert.match(await bayuCard.locator(".rowTime").innerText(), /^\d+ min$/);
   assert.equal(await bayuCard.locator(".rowTime svg").count(), 0);
+  const bayuRow = page.locator(".row", { hasText: "Bayu Apartment" });
+  const bayuWalk = bayuRow.getByRole("button", { name: "Walk to station from Bayu Apartment" });
+  await bayuWalk.click();
+  assert.equal(await bayuWalk.getAttribute("aria-pressed"), "true");
+  assert.match(await bayuRow.locator(".rowStation").innerText(), /Bukit Bintang/);
   const browse = page.getByRole("button", { name: "Browse rentals" });
   await bayuCard.press("Enter");
   await page.getByRole("heading", { name: "Bayu Apartment" }).waitFor();
@@ -108,13 +113,10 @@ try {
   assert.equal(await page.locator("#sheet").getByText("Selected rental", { exact: true }).count(), 0);
   assert.equal(await page.getByRole("group", { name: "Rental photos" }).count(), 0);
   assert.equal(await page.locator("#sheet .sheetPhoto").count(), 1);
-  await page.getByRole("button", { name: "Show station walk" }).click();
-  assert.equal(
-    await page
-      .getByRole("button", { name: "Show full commute" })
-      .getAttribute("aria-pressed"),
-    "true",
-  );
+  const sheetWalk = page.locator("#sheet").getByRole("button", { name: "Walk to station from Bayu Apartment" });
+  assert.equal(await sheetWalk.getAttribute("aria-pressed"), "true");
+  await sheetWalk.click();
+  assert.equal(await sheetWalk.getAttribute("aria-pressed"), "false");
   await browse.click();
   assert(await bayuCard.evaluate(el => document.activeElement === el));
   await page.getByRole("button", { name: "Close listing preview" }).click();
@@ -247,13 +249,7 @@ try {
   await kapas.waitFor({ state: "hidden" });
   await range.fill("47");
   await kapas.waitFor();
-  await page.getByRole("switch", { name: "Covered Walks" }).click();
-  assert.equal(
-    await page
-      .getByRole("switch", { name: "Covered Walks" })
-      .getAttribute("aria-checked"),
-    "true",
-  );
+  assert.equal(await page.getByRole("switch", { name: "Covered Walks" }).count(), 0);
   await page.getByRole("button", { name: "3D buildings" }).click();
   await page.waitForFunction(
     () => document.getElementById("base")?.dataset.pitch === "52",
@@ -358,18 +354,15 @@ try {
     }, { shape, entrance, accessOnly });
     await pinnedDoor.dispose();
   }
-  const showStationWalk = page.getByRole("button", { name: "Show station walk" });
   await applyWalkLimit("10");
   await assertMatches(["Bayu Apartment", "Kiara Rooms"]);
   await inspectTrip("Bayu Apartment", "Entrance A");
   assert.match(await page.locator(".legs").innerText(), /Estimated direct walk/);
   assert.match(await page.locator(".accessPanel").innerText(), /4\.0 min est\. · 307 m/);
-  await showStationWalk.click();
   await assertEntranceOnMap("bayu", true);
   await browse.click();
   await inspectTrip("Kiara Rooms", "Entrance A");
   assert.match(await page.locator(".legs").innerText(), /Board at Imbi/i);
-  await showStationWalk.click();
   await assertEntranceOnMap("kiara", true);
   await browse.click();
 
@@ -382,14 +375,12 @@ try {
   assert.equal(balauWalk, await page.locator(".row", { hasText: "Balau Flat" }).locator(".rowStation").innerText());
   await balauPreview.getByRole("button", { name: "Close listing preview" }).click();
   await inspectTrip("Balau Flat", "Entrance F");
-  await showStationWalk.click();
   await assertEntranceOnMap("balau", true);
   await browse.click();
 
   await applyWalkLimit("20");
   await inspectTrip("Seri Mansard", "Entrance unverified");
   assert.match(await page.locator(".accessPanel").innerText(), /Station-centre estimate/);
-  await page.getByRole("button", { name: "Show station estimate" }).click();
   await page.waitForFunction(() => {
     const [marker] = window.tripMapData["trip-stations"] ?? [];
     return marker && !marker.properties.name &&
@@ -506,7 +497,10 @@ try {
   assert.equal(await page.locator(".scrapedAt").count(), 0);
   assert(await page.locator(".row img").count() > 0);
   const snapshotSources = await page.locator(".rowSource").allInnerTexts();
-  assert(snapshotSources.length > 0 && snapshotSources.every((name) => ["SpeedHome", "Roomz", "BeLive", "MPSepang"].includes(name.split(" · ")[0])));
+  assert(snapshotSources.length > 0 && snapshotSources.every((name) => ["SpeedHome", "Roomz", "BeLive", "MPSepang", "Mudah", "iBilik"].includes(name.split(" · ")[0])));
+  const snapshotCounts = await page.locator(".localSourceSummary").innerText();
+  assert.match(snapshotCounts, /Mudah \d+/);
+  assert.match(snapshotCounts, /iBilik \d+/);
   await page.getByRole("button", { name: "Map data" }).click();
   const snapshotData = page.getByRole("dialog", { name: "About this map" });
   await snapshotData.getByText(/^Rental listings snapshot\. Last scraped /).waitFor();
@@ -699,6 +693,7 @@ try {
   await sheet.getByRole("heading", { name: localRentalB.name }).waitFor();
   assert.equal((await readSource(sheet)).url, localRentalB.source.url);
   await browse.click();
+  await preview.getByRole("button", { name: "Close listing preview" }).click();
 
   await page.getByRole("button", { name: /^Filters/ }).click();
   await form.getByLabel("Maximum", { exact: true }).fill("700");
@@ -756,7 +751,21 @@ try {
       checkedAt: speedHome.checkedAt, freshThrough: speedHome.freshThrough }],
   };
   await page.goto(url + "/?dataset=local");
-  await page.getByRole("button", { name: /^Fictional SpeedHome flat · RM 1,400/ }).click();
+  const speedPin = page.getByRole("button", { name: /^Fictional SpeedHome flat · RM 1,400/ });
+  await speedPin.waitFor();
+  await page.waitForFunction(() => {
+    const pin = [...document.querySelectorAll(".pin")].find((el) =>
+      el.getAttribute("aria-label")?.startsWith("Fictional SpeedHome flat"),
+    );
+    if (!pin) return false;
+    const box = pin.getBoundingClientRect();
+    const key = [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)].join(",");
+    const settled = pin.dataset.settled === key && box.width > 20 && box.top >= 0 && box.left >= 0
+      && box.bottom <= window.innerHeight && box.right <= window.innerWidth;
+    pin.dataset.settled = key;
+    return settled;
+  });
+  await speedPin.click();
   assert.equal((await readSource(preview, "Publisher map pin")).url, speedHome.source.url);
   assert.equal(await preview.getByText(/Available from/).locator("time").getAttribute("datetime"), "2027-01-20");
   await preview.getByRole("button", { name: "View trip" }).click();
@@ -768,6 +777,24 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await mapData.getByText(/SpeedHome · Snapshot expired · 0 listings · 1 at last refresh/).waitFor();
   await page.clock.setFixedTime("2026-12-12T15:58:00Z");
+
+  const mudahRoom = {
+    ...localRoom, id: "mudah-42", name: "Fictional Mudah room", price: 650, type: "Small room",
+    source: { name: "Mudah", url: "https://www.mudah.my/fictional-room-42.htm" },
+    locationPrecision: "area", priceBasis: "Advertised monthly rent",
+    photos: [], photoScope: undefined, lng: 101.41, lat: 2.72,
+  };
+  envelope = {
+    ...success, homes: [mudahRoom],
+    sources: [{ name: "Mudah", status: "available", count: 1, lastCount: 1,
+      checkedAt: mudahRoom.checkedAt, freshThrough: mudahRoom.freshThrough }],
+  };
+  await page.goto(url + "/?dataset=local&limit=15");
+  await page.locator(".row").filter({ hasText: "Fictional Mudah room" }).click();
+  assert.equal((await readSource(preview, "Approximate neighbourhood pin")).url, mudahRoom.source.url);
+  assert.equal(await preview.getByRole("button", { name: "View trip" }).count(), 0);
+  assert.match(await page.locator(".rowTime").innerText(), /Area pin/);
+  await page.waitForFunction(() => document.querySelectorAll(".pin.approx").length === 1);
 
   envelope = {
     ...success,

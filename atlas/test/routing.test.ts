@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RailGraph, type RailGraphData } from "../../lib/railGraph";
 import { metersToWalkMinutes, walkMinutesEstimate } from "../../lib/geo";
+import { DESTINATION_WALK_LIMIT, listingWalk } from "../lib/walk-choice";
 import { readPublicSnapshot } from "../lib/snapshot";
 import { activeServices } from "../../scripts/lib/atlas-gtfs";
 
@@ -83,6 +84,38 @@ test("Kapas Suite can walk directly at a 50-minute limit", () => {
     trip.totalMin,
     walkMinutesEstimate(home.lat, home.lng, destination.lat, destination.lng),
   );
+});
+
+test("a destination walk is offered only within 30 minutes", () => {
+  const homes = readPublicSnapshot().homes;
+  const bayu = homes.find((h) => h.id === "bayu")!;
+  const kapas = homes.find((h) => h.id === "kapas")!;
+  const towers = { lat: 3.15786, lng: 101.71173 };
+  const offered = listingWalk(bayu, towers, "destination");
+  assert(offered);
+  assert.equal(offered.canSwitch, true);
+  assert.equal(offered.target, "destination");
+  assert(offered.destMin <= DESTINATION_WALK_LIMIT);
+  assert.equal(listingWalk(bayu, towers, null)?.target, "station");
+  const distant = listingWalk(kapas, towers, "destination");
+  assert(distant);
+  assert.equal(distant.canSwitch, false);
+  assert.equal(distant.target, "station");
+  assert(distant.destMin > DESTINATION_WALK_LIMIT);
+  assert.equal(listingWalk({ ...bayu, locationPrecision: "area" }, towers, "destination"), null);
+});
+
+test("area-level pins stay in the list without a commute", () => {
+  const sample = readPublicSnapshot().homes.find((h) => h.id === "kapas")!;
+  const home = { ...sample, id: "mudah-42", locationPrecision: "area" as const };
+  const destination = { name: "Tun Razak Exchange", lat: 3.14277, lng: 101.72 };
+  const graph = new RailGraph({ nodes: {}, edges: [], headwayMinByRoute: {} });
+  const data = { graph, access: new Map(), boarding: new Map([[home.id, []]]) };
+  const routing = routeHomes(data, [home], destination);
+  assert.equal(routing.trips.get(home.id), null);
+  assert.equal(matchingHomes(data, routing, [home], defaults, 15).length, 1);
+  assert.equal(matchingHomes(data, routing, [home], { ...defaults, line: "KGL" }, 90).length, 0);
+  assert.equal(matchingHomes(data, routing, [home], { ...defaults, mode: "mrt" }, 90).length, 0);
 });
 
 test("the atlas can find a direct walk between 60 and 90 minutes", () => {

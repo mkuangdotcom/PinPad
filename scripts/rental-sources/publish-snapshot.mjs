@@ -7,7 +7,10 @@ import {
   PHONE_LIKE, SNAPSHOT_PUBLISHERS, validateListingSnapshot, validateRentalSources,
 } from "../../atlas/lib/rental-sources.mjs";
 
-const files = { SpeedHome: "speedhome", Roomz: "roomz", BeLive: "belive", MPSepang: "sepang" };
+const files = {
+  SpeedHome: "speedhome", Roomz: "roomz", BeLive: "belive", MPSepang: "sepang",
+  Mudah: "mudah", iBilik: "ibilik",
+};
 
 async function readJson(path) {
   try {

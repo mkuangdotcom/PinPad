@@ -104,6 +104,14 @@ jobs:
             source: roomz
             test: scripts/test/roomz.test.mts
             timeout: 20
+          - publisher: Mudah
+            source: mudah
+            test: scripts/test/mudah-atlas.test.mjs
+            timeout: 15
+          - publisher: iBilik
+            source: ibilik
+            test: scripts/test/ibilik-atlas.test.mjs
+            timeout: 20
     if: ${{ inputs.task == 'rental_sources' && !inputs.storage_check_only }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.timeout }}
@@ -114,8 +122,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install Chromium for SpeedHome
-        if: matrix.source == 'speedhome'
+      - name: Install Chromium for SpeedHome and Mudah
+        if: ${{ matrix.source == 'speedhome' || matrix.source == 'mudah' }}
         run: npx playwright install --with-deps --only-shell chromium
       - name: Test the listing reader
         run: node --import tsx --test ${{ matrix.test }} scripts/test/rental-snapshot.test.mjs

@@ -6,6 +6,7 @@ import {
 } from "../../lib/railGraph";
 import { DETOUR_FACTOR, haversineMeters, metersToWalkMinutes } from "../../lib/geo";
 import type { Home } from "./snapshot";
+import { hasAreaPin } from "./rental-sources.mjs";
 import type { WalkEntry } from "../../lib/types";
 import type { Entrance, EntrancePilot } from "./entrance-walks";
 
@@ -187,6 +188,12 @@ export async function loadAtlas(homes: Home[], signal: AbortSignal) {
   const walks = new Map<string, Walk[]>();
   const boarding = new Map<string, BoardingOption[]>();
   for (const home of homes) {
+    if (hasAreaPin(home)) {
+      access.set(home.id, new Map());
+      walks.set(home.id, []);
+      boarding.set(home.id, []);
+      continue;
+    }
     const paths = [...(base[home.id] ?? []), ...(extra[home.id] ?? [])];
     const result = homeAccess(home, paths, graph, lines, locations, pilot);
     access.set(home.id, result.choices);
@@ -205,19 +212,21 @@ export function routeHomes(
   const trips = new Map(
     homes.map((home) => [
       home.id,
-      data.graph.commuteWithAccess(
-        home.lat,
-        home.lng,
-        routing,
-        data.boarding.get(home.id)!,
-        MAX_TRAVEL_TIME,
-      ),
+      hasAreaPin(home)
+        ? null
+        : data.graph.commuteWithAccess(
+          home.lat,
+          home.lng,
+          routing,
+          data.boarding.get(home.id)!,
+          MAX_TRAVEL_TIME,
+        ),
     ]),
   );
   return { routing, trips };
 }
 export type Routing = ReturnType<typeof routeHomes>;
-export type Result = { home: Home; trip: Commute; access?: Access };
+export type Result = { home: Home; trip: Commute | null; access?: Access };
 export function matchingHomes(
   data: Pick<AtlasData, "access">,
   routing: Pick<Routing, "trips">,
@@ -227,15 +236,21 @@ export function matchingHomes(
 ): Result[] {
   const matches: Result[] = [];
   for (const home of homes) {
-    const trip = routing.trips.get(home.id);
+    const trip = routing.trips.get(home.id) ?? null;
     const access = data.access.get(home.id)?.get(f.line || f.mode);
     const maxWalk = walkLimit(f);
+    const priceType = (f.min !== null && home.price < f.min)
+      || (f.max !== null && home.price > f.max)
+      || (f.type && home.type !== f.type);
+    if (priceType) continue;
+    if (hasAreaPin(home)) {
+      if (f.line || f.mode === "mrt" || maxWalk !== null) continue;
+      matches.push({ home, trip: null });
+      continue;
+    }
     if (
       !trip ||
       trip.totalMin > limit ||
-      (f.min !== null && home.price < f.min) ||
-      (f.max !== null && home.price > f.max) ||
-      (f.type && home.type !== f.type) ||
       (!f.line && f.mode === "mrt" && !access) ||
       (maxWalk !== null && (!access || access.min > maxWalk))
     )

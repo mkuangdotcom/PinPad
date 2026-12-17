@@ -69,6 +69,15 @@ test("rejects published snapshots with phone numbers, unknown sources or wrong c
   delete withoutPhotos.photos;
   delete withoutPhotos.photoScope;
   validateListingSnapshot({ ...valid, homes: [withoutPhotos] });
+  const mudah = {
+    id: "mudah-42", kind: "listing", name: "Fictional Mudah room", area: "TTDI", type: "Small room",
+    price: 650, lng: 101.625, lat: 3.15041, source: { name: "Mudah", url: "https://www.mudah.my/fictional-room-42.htm" },
+    locationPrecision: "area", priceBasis: "Advertised monthly rent",
+  };
+  validateListingSnapshot({
+    schemaVersion: 1, scrapedAt: "2026-12-15T14:00:00.000Z",
+    sources: [{ name: "Mudah", checkedAt: "2026-12-15T14:00:00.000Z", count: 1 }], homes: [mudah],
+  });
   for (const broken of [
     { ...valid, homes: [{ ...home, name: "Call 0123456789" }] },
     { ...valid, homes: [{ ...home, name: "Call 03-1234 5678" }] },
@@ -76,7 +85,7 @@ test("rejects published snapshots with phone numbers, unknown sources or wrong c
     { ...valid, homes: [{ ...home, area: "Bukit Jalil 012 345 6789" }] },
     { ...valid, homes: [{ ...home, name: "Email fictional.owner@example.com" }] },
     { ...valid, sources: [{ ...valid.sources[0], count: 2 }] },
-    { ...valid, sources: [{ ...valid.sources[0], name: "Mudah" }] },
+    { ...valid, sources: [{ ...valid.sources[0], name: "Facebook" }] },
     { ...valid, sources: [{ ...valid.sources[0], checkedAt: "2026-12-16T00:00:00.000Z" }] },
     { ...valid, sources: [] },
   ]) assert.throws(() => validateListingSnapshot(broken));

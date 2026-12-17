@@ -98,11 +98,6 @@ const paths: Record<string, ReactNode> = {
       <circle cx="12" cy="10" r="2" />
     </>
   ),
-  umbrella: (
-    <>
-      <path d="M2 12a10 10 0 0 1 20 0c-2-1.8-4-1.8-6 0-2-1.8-4-1.8-6 0-3-1.8-5-1.8-8 0Zm10 0v7a2 2 0 0 0 4 0" />
-    </>
-  ),
   sort: (
     <>
       <path d="M3 6h16M3 12h11M3 18h6" />

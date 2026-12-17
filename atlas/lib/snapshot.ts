@@ -11,7 +11,7 @@ export type Home = Omit<(typeof raw.homes)[number], "photo"> & {
   source?: { name: string; url: string };
   kind?: "programme" | "listing";
   priceBasis?: string;
-  locationPrecision?: "development" | "publisher";
+  locationPrecision?: "development" | "publisher" | "area";
   availableFrom?: string;
   closesOn?: string;
 };

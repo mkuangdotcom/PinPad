@@ -87,6 +87,7 @@ const server = createServer(async (req, res) => {
       throw Error();
     res.writeHead(200, {
       "Content-Type": types[extname(filename)] || "application/octet-stream",
+      "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     });
     if (req.method === "HEAD") res.end();
